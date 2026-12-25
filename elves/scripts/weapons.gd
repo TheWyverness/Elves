@@ -1,6 +1,8 @@
 extends Node
 ## Blade and bow for any character. The owner calls tick() every physics frame.
 
+const Combat := preload("res://scripts/combat.gd")
+
 const Arrow := preload("res://scripts/arrow.gd")
 
 const SWAP_TIME := 0.25
@@ -36,11 +38,23 @@ func swap() -> void:
 	model.show_weapon(using_blade)
 
 
-func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> void:
+func is_swinging() -> bool:
+	return _swing_time >= 0.0
+
+
+func cancel() -> void:
+	if is_swinging():
+		_swing_time = -1.0
+		model.set_swing(0.0, false)
+
+
+func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool:
 	_cooldown = maxf(_cooldown - delta, -delta)
 	_swap_left = maxf(_swap_left - delta, 0.0)
 
+	var started := false
 	if attacking and _cooldown <= 0.0 and _swap_left == 0.0:
+		started = true
 		# Adding to the leftover keeps the rhythm exact while the button is held.
 		if using_blade:
 			_cooldown += BLADE_INTERVAL
@@ -52,6 +66,7 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> void
 
 	if _swing_time >= 0.0:
 		_update_swing(delta, yaw)
+	return started
 
 
 func _update_swing(delta: float, yaw: float) -> void:
@@ -85,7 +100,10 @@ func _cut(yaw: float) -> void:
 		if _behind_cover(target):
 			continue
 		_already_hit.append(target)
-		target.take_hit(BLADE_DAMAGE)
+		var from := wielder.global_position - target.global_position
+		target.take_hit(BLADE_DAMAGE, wielder, from, false)
+		if not is_swinging():
+			return  # parried, which stunned the wielder
 
 
 func _behind_cover(target: Node3D) -> bool:

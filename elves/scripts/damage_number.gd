@@ -1,17 +1,19 @@
 extends Label3D
-## A number that floats upwards, fades and removes itself.
+## A number or word that floats upwards, fades and removes itself.
 
 const LIFETIME := 0.8
+
+var colour := Color.WHITE
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	no_depth_test = true  # readable through the scarecrow and cover
-	font_size = 96
+	font_size = 96 if text.is_valid_int() else 64
 	outline_size = 24
 	pixel_size = 0.005
-	modulate = Color(1.0, 0.65, 0.15)  # orange means a hit
+	modulate = colour
 
 	var tween := create_tween().set_parallel()
 	tween.tween_property(self, "position:y", position.y + 1.0, LIFETIME)

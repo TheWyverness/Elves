@@ -9,6 +9,9 @@ var _flap_time := 0.0
 var _sword_pivot: Node3D
 var _bow: Node3D
 var _trail: MeshInstance3D
+var _shield: MeshInstance3D
+var _shield_material: StandardMaterial3D
+var _stun_ring: MeshInstance3D
 
 const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
@@ -46,6 +49,8 @@ func _ready() -> void:
 	_add_sword()
 	_add_bow()
 	_add_trail()
+	_add_shield()
+	_add_stun_ring()
 	show_weapon(true)
 
 
@@ -59,6 +64,56 @@ func show_weapon(blade: bool) -> void:
 func set_swing(angle: float, show_trail: bool) -> void:
 	_sword_pivot.rotation.y = angle
 	_trail.visible = show_trail
+
+
+## The shield flashes white while a hit would be parried.
+func set_guard(raised: bool, parrying: bool) -> void:
+	_shield.visible = raised
+	_shield_material.albedo_color = Color(1, 1, 1, 0.65) if parrying \
+			else Color(0.4, 0.65, 1.0, 0.35)
+
+
+func set_stunned(stunned: bool) -> void:
+	_stun_ring.visible = stunned
+
+
+func _add_shield() -> void:
+	_shield_material = StandardMaterial3D.new()
+	_shield_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shield_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shield_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	# A curved screen in front of her.
+	const STEPS := 12
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in STEPS:
+		var from := Vector3.FORWARD.rotated(Vector3.UP, lerpf(-1.2, 1.2, float(i) / STEPS)) * 0.75
+		var to := Vector3.FORWARD.rotated(Vector3.UP, lerpf(-1.2, 1.2, float(i + 1) / STEPS)) * 0.75
+		var up := Vector3.UP * 1.3
+		for point: Vector3 in [from, to, from + up, to, to + up, from + up]:
+			surface.add_vertex(point)
+	_shield = MeshInstance3D.new()
+	_shield.mesh = surface.commit()
+	_shield.material_override = _shield_material
+	_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shield.position.y = 0.4
+	_shield.visible = false
+	add_child(_shield)
+
+
+func _add_stun_ring() -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.26
+	ring.outer_radius = 0.34
+	var material := _material(Color(1.0, 0.85, 0.2))
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_stun_ring = MeshInstance3D.new()
+	_stun_ring.mesh = ring
+	_stun_ring.material_override = material
+	_stun_ring.position.y = 2.2
+	_stun_ring.visible = false
+	add_child(_stun_ring)
 
 
 func _add_sword() -> void:

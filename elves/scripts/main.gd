@@ -6,9 +6,11 @@ const Player := preload("res://scripts/player.gd")
 const CameraRig := preload("res://scripts/camera_rig.gd")
 const Hud := preload("res://scripts/hud.gd")
 const Scarecrow := preload("res://scripts/scarecrow.gd")
+const SparringPartner := preload("res://scripts/sparring_partner.gd")
 
 const GAME_SPEED := 0.8
 const PLAYER_SPAWN := Vector3(0, 0, 14)
+const SPARRING_SPOT := Vector2(-3, -11)
 # Near, middle and one on top of a hill (x, z).
 const SCARECROW_SPOTS: Array[Vector2] = [Vector2(-2, 10), Vector2(0, 0), Vector2(11, 0)]
 
@@ -35,6 +37,12 @@ func _ready() -> void:
 	add_child(camera_rig)
 	player.camera_rig = camera_rig
 
+	var partner := SparringPartner.new()
+	partner.position = Vector3(SPARRING_SPOT.x,
+			Arena.height_at(SPARRING_SPOT.x, SPARRING_SPOT.y), SPARRING_SPOT.y)
+	partner.target = player
+	add_child(partner)
+
 	_add_crosshair()
 
 	var hud := Hud.new()
@@ -51,6 +59,7 @@ func _setup_input() -> void:
 		"move_right": KEY_D,
 		"jump": KEY_SPACE,
 		"swap": KEY_F,
+		"block": KEY_SHIFT,
 	}
 	for action: String in keys:
 		if InputMap.has_action(action):

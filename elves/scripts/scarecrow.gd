@@ -1,7 +1,7 @@
 extends StaticBody3D
 ## Training target. Shows the damage of each hit and never dies.
 
-const DamageNumber := preload("res://scripts/damage_number.gd")
+const Combat := preload("res://scripts/combat.gd")
 
 var body_radius := 0.4
 var body_height := 1.9
@@ -39,13 +39,10 @@ func _ready() -> void:
 		_box(Vector3(0.18, 0.22, 0.14), straw, Vector3(0.64 * side, 1.28, 0))
 
 
-func take_hit(damage: float) -> void:
+func take_hit(damage: float, _attacker: Node3D, _from_direction: Vector3,
+		_projectile: bool) -> Combat.Result:
 	damage_taken += damage
-
-	var number := DamageNumber.new()
-	number.text = str(roundi(damage))
-	number.position = position + Vector3(randf_range(-0.3, 0.3), 2.3, 0)
-	get_parent().add_child(number)
+	Combat.popup(get_parent(), position, str(roundi(damage)), Combat.ORANGE)
 
 	if _wobble:
 		_wobble.kill()
@@ -53,6 +50,7 @@ func take_hit(damage: float) -> void:
 	_wobble = create_tween()
 	_wobble.tween_property(_visual, "rotation:x", 0.0, 0.5) \
 			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	return Combat.Result.HIT
 
 
 func _box(size: Vector3, colour: Color, at: Vector3) -> void:

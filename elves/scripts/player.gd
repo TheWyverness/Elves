@@ -1,19 +1,14 @@
-extends CharacterBody3D
-## The player: movement, stamina and the controls for her weapons.
+extends "res://scripts/fighter.gd"
+## The player: movement, stamina and controls.
 
-const CharacterModel := preload("res://scripts/character_model.gd")
 const Arena := preload("res://scripts/arena.gd")
 const DashEffects := preload("res://scripts/dash_effects.gd")
-const Weapons := preload("res://scripts/weapons.gd")
 
 const RUN_SPEED := 7.0
 const GRAVITY := 135.0
-const RADIUS := 0.4
-const HEIGHT := 1.8
 
-const MAX_HEALTH := 100.0
-const MAX_STAMINA := 100.0
 const STAMINA_REGEN := 7.0  # per second
+const BLOCK_SPEED_MULTIPLIER := 0.4
 
 const JUMP_COST := 10.0
 const JUMP_SPEED := 26.0
@@ -30,12 +25,8 @@ const DASH_DURATION := 0.18
 signal out_of_stamina
 
 var camera_rig: Node3D
-var health := MAX_HEALTH
-var stamina := MAX_STAMINA
 var dash_cooldown_left := 0.0
-var weapons: Weapons
 
-var _model: Node3D
 var _in_jump := false      # from take-off until landing
 var _can_hover := false    # Space has been held since take-off
 var _flying := false
@@ -45,27 +36,10 @@ var _attack_locked := false  # ignores the click that recaptures the mouse
 
 
 func _ready() -> void:
-	collision_layer = 2  # characters
-	collision_mask = 1 | 2  # world and characters
+	armour_colour = Color(0.15, 0.35, 0.85)  # blue is the player
+	super()
 	floor_snap_length = 0.5  # stay glued to the ground when running downhill
 	floor_max_angle = deg_to_rad(50.0)
-
-	var shape := CapsuleShape3D.new()
-	shape.radius = RADIUS
-	shape.height = HEIGHT
-	var collider := CollisionShape3D.new()
-	collider.shape = shape
-	collider.position.y = HEIGHT / 2.0
-	add_child(collider)
-
-	_model = CharacterModel.new()
-	_model.armour_colour = Color(0.15, 0.35, 0.85)  # blue is the player
-	add_child(_model)
-
-	weapons = Weapons.new()
-	weapons.wielder = self
-	weapons.model = _model
-	add_child(weapons)
 
 
 func _physics_process(delta: float) -> void:
@@ -73,38 +47,54 @@ func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
 
+	_update_status(delta)
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
 	if _in_jump and is_on_floor() and velocity.y <= 0.0:
 		_in_jump = false
 		_flying = false
 
-	_handle_jump()
-	_handle_flight(delta)
-	_handle_dash(direction, yaw)
+	if is_stunned():
+		# No control, though gravity still applies.
+		direction = Vector3.ZERO
+		_flying = false
+		_can_hover = false
+		_dash_time_left = 0.0
+		guard.update(delta, false)
+	else:
+		# A stunned fighter cannot turn; otherwise face where the camera aims.
+		facing_yaw = yaw
+		guard.update(delta, Input.is_action_pressed("block"))
+		_handle_jump()
+		_handle_flight(delta)
+		_handle_dash(direction, yaw)
+
 	_move(direction, delta)
 
 	if not _in_jump:
 		stamina = minf(stamina + STAMINA_REGEN * delta, MAX_STAMINA)
 
-	# The character always faces where the camera aims.
-	_model.rotation.y = yaw
 	_model.flying = _flying
-	_handle_weapons(delta, yaw)
+	_handle_weapons(delta)
+	_update_model()
 
 
-func _handle_weapons(delta: float, yaw: float) -> void:
+func _handle_weapons(delta: float) -> void:
 	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		_attack_locked = true
 	elif not Input.is_action_pressed("attack"):
 		_attack_locked = false
-	if Input.is_action_just_pressed("swap"):
+	if Input.is_action_just_pressed("swap") and not is_stunned():
 		weapons.swap()
 
 	var attacking := Input.is_action_pressed("attack") and not _attack_locked
+	# The shield and attacks cannot be used together.
+	if guard.raised:
+		weapons.cancel()
+	attacking = attacking and not guard.raised and not is_stunned()
 	var aim := Vector3.ZERO
 	if camera_rig:
 		aim = camera_rig.aim_point(get_rid(), global_position, Weapons.BOW_RANGE)
-	weapons.tick(delta, attacking, yaw, aim)
+	weapons.tick(delta, attacking, facing_yaw, aim)
 
 
 func _handle_jump() -> void:
@@ -166,6 +156,8 @@ func _move(direction: Vector3, delta: float) -> void:
 		_dash_time_left -= delta
 	else:
 		var speed := RUN_SPEED * (FLIGHT_SPEED_MULTIPLIER if _flying else 1.0)
+		if guard.raised:
+			speed *= BLOCK_SPEED_MULTIPLIER
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		falling = not _flying and (_in_jump or not is_on_floor())
@@ -193,7 +185,7 @@ func _spend_stamina(cost: float) -> bool:
 
 func _stay_inside_arena() -> void:
 	var flat := Vector2(position.x, position.z)
-	var limit := Arena.RADIUS - RADIUS
+	var limit := Arena.RADIUS - body_radius
 	if flat.length() > limit:
 		flat = flat.limit_length(limit)
 		position.x = flat.x
