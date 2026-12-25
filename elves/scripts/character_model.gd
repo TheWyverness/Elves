@@ -1,0 +1,106 @@
+extends Node3D
+## Placeholder succubus built from simple shapes. She faces -Z (Godot's forward).
+
+var armour_colour := Color(0.15, 0.35, 0.85)
+
+const SKIN := Color(0.86, 0.64, 0.55)
+const HAIR := Color(0.12, 0.07, 0.12)
+const HORN := Color(0.85, 0.8, 0.68)
+const LEATHER := Color(0.16, 0.13, 0.15)
+
+
+func _ready() -> void:
+	var armour := _material(armour_colour, 0.5)
+	var skin := _material(SKIN)
+	var hair := _material(HAIR)
+	var horn := _material(HORN)
+	var leather := _material(LEATHER)
+
+	# Legs, boots, hips and breastplate
+	for side: float in [-1.0, 1.0]:
+		_part(_capsule(0.12, 0.85), leather, Vector3(0.14 * side, 0.45, 0))
+		_part(_box(Vector3(0.22, 0.3, 0.3)), armour, Vector3(0.14 * side, 0.15, -0.03))
+		# Arms and shoulder plates
+		_part(_capsule(0.085, 0.7), leather, Vector3(0.37 * side, 1.08, 0), Vector3(0, 0, 8 * side))
+		_part(_sphere(0.14), armour, Vector3(0.32 * side, 1.39, 0))
+		# Horns
+		_part(_cone(0.06, 0.3), horn, Vector3(0.13 * side, 1.88, 0), Vector3(20, 0, -28 * side))
+
+	_part(_box(Vector3(0.46, 0.2, 0.3)), armour, Vector3(0, 0.9, 0))
+	_part(_capsule(0.23, 0.62), armour, Vector3(0, 1.2, 0))
+	_part(_sphere(0.18), skin, Vector3(0, 1.66, 0))
+
+	# Hair: a cap and a long fall down the back
+	_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05))
+	_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0))
+
+	_add_wing(-1.0)
+	_add_wing(1.0)
+
+
+func _add_wing(side: float) -> void:
+	var shoulder := Vector3(0.1, 1.35, 0.24)
+	var points: Array[Vector3] = [
+		shoulder,
+		Vector3(0.55, 1.75, 0.42),
+		Vector3(0.95, 1.55, 0.5),
+		Vector3(0.7, 1.35, 0.45),
+		Vector3(0.65, 1.05, 0.42),
+		Vector3(0.38, 1.22, 0.34),
+		Vector3(0.22, 0.98, 0.28),
+	]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(1, points.size() - 1):
+		for point: Vector3 in [points[0], points[i], points[i + 1]]:
+			surface.add_vertex(Vector3(point.x * side, point.y, point.z))
+	surface.generate_normals()
+
+	var membrane := _material(armour_colour.darkened(0.45))
+	membrane.cull_mode = BaseMaterial3D.CULL_DISABLED  # visible from both sides
+	_part(surface.commit(), membrane, Vector3.ZERO)
+
+
+func _part(mesh: Mesh, material: Material, at: Vector3, degrees := Vector3.ZERO) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = at
+	instance.rotation_degrees = degrees
+	add_child(instance)
+
+
+func _material(colour: Color, metallic := 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.metallic = metallic
+	material.roughness = 0.6
+	return material
+
+
+func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+
+func _sphere(radius: float) -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	return mesh
+
+
+func _capsule(radius: float, height: float) -> CapsuleMesh:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	return mesh
+
+
+func _cone(radius: float, height: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = radius
+	mesh.height = height
+	return mesh
