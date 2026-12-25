@@ -13,6 +13,10 @@ var _shield: MeshInstance3D
 var _shield_material: StandardMaterial3D
 var _stun_ring: MeshInstance3D
 var _orb: MeshInstance3D
+var _upper: Node3D  # everything above the hips
+var _hips: Array[Node3D] = []
+var _knees: Array[Node3D] = []
+var _jolt: Tween
 
 const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
@@ -27,23 +31,36 @@ func _ready() -> void:
 	var horn := _material(HORN)
 	var leather := _material(LEATHER)
 
-	# Legs, boots, hips and breastplate
-	for side: float in [-1.0, 1.0]:
-		_part(_capsule(0.12, 0.85), leather, Vector3(0.14 * side, 0.45, 0))
-		_part(_box(Vector3(0.22, 0.3, 0.3)), armour, Vector3(0.14 * side, 0.15, -0.03))
-		# Arms and shoulder plates
-		_part(_capsule(0.085, 0.7), leather, Vector3(0.37 * side, 1.08, 0), Vector3(0, 0, 8 * side))
-		_part(_sphere(0.14), armour, Vector3(0.32 * side, 1.39, 0))
-		# Horns
-		_part(_cone(0.06, 0.3), horn, Vector3(0.13 * side, 1.88, 0), Vector3(20, 0, -28 * side))
+	# The upper body turns about the hips.
+	_upper = Node3D.new()
+	_upper.position.y = 0.9
+	add_child(_upper)
+	var body := Node3D.new()
+	body.position.y = -0.9  # so parts below can be placed from the ground
+	_upper.add_child(body)
 
-	_part(_box(Vector3(0.46, 0.2, 0.3)), armour, Vector3(0, 0.9, 0))
-	_part(_capsule(0.23, 0.62), armour, Vector3(0, 1.2, 0))
-	_part(_sphere(0.18), skin, Vector3(0, 1.66, 0))
+	# Legs and boots, hips and breastplate
+	for side: float in [-1.0, 1.0]:
+		var hip := _joint(self, Vector3(0.14 * side, 0.9, 0))
+		var knee := _joint(hip, Vector3(0, -0.45, 0))
+		_hips.append(hip)
+		_knees.append(knee)
+		_part(_capsule(0.12, 0.52), leather, Vector3(0, -0.22, 0), Vector3.ZERO, hip)
+		_part(_capsule(0.11, 0.5), leather, Vector3(0, -0.22, 0), Vector3.ZERO, knee)
+		_part(_box(Vector3(0.22, 0.3, 0.3)), armour, Vector3(0, -0.3, -0.03), Vector3.ZERO, knee)
+		# Arms and shoulder plates
+		_part(_capsule(0.085, 0.7), leather, Vector3(0.37 * side, 1.08, 0), Vector3(0, 0, 8 * side), body)
+		_part(_sphere(0.14), armour, Vector3(0.32 * side, 1.39, 0), Vector3.ZERO, body)
+		# Horns
+		_part(_cone(0.06, 0.3), horn, Vector3(0.13 * side, 1.88, 0), Vector3(20, 0, -28 * side), body)
+
+	_part(_box(Vector3(0.46, 0.2, 0.3)), armour, Vector3(0, 0.9, 0), Vector3.ZERO, body)
+	_part(_capsule(0.23, 0.62), armour, Vector3(0, 1.2, 0), Vector3.ZERO, body)
+	_part(_sphere(0.18), skin, Vector3(0, 1.66, 0), Vector3.ZERO, body)
 
 	# Hair: a cap and a long fall down the back
-	_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05))
-	_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0))
+	_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05), Vector3.ZERO, body)
+	_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0), body)
 
 	_add_wing(-1.0)
 	_add_wing(1.0)
@@ -89,6 +106,52 @@ func set_casting(colour: Color) -> void:
 	_orb.material_override.albedo_color = colour
 
 
+## A quick rock backwards when hit.
+func jolt() -> void:
+	if _jolt:
+		_jolt.kill()
+	_upper.rotation.x = 0.3
+	_jolt = create_tween()
+	_jolt.tween_property(_upper, "rotation:x", 0.0, 0.25)
+
+
+func bow() -> void:
+	_put_away()
+	_jolt = create_tween()
+	_jolt.tween_property(_upper, "rotation:x", -0.8, 0.8).set_trans(Tween.TRANS_SINE)
+
+
+## Down on one knee, head lowered.
+func kneel() -> void:
+	_put_away()
+	_jolt = create_tween().set_parallel()
+	_jolt.tween_property(_upper, "position:y", 0.45, 0.6)
+	_jolt.tween_property(_upper, "rotation:x", -0.45, 0.6)
+	for i in 2:
+		_jolt.tween_property(_hips[i], "position:y", 0.45, 0.6)
+	_jolt.tween_property(_hips[1], "rotation:x", PI / 2.0, 0.6)
+	_jolt.tween_property(_knees[1], "rotation:x", -PI / 2.0, 0.6)
+	_jolt.tween_property(_knees[0], "rotation:x", -PI / 2.0, 0.6)
+
+
+func _put_away() -> void:
+	if _jolt:
+		_jolt.kill()
+	_sword_pivot.visible = false
+	_bow.visible = false
+
+
+func _body() -> Node3D:
+	return _upper.get_child(0)
+
+
+func _joint(parent: Node3D, at: Vector3) -> Node3D:
+	var joint := Node3D.new()
+	joint.position = at
+	parent.add_child(joint)
+	return joint
+
+
 func _add_shield() -> void:
 	_shield_material = StandardMaterial3D.new()
 	_shield_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -131,7 +194,7 @@ func _add_stun_ring() -> void:
 func _add_sword() -> void:
 	_sword_pivot = Node3D.new()
 	_sword_pivot.position = Vector3(0, 1.0, 0)
-	add_child(_sword_pivot)
+	_body().add_child(_sword_pivot)
 
 	var sword := Node3D.new()
 	sword.position = Vector3(0.45, 0, -0.1)
@@ -148,7 +211,7 @@ func _add_sword() -> void:
 func _add_bow() -> void:
 	_bow = Node3D.new()
 	_bow.position = Vector3(-0.45, 1.0, -0.15)
-	add_child(_bow)
+	_body().add_child(_bow)
 
 	var wood := _material(Color(0.5, 0.3, 0.12))
 	_part(_box(Vector3(0.05, 0.5, 0.05)), wood, Vector3(0, 0, -0.18), Vector3.ZERO, _bow)
@@ -202,7 +265,7 @@ func _add_wing(side: float) -> void:
 	# Each wing hangs from its own pivot at the shoulder, so it can flap.
 	var pivot := Node3D.new()
 	pivot.position = Vector3(shoulder.x * side, shoulder.y, shoulder.z)
-	add_child(pivot)
+	_body().add_child(pivot)
 	_wings.append(pivot)
 
 	var surface := SurfaceTool.new()

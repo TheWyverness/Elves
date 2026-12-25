@@ -15,6 +15,8 @@ var pitch := deg_to_rad(-8.0)
 
 var _arm: SpringArm3D
 var _camera: Camera3D
+var _shake := 0.0
+var _watching := false
 
 
 func _ready() -> void:
@@ -42,14 +44,14 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _watching:
+		return
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 	if event is InputEventMouseMotion and captured:
 		# screen_relative ignores window scaling, so aim feels the same at any size.
 		yaw = wrapf(yaw - event.screen_relative.x * MOUSE_SENSITIVITY, -PI, PI)
 		pitch = clampf(pitch - event.screen_relative.y * MOUSE_SENSITIVITY, MIN_PITCH, MAX_PITCH)
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif (event is InputEventMouseButton and event.pressed and not captured
 			and event.button_index == MOUSE_BUTTON_LEFT):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -68,8 +70,47 @@ func aim_point(exclude: RID, from_depth: Vector3, reach: float) -> Vector3:
 	return hit.position
 
 
-func _process(_delta: float) -> void:
-	_follow()
+func _process(delta: float) -> void:
+	_shake = maxf(_shake - delta * 5.0, 0.0)
+	_camera.h_offset = randf_range(-1, 1) * _shake * 0.08
+	_camera.v_offset = randf_range(-1, 1) * _shake * 0.08
+	if not _watching:
+		_follow()
+
+
+func shake(strength: float) -> void:
+	_shake = maxf(_shake, strength)
+
+
+## Swings round to view both duellists from the side.
+func watch(winner: Node3D, loser: Node3D) -> void:
+	_watching = true
+	var middle := (winner.global_position + loser.global_position) / 2.0 + Vector3.UP
+	var between := loser.global_position - winner.global_position
+	var apart := Vector2(between.x, between.z).length()
+	var side := Vector3(-between.z, 0.0, between.x).normalized()
+	var reach := apart * 0.75 + 4.0
+	var space := get_world_3d().direct_space_state
+
+	# Use whichever side has a clear view, climbing higher if neither does.
+	var spot := Vector3.ZERO
+	for attempt in 6:
+		var way := side if attempt % 2 == 0 else -side
+		spot = middle + way * reach + Vector3.UP * (1.0 + apart * 0.12 + 2.5 * (attempt / 2))
+		var query := PhysicsRayQueryParameters3D.create(middle, spot, 1)
+		if space.intersect_ray(query).is_empty():
+			break
+
+	var goal := Transform3D(Basis.looking_at(middle - spot), spot)
+	var start := _camera.global_transform
+	# Take the camera off the spring arm, which would otherwise keep moving it.
+	_camera.reparent(self)
+	_camera.top_level = true
+	_camera.global_transform = start
+	var tween := create_tween()
+	tween.tween_method(func(t: float) -> void:
+		_camera.global_transform = start.interpolate_with(goal, t),
+		0.0, 1.0, 1.2).set_trans(Tween.TRANS_SINE)
 
 
 func _follow() -> void:

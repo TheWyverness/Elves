@@ -7,6 +7,7 @@ script = ExtResource("1")
 display_name = "Frost lance"
 colour = Color(0.45, 0.85, 1, 1)
 cooldown = 7.0
+sound = "frost"
 ai_windup = 0.25
 damage = 14.0
 speed = 34.0

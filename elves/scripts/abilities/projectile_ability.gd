@@ -29,6 +29,7 @@ func use(caster: Node3D, aim_point: Vector3) -> void:
 	spell.radius = radius
 	spell.slow_time = slow_time
 	spell.is_spell = true
+	spell.push = knockback
 	spell.colour = colour
 	spell.direction = from.direction_to(aim_point)
 	spell.position = from

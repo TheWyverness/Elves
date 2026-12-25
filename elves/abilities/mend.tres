@@ -7,5 +7,6 @@ script = ExtResource("1")
 display_name = "Mend"
 colour = Color(0.3, 0.85, 0.4, 1)
 cooldown = 14.0
+sound = "mend"
 ai_windup = 0.6
 amount = 22.0

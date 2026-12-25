@@ -1,14 +1,20 @@
 extends CanvasLayer
-## Health and stamina bars, abilities, the weapon in hand and the dash cooldown, along the bottom of the screen.
+## Everything drawn over the game: crosshair, health, stamina, abilities,
+## announcements and the Continue button.
 
 const Player := preload("res://scripts/player.gd")
+const AiFighter := preload("res://scripts/ai_fighter.gd")
 
 const BAR_SIZE := Vector2(340, 16)
 const ICON_SIZE := 56.0
 
 var player: Player
+var opponent: AiFighter  # null in training
+var show_fight := true
 
 var _canvas: Control
+var _banner: Label
+var _banner_left := 0.0
 var _flash := 0.0
 
 
@@ -18,24 +24,65 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_hud)
 	add_child(_canvas)
+
+	_banner = Label.new()
+	_banner.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_banner.offset_top = 90
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.add_theme_font_size_override("font_size", 72)
+	_banner.add_theme_constant_override("outline_size", 14)
+	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	_banner.visible = false
+	add_child(_banner)
+
 	player.out_of_stamina.connect(func() -> void: _flash = 0.4)
+
+
+## A duration of 0 keeps the text up.
+func announce(text: String, duration: float) -> void:
+	_banner.text = text
+	_banner.visible = true
+	_banner_left = duration
+
+
+func add_continue(on_press: Callable) -> void:
+	var button := Button.new()
+	button.text = "Continue"
+	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	button.offset_left = -100
+	button.offset_right = 100
+	button.offset_top = -100
+	button.offset_bottom = -52
+	button.pressed.connect(on_press)
+	add_child(button)
 
 
 func _process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
+	if _banner_left > 0.0:
+		_banner_left -= delta
+		_banner.visible = _banner_left > 0.0
 	_canvas.queue_redraw()
 
 
 func _draw_hud() -> void:
+	if not show_fight:
+		return
 	var screen := _canvas.size
 	var left := (screen.x - BAR_SIZE.x) / 2.0
+	var dark := Color(0, 0, 0, 0.55)
+	_canvas.draw_rect(Rect2(screen / 2.0 - Vector2(2, 2), Vector2(4, 4)), Color.WHITE)
+
+	if opponent:
+		_bar(Vector2(left, 24), opponent.health / opponent.MAX_HEALTH, Color(0.8, 0.2, 0.2), dark)
+		_canvas.draw_string(ThemeDB.fallback_font, Vector2(left, 60), "Opponent",
+				HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, 16)
 
 	_bar(Vector2(left, screen.y - 56), player.health / Player.MAX_HEALTH,
-			Color(0.8, 0.2, 0.2), Color(0, 0, 0, 0.55))
+			Color(0.8, 0.2, 0.2), dark)
 	# The empty part of the stamina bar turns red on "no stamina".
-	var back := Color(0.8, 0.1, 0.1, 0.85) if _flash > 0.0 else Color(0, 0, 0, 0.55)
 	_bar(Vector2(left, screen.y - 34), player.stamina / Player.MAX_STAMINA,
-			Color(0.95, 0.75, 0.2), back)
+			Color(0.95, 0.75, 0.2), Color(0.8, 0.1, 0.1, 0.85) if _flash > 0.0 else dark)
 
 	# Abilities sit on the left, apart from F and dash.
 	for slot in player.caster.slots.size():
@@ -45,13 +92,11 @@ func _draw_hud() -> void:
 		_ability_icon(box, ability.display_name, "QER"[slot], ability.colour,
 				player.caster.cooldown_fraction(ability))
 
-	# Weapon icon: F swaps.
 	var weapon := Rect2(left + BAR_SIZE.x + 20, screen.y - 74, ICON_SIZE, ICON_SIZE)
 	_icon(weapon, "Blade" if player.weapons.using_blade else "Bow", "F")
-
-	var icon := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
-	_icon(icon, "Dash", "RMB")
-	_sweep(icon, player.dash_cooldown_left / Player.DASH_COOLDOWN)
+	var dash := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
+	_icon(dash, "Dash", "RMB")
+	_sweep(dash, player.dash_cooldown_left / Player.DASH_COOLDOWN)
 
 
 func _icon(rect: Rect2, title: String, key: String) -> void:

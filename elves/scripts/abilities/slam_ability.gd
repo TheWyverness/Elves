@@ -21,7 +21,7 @@ func use(caster: Node3D, _aim_point: Vector3) -> void:
 		if target.has_method("is_airborne") and target.is_airborne():
 			continue
 		var from: Vector3 = caster.global_position - target.global_position
-		var result: Combat.Result = target.take_hit(damage, caster, from, false)
+		var result: Combat.Result = target.take_hit(damage, caster, from, false, knockback)
 		if result == Combat.Result.HIT:
 			target.stun(stun_time)
 		if caster.is_stunned():

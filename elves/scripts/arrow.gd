@@ -13,6 +13,7 @@ var speed := 38.0
 var max_range := 0.0
 var radius := 0.12
 var slow_time := 0.0
+var push := 0.3
 var is_spell := false
 var colour := Color.WHITE
 var direction := Vector3.FORWARD
@@ -21,6 +22,7 @@ var _travelled := 0.0
 
 
 func _ready() -> void:
+	add_to_group("projectiles")
 	_point_along_path()
 	if is_spell:
 		# A glowing head with a tail.
@@ -60,7 +62,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _hit(target: Node3D) -> void:
-	var result: Combat.Result = target.take_hit(damage, shooter, -direction, true)
+	var result: Combat.Result = target.take_hit(damage, shooter, -direction, true, push)
 	if result == Combat.Result.PARRIED:
 		direction = global_position.direction_to(shooter.global_position + Vector3.UP)
 		shooter = target

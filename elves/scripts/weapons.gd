@@ -2,6 +2,7 @@ extends Node
 ## Blade and bow for any character. The owner calls tick() every physics frame.
 
 const Combat := preload("res://scripts/combat.gd")
+const Sound := preload("res://scripts/sound.gd")
 
 const Arrow := preload("res://scripts/arrow.gd")
 
@@ -17,6 +18,8 @@ const BLADE_MAX_HEIGHT_GAP := 2.0
 const BOW_DAMAGE := 9.0
 const BOW_INTERVAL := 0.7
 const BOW_RANGE := 40.0
+const ARROW_SPEED := 38.0
+const BASIC_KNOCKBACK := 0.3
 
 var wielder: CharacterBody3D
 var model: Node3D
@@ -60,9 +63,11 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool
 			_cooldown += BLADE_INTERVAL
 			_swing_time = 0.0
 			_already_hit.clear()
+			Sound.play("swing")
 		else:
 			_cooldown += BOW_INTERVAL
 			_shoot(aim_point)
+			Sound.play("shot")
 
 	if _swing_time >= 0.0:
 		_update_swing(delta, yaw)
@@ -90,7 +95,7 @@ func _cut(yaw: float) -> void:
 			continue
 		_already_hit.append(target)
 		var from := wielder.global_position - target.global_position
-		target.take_hit(BLADE_DAMAGE, wielder, from, false)
+		target.take_hit(BLADE_DAMAGE, wielder, from, false, BASIC_KNOCKBACK)
 		if not is_swinging():
 			return  # parried, which stunned the wielder
 
@@ -100,6 +105,8 @@ func _shoot(aim_point: Vector3) -> void:
 	var arrow := Arrow.new()
 	arrow.shooter = wielder
 	arrow.damage = BOW_DAMAGE
+	arrow.speed = ARROW_SPEED
+	arrow.push = BASIC_KNOCKBACK
 	arrow.max_range = BOW_RANGE
 	arrow.direction = from.direction_to(aim_point)
 	arrow.position = from

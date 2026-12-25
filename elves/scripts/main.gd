@@ -1,71 +1,66 @@
-extends Node3D
-## Entry point: sets global rules and creates the arena, player and camera.
+extends Node
+## Entry point: global settings, the menu and starting or leaving a match.
 
-const Arena := preload("res://scripts/arena.gd")
-const Player := preload("res://scripts/player.gd")
-const CameraRig := preload("res://scripts/camera_rig.gd")
-const Hud := preload("res://scripts/hud.gd")
-const Scarecrow := preload("res://scripts/scarecrow.gd")
-const SparringPartner := preload("res://scripts/sparring_partner.gd")
+const Menu := preload("res://scripts/menu.gd")
+const Match := preload("res://scripts/match.gd")
+const Sound := preload("res://scripts/sound.gd")
+const Caster := preload("res://scripts/caster.gd")
 
 const GAME_SPEED := 0.8
-const PLAYER_SPAWN := Vector3(0, 0, 14)
-const SPARRING_SPOT := Vector2(-3, -11)
-# Near, middle and one on top of a hill (x, z).
-const SCARECROW_SPOTS: Array[Vector2] = [Vector2(-2, 10), Vector2(0, 0), Vector2(11, 0)]
+
+var loadout: Array[int] = [0, 1, 2]  # which abilities are on Q, E and R
+
+var _menu: Menu
+var _match: Match
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # so that M works while paused
 	Engine.time_scale = GAME_SPEED
-	# Smooths movement between physics ticks, which matters below 1x speed.
 	get_tree().physics_interpolation = true
 	_setup_input()
+	add_child(Sound.new())
+	show_menu()
 
-	add_child(Arena.new())
 
-	for spot in SCARECROW_SPOTS:
-		var scarecrow := Scarecrow.new()
-		scarecrow.position = Vector3(spot.x, Arena.height_at(spot.x, spot.y), spot.y)
-		add_child(scarecrow)
+func show_menu() -> void:
+	if _match:
+		_match.queue_free()
+		_match = null
+	get_tree().paused = false
+	Engine.time_scale = GAME_SPEED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_menu = Menu.new()
+	_menu.loadout = loadout
+	_menu.chosen.connect(start)
+	add_child(_menu)
 
-	var player := Player.new()
-	player.position = PLAYER_SPAWN
-	add_child(player)
 
-	var camera_rig := CameraRig.new()
-	camera_rig.target = player
-	add_child(camera_rig)
-	player.camera_rig = camera_rig
+func start(training: bool) -> void:
+	_menu.queue_free()
+	_match = Match.new()
+	_match.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_match.training = training
+	for index in loadout:
+		_match.player_abilities.append(Caster.ALL[index])
+	_match.left.connect(show_menu)
+	add_child(_match)
 
-	var partner := SparringPartner.new()
-	partner.position = Vector3(SPARRING_SPOT.x,
-			Arena.height_at(SPARRING_SPOT.x, SPARRING_SPOT.y), SPARRING_SPOT.y)
-	partner.target = player
-	add_child(partner)
 
-	_add_crosshair()
-
-	var hud := Hud.new()
-	hud.player = player
-	add_child(hud)
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("mute"):
+		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
 
 
 ## Registers the controls in code, so there is nothing to set up in the editor.
 func _setup_input() -> void:
 	var keys := {
-		"move_forward": KEY_W,
-		"move_back": KEY_S,
-		"move_left": KEY_A,
-		"move_right": KEY_D,
-		"jump": KEY_SPACE,
-		"swap": KEY_F,
-		"block": KEY_SHIFT,
-		"ability_1": KEY_Q,
-		"ability_2": KEY_E,
-		"ability_3": KEY_R,
-		"cycle_1": KEY_1,
-		"cycle_2": KEY_2,
-		"cycle_3": KEY_3,
+		"move_forward": KEY_W, "move_back": KEY_S,
+		"move_left": KEY_A, "move_right": KEY_D,
+		"jump": KEY_SPACE, "block": KEY_SHIFT, "swap": KEY_F,
+		"ability_1": KEY_Q, "ability_2": KEY_E, "ability_3": KEY_R,
+		"cycle_1": KEY_1, "cycle_2": KEY_2, "cycle_3": KEY_3,
+		"mute": KEY_M, "pause": KEY_ESCAPE,
 	}
 	for action: String in keys:
 		if InputMap.has_action(action):
@@ -84,18 +79,3 @@ func _setup_input() -> void:
 		var click := InputEventMouseButton.new()
 		click.button_index = buttons[action]
 		InputMap.action_add_event(action, click)
-
-
-func _add_crosshair() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(centre)
-
-	var dot := ColorRect.new()
-	dot.custom_minimum_size = Vector2(4, 4)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	centre.add_child(dot)

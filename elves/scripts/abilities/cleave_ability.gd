@@ -18,6 +18,6 @@ func use(caster: Node3D, _aim_point: Vector3) -> void:
 	Effects.fan(caster, reach, arc, colour)
 	for target in Combat.targets_in_arc(caster, caster.facing_yaw, reach, arc):
 		var from: Vector3 = caster.global_position - target.global_position
-		target.take_hit(damage, caster, from, false)
+		target.take_hit(damage, caster, from, false, knockback)
 		if caster.is_stunned():
 			return  # parried

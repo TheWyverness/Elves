@@ -7,6 +7,7 @@ script = ExtResource("1")
 display_name = "Ground slam"
 colour = Color(0.75, 0.55, 0.25, 1)
 cooldown = 9.0
+sound = "slam"
 ai_windup = 0.55
 damage = 20.0
 radius = 4.5

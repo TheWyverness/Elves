@@ -2,6 +2,7 @@ extends RefCounted
 ## One fighter's abilities: which she has, their cooldowns and any wind-up.
 
 const Ability := preload("res://scripts/abilities/ability.gd")
+const Sound := preload("res://scripts/sound.gd")
 
 const ALL: Array[Ability] = [
 	preload("res://abilities/firebolt.tres"),
@@ -29,6 +30,7 @@ func cooldown_fraction(ability: Ability) -> float:
 
 func cast(caster: Node3D, ability: Ability, aim_point: Vector3) -> void:
 	_cooldowns[ability] = ability.cooldown
+	Sound.play(ability.sound)
 	ability.use(caster, aim_point)
 
 

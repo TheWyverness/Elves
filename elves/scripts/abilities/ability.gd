@@ -6,6 +6,9 @@ extends Resource
 @export var colour := Color.WHITE
 @export var cooldown := 5.0
 @export var ai_windup := 0.3
+@export var sound := ""
+## How far an unblocked hit knocks the target back.
+@export var knockback := 1.4
 
 
 ## Aimed abilities are held to show their path and released to fire.
