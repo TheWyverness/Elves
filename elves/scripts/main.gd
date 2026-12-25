@@ -1,11 +1,13 @@
 extends Node
-## Entry point: global settings, the fortress lobby and starting or leaving a match.
+## Entry point: global settings, the fortress lobby, connecting to a friend and
+## starting or leaving a match.
 
 const Lobby := preload("res://scripts/lobby.gd")
 const Profile := preload("res://scripts/profile.gd")
 const Match := preload("res://scripts/match.gd")
 const Sound := preload("res://scripts/sound.gd")
-const Caster := preload("res://scripts/caster.gd")
+const Roster := preload("res://scripts/roster.gd")
+const Session := preload("res://scripts/net/session.gd")
 
 const GAME_SPEED := 0.8
 
@@ -13,6 +15,11 @@ var profile := Profile.new()
 
 var _lobby: Lobby
 var _match: Match
+var _session: Session      # null unless playing, or waiting to play, online
+var _hosted_mode := ""     # host: "coop" or "versus"
+var _guest := 0            # host: the friend's number once she has said hello
+var _guest_loadout := []
+var _matches := 0          # host: numbers each online match
 
 
 func _ready() -> void:
@@ -27,29 +34,135 @@ func _ready() -> void:
 
 
 func show_lobby() -> void:
-	if _match:
-		_match.queue_free()
-		_match = null
+	_leave_online()
+	_clear_match()
 	get_tree().paused = false
 	Engine.time_scale = GAME_SPEED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_lobby = Lobby.new()
 	_lobby.profile = profile
 	_lobby.chosen.connect(start)
+	_lobby.host_requested.connect(host_game)
+	_lobby.join_requested.connect(join_game)
+	_lobby.cancel_requested.connect(func() -> void:
+		_leave_online()
+		_lobby.set_online(""))
 	add_child(_lobby)
 
 
+## A match against the computer, or training.
 func start(training: bool) -> void:
-	remove_child(_lobby)  # at once, so its camera and sky do not linger
-	_lobby.queue_free()
+	_leave_online()
+	_begin(Roster.setup("training" if training else "duel", [Array(profile.loadout)]))
+
+
+## Asks for a share code and waits for a friend to use it.
+func host_game(mode: String) -> void:
+	_new_session()
+	_hosted_mode = mode
+	_session.host(profile.server, 2)
+	_lobby.set_online("Asking for a code...", "", true)
+
+
+func join_game(share_code: String) -> void:
+	_new_session()
+	_session.join(profile.server, share_code)
+	_lobby.set_online("Joining...", "", true)
+
+
+func _new_session() -> void:
+	_leave_online()
+	_session = Session.new()
+	_session.hosted.connect(func(share_code: String) -> void:
+		_lobby.set_online("%s: waiting for your friend. Give her this code:"
+				% Roster.MODE_NAMES[_hosted_mode], share_code, true))
+	_session.joined.connect(func() -> void:
+		_lobby.set_online("Found the game. Waiting for the host...", "", true)
+		_session.send(["hello", Session.VERSION, Array(profile.loadout)]))
+	_session.peer_left.connect(_on_peer_left)
+	_session.received.connect(_on_message)
+	_session.closed.connect(_on_closed)
+	add_child(_session)
+
+
+func _leave_online() -> void:
+	if _session:
+		_session.close()
+		remove_child(_session)
+		_session.queue_free()
+		_session = null
+	_guest = 0
+
+
+func _on_message(from: int, message: Array) -> void:
+	match message[0]:
+		"hello":
+			if not _session.is_host or _guest != 0 or message.size() != 3:
+				return
+			if not message[1] is int or message[1] != Session.VERSION:
+				_session.send(["refuse", "You and the host have different versions."], from)
+				return
+			_guest = from
+			_guest_loadout = Roster.checked_loadout(message[2])
+			_start_online()
+		"start":
+			if not _session.is_host and message.size() == 2 and message[1] is Dictionary:
+				_begin(message[1])
+		"refuse":
+			if not _session.is_host and message.size() == 2:
+				_on_closed(str(message[1]))
+		"input", "state":
+			if _match and _match.sync:
+				_match.sync.handle(from, message)
+
+
+## Host: builds the match and tells the friend to build the same one.
+func _start_online() -> void:
+	_matches += 1
+	var config := Roster.setup(_hosted_mode,
+			[Array(profile.loadout), _guest_loadout], _matches)
+	_session.send(["start", config])
+	_begin(config)
+
+
+func _on_peer_left(id: int) -> void:
+	if id == _guest:
+		_on_closed("Your friend left.")
+
+
+func _on_closed(reason: String) -> void:
+	_leave_online()
+	if _match:
+		_match.connection_lost(reason)
+		_match.session = null
+	elif _lobby:
+		_lobby.set_online(reason)
+
+
+func _begin(config: Dictionary) -> void:
+	if _lobby:
+		remove_child(_lobby)  # at once, so its camera and sky do not linger
+		_lobby.queue_free()
+		_lobby = null
+	_clear_match()
+	get_tree().paused = false
+	Engine.time_scale = GAME_SPEED
 	_match = Match.new()
 	_match.process_mode = Node.PROCESS_MODE_PAUSABLE
-	_match.training = training
-	for index in profile.loadout:
-		_match.player_abilities.append(Caster.ALL[index])
+	_match.config = config
+	_match.session = _session
 	_match.left.connect(show_lobby)
 	_match.won.connect(_reward)
+	_match.rematch_requested.connect(_start_online)
 	add_child(_match)
+
+
+## Removed at once, so that a rematch does not find the old fighters.
+func _clear_match() -> void:
+	if _match:
+		remove_child(_match)
+		_match.queue_free()
+		_match = null
 
 
 func _reward() -> void:

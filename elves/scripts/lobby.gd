@@ -2,6 +2,9 @@ extends Node
 ## The fortress between battles: click a building to open it.
 
 signal chosen(training: bool)
+signal host_requested(mode: String)
+signal join_requested(share_code: String)
+signal cancel_requested
 
 const Caster := preload("res://scripts/caster.gd")
 const Module := preload("res://scripts/fortress/module.gd")
@@ -17,6 +20,10 @@ const MODULES: Array[Module] = [
 ]
 
 var profile: Profile  # owned by main.gd
+# What main.gd knows about the connection, shown on the world map.
+var online_status := ""
+var online_code := ""
+var online_busy := false
 
 var _view: FortressView
 var _signs := {}  # Module -> Button
@@ -24,6 +31,7 @@ var _gold: Label
 var _panel: PanelContainer
 var _content: VBoxContainer
 var _open: Module
+var _typed_code := ""
 
 
 func _ready() -> void:
@@ -86,6 +94,14 @@ func _open_id(id: String) -> void:
 func _close() -> void:
 	_panel.visible = false
 	_open = null
+
+
+func set_online(status: String, share_code := "", busy := false) -> void:
+	online_status = status
+	online_code = share_code
+	online_busy = busy
+	if _open and _open.id == "world_map":
+		_show_module(_open)
 
 
 func _refresh_signs() -> void:
@@ -180,8 +196,51 @@ func _map_page() -> void:
 	_label("Win to earn %d gold." % Profile.DUEL_REWARD, 13)
 	_button("Training yard: practise", func() -> void: chosen.emit(true))
 	_button("Dungeons: not yet discovered", Callable()).disabled = true
+	_online_section()
 	_label("WASD move, mouse aim, left click attack, right click dash, Space jump or hover, "
 			+ "Shift block, F swap, M mute, Esc pause", 13)
+
+
+func _online_section() -> void:
+	_content.add_child(HSeparator.new())
+	_label("Play with a friend", 22)
+	if online_status != "":
+		_label(online_status)
+	if online_busy:
+		if online_code != "":
+			_label(online_code, 44)
+			_button("Copy code", func() -> void: DisplayServer.clipboard_set(online_code))
+		_button("Cancel", func() -> void: cancel_requested.emit())
+		return
+
+	_button("Host co-op: the two of you against two", _host.bind("coop"))
+	_button("Host versus: duel each other", _host.bind("versus"))
+	var entry := LineEdit.new()
+	entry.placeholder_text = "Friend's share code"
+	entry.max_length = 5
+	entry.text = _typed_code
+	entry.text_changed.connect(func(text: String) -> void: _typed_code = text)
+	entry.text_submitted.connect(func(_text: String) -> void: _join())
+	_content.add_child(entry)
+	_button("Join with code", _join)
+
+	_label("Share-code server (both players need the same one)", 13)
+	var server := LineEdit.new()
+	server.text = profile.server
+	server.text_changed.connect(func(text: String) -> void: profile.server = text.strip_edges())
+	_content.add_child(server)
+
+
+func _host(mode: String) -> void:
+	profile.save()
+	host_requested.emit(mode)
+
+
+func _join() -> void:
+	if _typed_code.strip_edges() == "":
+		return
+	profile.save()
+	join_requested.emit(_typed_code)
 
 
 func _label(text: String, font_size := 16) -> Label:

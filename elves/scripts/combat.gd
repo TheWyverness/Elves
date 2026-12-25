@@ -4,6 +4,7 @@ extends RefCounted
 enum Result { HIT, BLOCKED, PARRIED }
 
 const DamageNumber := preload("res://scripts/damage_number.gd")
+const Replicator := preload("res://scripts/net/replicator.gd")
 
 const ORANGE := Color(1.0, 0.65, 0.15)  # a hit
 const BLUE := Color(0.4, 0.65, 1.0)     # a block
@@ -18,6 +19,7 @@ static func popup(parent: Node, at: Vector3, text: String, colour: Color) -> voi
 	label.colour = colour
 	label.position = at + Vector3(randf_range(-0.3, 0.3), 2.3, 0)
 	parent.add_child(label)
+	Replicator.record(["popup", at, text, colour])
 
 
 ## Where a fighter's arrows and spells start.
@@ -25,15 +27,15 @@ static func muzzle(fighter: Node3D) -> Vector3:
 	return fighter.global_position + Vector3.UP * 1.35
 
 
-## Everyone a melee attack reaches: in range, inside the arc and not behind cover.
+## Everyone on the other side a melee attack reaches: in range, inside the arc and not behind cover.
 static func targets_in_arc(attacker: Node3D, yaw: float, reach: float, arc: float,
 		max_height_gap := 2.0) -> Array[Node3D]:
 	var found: Array[Node3D] = []
 	var facing := Vector2(0, -1).rotated(-yaw)
 	var space := attacker.get_world_3d().direct_space_state
 	for target: Node3D in attacker.get_tree().get_nodes_in_group("hittable"):
-		if target == attacker:
-			continue
+		if target.team == attacker.team:
+			continue  # oneself or a friend
 		var offset := target.global_position - attacker.global_position
 		var flat := Vector2(offset.x, offset.z)
 		if flat.length() - target.body_radius > reach:
@@ -50,13 +52,14 @@ static func targets_in_arc(attacker: Node3D, yaw: float, reach: float, arc: floa
 	return found
 
 
-## The nearest body that something of this radius would touch between two points.
+## The nearest enemy body that something of this radius would touch between two
+## points. Shots pass through friends.
 static func first_target(context: Node3D, from: Vector3, to: Vector3, radius: float,
-		exclude: Node3D) -> Node3D:
+		shooter: Node3D) -> Node3D:
 	var nearest: Node3D = null
 	var nearest_distance := INF
 	for target: Node3D in context.get_tree().get_nodes_in_group("hittable"):
-		if target == exclude:
+		if target.team == shooter.team:
 			continue
 		# The body is a capsule: compare the flight path with its centre line.
 		var body_radius: float = target.body_radius

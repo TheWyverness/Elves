@@ -2,7 +2,7 @@ extends "res://scripts/fighter.gd"
 ## The computer opponent. It follows the same stamina and cooldown rules as the
 ## player. The constants below are the easiest way to change how hard it is.
 
-const Player := preload("res://scripts/player.gd")
+const Fighter := preload("res://scripts/fighter.gd")
 
 const BLADE_WINDUP := 0.35          # slow enough to read and parry
 const BLOCK_ARROW_CHANCE := 0.3
@@ -13,8 +13,9 @@ const LEAD := 0.6                   # how much it allows for your movement
 const EXTRA_SHOT_DELAY := Vector2(0.2, 0.8)
 const ABILITY_DELAY := Vector2(1.5, 3.5)
 const FLIGHT_CHANCE := 0.35
+const SWITCH_MARGIN := 3.0         # how much nearer another enemy must be
 
-var target: Player
+var target: Fighter  # the nearest enemy still standing
 
 var _strafe := 1.0
 var _strafe_left := 1.0
@@ -32,7 +33,6 @@ var _saw_swing := false
 
 
 func _ready() -> void:
-	armour_colour = Color(0.8, 0.15, 0.15)  # red is the opponent
 	super()
 	weapons.blade_windup = BLADE_WINDUP
 	var pool := Caster.ALL.duplicate()
@@ -42,6 +42,9 @@ func _ready() -> void:
 
 
 func _think(delta: float) -> void:
+	_pick_target()
+	if target == null:
+		return
 	var offset := target.global_position - global_position
 	var distance := Vector2(offset.x, offset.z).length()
 	var sees := _can_see()
@@ -108,6 +111,20 @@ func _move_around(delta: float, distance: float, forward: Vector3, sees: bool) -
 	move_direction = _steer(wish)
 
 
+func _pick_target() -> void:
+	if target and target.down:
+		target = null
+	var best := INF
+	if target:
+		best = global_position.distance_to(target.global_position) - SWITCH_MARGIN
+	for other: Node3D in get_tree().get_nodes_in_group("hittable"):
+		if other is Fighter and other.team != team:
+			var distance := global_position.distance_to(other.global_position)
+			if distance < best:
+				target = other
+				best = distance
+
+
 ## Turns away from walls, crates and trees just ahead.
 func _steer(wish: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
@@ -128,7 +145,7 @@ func _steer(wish: Vector3) -> Vector3:
 func _react(delta: float, distance: float) -> void:
 	for shot: Node3D in get_tree().get_nodes_in_group("projectiles"):
 		var id := shot.get_instance_id()
-		if shot.shooter == self or _seen.has(id):
+		if shot.shooter.team == team or _seen.has(id):
 			continue
 		var to_me := global_position + Vector3.UP - shot.global_position
 		var along: float = to_me.dot(shot.direction)

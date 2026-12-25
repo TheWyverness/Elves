@@ -89,6 +89,14 @@ func set_swing(angle: float, show_trail: bool) -> void:
 	_trail.visible = show_trail
 
 
+func swing_angle() -> float:
+	return _sword_pivot.rotation.y
+
+
+func trail_shown() -> bool:
+	return _trail.visible
+
+
 ## The shield flashes white while a hit would be parried.
 func set_guard(raised: bool, parrying: bool) -> void:
 	_shield.visible = raised

@@ -7,6 +7,10 @@ const Combat := preload("res://scripts/combat.gd")
 const STUCK_TIME := 1.5
 const REFLECT_SPEED_MULTIPLIER := 1.3
 
+static var _last_id := 0
+
+var net_id := 0           # names this shot to guests
+var visual_only := false  # a guest's copy: drawn, but never hits anything
 var shooter: Node3D
 var damage := 0.0
 var speed := 38.0
@@ -23,6 +27,10 @@ var _travelled := 0.0
 
 func _ready() -> void:
 	add_to_group("projectiles")
+	if visual_only:
+		set_physics_process(false)
+	_last_id += 1
+	net_id = _last_id
 	_point_along_path()
 	if is_spell:
 		# A glowing head with a tail.
@@ -59,6 +67,14 @@ func _physics_process(delta: float) -> void:
 		get_tree().create_timer(STUCK_TIME).timeout.connect(queue_free)
 	elif not wall.is_empty() or _travelled >= max_range:
 		queue_free()
+
+
+## Moves a guest's copy to where the host has it.
+func show_at(at: Vector3, heading: Vector3) -> void:
+	position = at
+	if heading != direction:
+		direction = heading
+		_point_along_path()  # it was parried back
 
 
 func _hit(target: Node3D) -> void:

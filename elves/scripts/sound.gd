@@ -2,6 +2,8 @@ extends Node
 ## Every sound is made in code, so there are no audio files to manage.
 ## To use a recording instead, replace an entry in _streams with a loaded file.
 
+const Replicator := preload("res://scripts/net/replicator.gd")
+
 const RATE := 22050
 const VOICES := 12
 
@@ -24,6 +26,12 @@ func _ready() -> void:
 
 
 static func play(sound: String, pitch := 1.0) -> void:
+	Replicator.record(["sound", sound, pitch])
+	play_local(sound, pitch)
+
+
+## For sounds that each computer makes for itself, such as victory or defeat.
+static func play_local(sound: String, pitch := 1.0) -> void:
 	if not is_instance_valid(_instance):
 		return
 	var player: AudioStreamPlayer = _instance._players[_instance._next]

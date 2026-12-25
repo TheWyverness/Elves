@@ -1,9 +1,12 @@
 extends CanvasLayer
-## Esc pauses the match. This node keeps running while everything else stops.
+## Esc opens the menu. Offline it pauses the match, and this node keeps running
+## while everything else stops. Online nobody can pause the others.
 
 signal quit_requested
+signal toggled(open: bool)
 
 var allowed := true  # turned off once a duel is over
+var online := false
 
 var _root: Control
 
@@ -33,10 +36,16 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if allowed and event.is_action_pressed("pause"):
-		_set_paused(not get_tree().paused)
+		_set_paused(not _root.visible)
+
+
+func close() -> void:
+	if _root.visible:
+		_set_paused(false)
 
 
 func _set_paused(paused: bool) -> void:
-	get_tree().paused = paused
+	get_tree().paused = paused and not online
 	_root.visible = paused
+	toggled.emit(paused)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED

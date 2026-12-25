@@ -3,19 +3,20 @@ extends CanvasLayer
 ## announcements and the Continue button.
 
 const Player := preload("res://scripts/player.gd")
-const AiFighter := preload("res://scripts/ai_fighter.gd")
+const Fighter := preload("res://scripts/fighter.gd")
 
 const BAR_SIZE := Vector2(340, 16)
 const ICON_SIZE := 56.0
 
 var player: Player
-var opponent: AiFighter  # null in training
+var fighters: Array[Fighter] = []  # everyone, the player included
 var show_fight := true
 
 var _canvas: Control
 var _banner: Label
 var _banner_left := 0.0
 var _flash := 0.0
+var _buttons: VBoxContainer
 
 
 func _ready() -> void:
@@ -45,16 +46,25 @@ func announce(text: String, duration: float) -> void:
 	_banner_left = duration
 
 
-func add_continue(on_press: Callable) -> void:
-	var button := Button.new()
-	button.text = "Continue"
-	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	button.offset_left = -100
-	button.offset_right = 100
-	button.offset_top = -100
-	button.offset_bottom = -52
-	button.pressed.connect(on_press)
-	add_child(button)
+## Replaces the buttons at the bottom with these [text, action] pairs.
+func set_buttons(entries: Array) -> void:
+	if _buttons:
+		_buttons.queue_free()
+	_buttons = VBoxContainer.new()
+	_buttons.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_buttons.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_buttons.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_buttons.offset_left = -100
+	_buttons.offset_right = 100
+	_buttons.offset_top = -52
+	_buttons.offset_bottom = -52
+	add_child(_buttons)
+	for entry: Array in entries:
+		var button := Button.new()
+		button.text = entry[0]
+		button.custom_minimum_size = Vector2(200, 48)
+		button.pressed.connect(entry[1])
+		_buttons.add_child(button)
 
 
 func _process(delta: float) -> void:
@@ -73,10 +83,19 @@ func _draw_hud() -> void:
 	var dark := Color(0, 0, 0, 0.55)
 	_canvas.draw_rect(Rect2(screen / 2.0 - Vector2(2, 2), Vector2(4, 4)), Color.WHITE)
 
-	if opponent:
-		_bar(Vector2(left, 24), opponent.health / opponent.MAX_HEALTH, Color(0.8, 0.2, 0.2), dark)
-		_canvas.draw_string(ThemeDB.fallback_font, Vector2(left, 60), "Opponent",
-				HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, 16)
+	# Enemies across the top, team mates above your own bars.
+	var enemies := fighters.filter(func(f: Fighter) -> bool: return f.team != player.team)
+	var allies := fighters.filter(func(f: Fighter) -> bool:
+		return f.team == player.team and f != player)
+	for i in enemies.size():
+		var title := "Opponent" if enemies.size() == 1 else "Opponent %d" % (i + 1)
+		_named_bar(Vector2(left, 24 + i * 46), enemies[i], title, Color(0.8, 0.2, 0.2))
+	for i in allies.size():
+		_named_bar(Vector2(20, screen.y - 140 - i * 46), allies[i], "Ally",
+				Color(0.15, 0.65, 0.65))
+	if player.down:
+		_canvas.draw_string(ThemeDB.fallback_font, Vector2(left, screen.y - 90),
+				"You are down", HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, 24)
 
 	_bar(Vector2(left, screen.y - 56), player.health / Player.MAX_HEALTH,
 			Color(0.8, 0.2, 0.2), dark)
@@ -97,6 +116,12 @@ func _draw_hud() -> void:
 	var dash := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
 	_icon(dash, "Dash", "RMB")
 	_sweep(dash, player.dash_cooldown_left / Player.DASH_COOLDOWN)
+
+
+func _named_bar(at: Vector2, fighter: Fighter, title: String, colour: Color) -> void:
+	_bar(at, fighter.health / fighter.MAX_HEALTH, colour, Color(0, 0, 0, 0.55))
+	_canvas.draw_string(ThemeDB.fallback_font, at + Vector2(0, 36), title,
+			HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, 16)
 
 
 func _icon(rect: Rect2, title: String, key: String) -> void:

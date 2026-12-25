@@ -1,11 +1,25 @@
 extends RefCounted
 ## Short-lived shapes that show where an ability struck.
 
+const Replicator := preload("res://scripts/net/replicator.gd")
+
 const LIFETIME := 0.35
 
 
 ## A flat slice in front of the caster.
 static func fan(caster: Node3D, reach: float, arc: float, colour: Color) -> void:
+	show_fan(caster.get_parent(), caster.position, caster.facing_yaw, reach, arc, colour)
+	Replicator.record(["fan", caster.position, caster.facing_yaw, reach, arc, colour])
+
+
+## A ring that spreads out from the caster to the given radius.
+static func ring(caster: Node3D, radius: float, colour: Color) -> void:
+	show_ring(caster.get_parent(), caster.position, radius, colour)
+	Replicator.record(["ring", caster.position, radius, colour])
+
+
+static func show_fan(parent: Node, at: Vector3, yaw: float, reach: float, arc: float,
+		colour: Color) -> void:
 	const STEPS := 24
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -15,21 +29,20 @@ static func fan(caster: Node3D, reach: float, arc: float, colour: Color) -> void
 		surface.add_vertex(Vector3.ZERO)
 		surface.add_vertex(Vector3.FORWARD.rotated(Vector3.UP, from) * reach)
 		surface.add_vertex(Vector3.FORWARD.rotated(Vector3.UP, to) * reach)
-	var effect := _spawn(caster, surface.commit(), colour, 1.0)
-	effect.rotation.y = caster.facing_yaw
+	var effect := _spawn(parent, at + Vector3.UP, surface.commit(), colour)
+	effect.rotation.y = yaw
 
 
-## A ring that spreads out from the caster to the given radius.
-static func ring(caster: Node3D, radius: float, colour: Color) -> void:
+static func show_ring(parent: Node, at: Vector3, radius: float, colour: Color) -> void:
 	var torus := TorusMesh.new()
 	torus.inner_radius = radius - 0.3
 	torus.outer_radius = radius
-	var effect := _spawn(caster, torus, colour, 0.3)
+	var effect := _spawn(parent, at + Vector3.UP * 0.3, torus, colour)
 	effect.scale = Vector3(0.1, 1.0, 0.1)
 	effect.create_tween().tween_property(effect, "scale", Vector3.ONE, LIFETIME * 0.6)
 
 
-static func _spawn(caster: Node3D, mesh: Mesh, colour: Color, lift: float) -> MeshInstance3D:
+static func _spawn(parent: Node, at: Vector3, mesh: Mesh, colour: Color) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(colour, 0.6)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -41,8 +54,8 @@ static func _spawn(caster: Node3D, mesh: Mesh, colour: Color, lift: float) -> Me
 	instance.material_override = material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	instance.position = caster.position + Vector3.UP * lift
-	caster.get_parent().add_child(instance)
+	instance.position = at
+	parent.add_child(instance)
 
 	var tween := instance.create_tween()
 	tween.tween_property(material, "albedo_color:a", 0.0, LIFETIME)

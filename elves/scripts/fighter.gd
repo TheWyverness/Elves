@@ -15,6 +15,7 @@ const Caster := preload("res://scripts/caster.gd")
 const Arena := preload("res://scripts/arena.gd")
 const DashEffects := preload("res://scripts/dash_effects.gd")
 const Sound := preload("res://scripts/sound.gd")
+const Replicator := preload("res://scripts/net/replicator.gd")
 
 const MAX_HEALTH := 100.0
 const MAX_STAMINA := 100.0
@@ -40,6 +41,12 @@ const PARRY_STUN := 1.1
 const GUARD_BREAK_STUN := 1.0
 const KNOCKBACK_TIME := 0.12
 
+# Who she is in this match.
+var team := 0          # fighters on the same team cannot hurt each other
+var index := 0         # place in the match's list, the same on every computer
+var peer := -1         # which computer steers her: 0 host, 1+ guest, -1 AI
+var puppet := false    # on a guest: only shows what the host says
+
 var body_radius := 0.4
 var body_height := 1.8
 var armour_colour := Color.GRAY
@@ -51,6 +58,7 @@ var dash_cooldown_left := 0.0
 var facing_yaw := 0.0
 var controls_enabled := true
 var fight_over := false
+var down := false      # out of the fight, kneeling
 var guard := Guard.new()
 var caster := Caster.new()
 var weapons: Weapons
@@ -73,6 +81,7 @@ var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
 var _knock_left := 0.0
 var _knock_velocity := Vector3.ZERO
+var _goal := Vector3.ZERO  # puppet: where the host last put her
 
 
 func _ready() -> void:
@@ -94,6 +103,7 @@ func _ready() -> void:
 	_model.armour_colour = armour_colour
 	add_child(_model)
 	_model.rotation.y = facing_yaw
+	_goal = position
 
 	weapons = Weapons.new()
 	weapons.wielder = self
@@ -107,6 +117,9 @@ func _think(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if puppet:
+		_move_puppet(delta)
+		return
 	stun_left = maxf(stun_left - delta, 0.0)
 	slow_left = maxf(slow_left - delta, 0.0)
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
@@ -194,6 +207,7 @@ func _dash() -> void:
 	effects.on_ground = is_on_floor()
 	effects.position = position
 	get_parent().add_child(effects)
+	Replicator.record(["dash", position, _dash_direction, effects.on_ground])
 
 
 func _move(delta: float) -> void:
@@ -266,6 +280,8 @@ func is_airborne() -> bool:
 
 
 func stun(duration: float, announce := true) -> void:
+	if down:
+		return
 	stun_left = maxf(stun_left, duration)
 	guard.lower()
 	weapons.cancel()
@@ -275,6 +291,8 @@ func stun(duration: float, announce := true) -> void:
 
 
 func slow(duration: float) -> void:
+	if down:
+		return
 	slow_left = maxf(slow_left, duration)
 	_say("Slowed", Combat.BLUE, 0.4)
 
@@ -317,7 +335,8 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 	_knock_left = KNOCKBACK_TIME
 	if push >= 1.0:
 		_say("Knocked back", Combat.ORANGE, -0.4)
-	_model.jolt()
+	jolt()
+	Replicator.record(["jolt", index])
 	struck.emit(Combat.Result.HIT)
 	if health == 0.0:
 		died.emit()
@@ -332,6 +351,21 @@ func end_fight() -> void:
 	guard.lower()
 	caster.cancel()
 	weapons.cancel()
+
+
+## Out of the fight: kneels, and attacks now pass her by.
+func fall() -> void:
+	if down:
+		return
+	down = true
+	end_fight()
+	remove_from_group("hittable")
+	collision_layer = 0
+	kneel()
+
+
+func jolt() -> void:
+	_model.jolt()
 
 
 func face(point: Vector3) -> void:
@@ -354,6 +388,57 @@ func _update_model() -> void:
 	_model.set_guard(guard.raised, guard.can_parry())
 	_model.set_stunned(is_stunned())
 	_model.set_casting(caster.winding_up.colour if caster.winding_up else Color.TRANSPARENT)
+
+
+## Everything a guest needs to draw this fighter and her bars.
+func net_state() -> Array:
+	var cooldowns := []
+	for ability in caster.slots:
+		cooldowns.append(caster.cooldown_fraction(ability))
+	return [position, facing_yaw, health, stamina, stun_left, dash_cooldown_left, _flying,
+			guard.raised, guard.can_parry(), caster.winding_up.colour if caster.winding_up
+			else Color.TRANSPARENT, weapons.using_blade, _model.swing_angle(),
+			_model.trail_shown(), cooldowns]
+
+
+func apply_state(state: Array) -> void:
+	_goal = state[0]
+	facing_yaw = state[1]
+	health = state[2]
+	stamina = state[3]
+	stun_left = state[4]
+	dash_cooldown_left = state[5]
+	_flying = state[6]
+	_model.flying = _flying
+	_model.set_guard(state[7], state[8])
+	_model.set_stunned(is_stunned())
+	_model.set_casting(state[9])
+	if weapons.using_blade != state[10]:
+		weapons.using_blade = state[10]
+		if not down:
+			_model.show_weapon(state[10])
+	_model.set_swing(state[11], state[12])
+	for i in mini(caster.slots.size(), state[13].size()):
+		caster.set_cooldown_fraction(caster.slots[i], state[13][i])
+
+
+func _process(delta: float) -> void:
+	if not puppet:
+		return
+	# Eases towards the host's position to hide uneven message timing.
+	if position.distance_to(_goal) > 4.0:
+		position = _goal
+		reset_physics_interpolation()
+	_model.rotation.y = _puppet_yaw(facing_yaw)
+
+
+func _puppet_yaw(from_host: float) -> float:
+	return from_host
+
+
+## Puppets move on the physics tick so that the engine's smoothing applies.
+func _move_puppet(delta: float) -> void:
+	position = position.lerp(_goal, minf(delta * 30.0, 1.0))
 
 
 ## The shield covers the front half.

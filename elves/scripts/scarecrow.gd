@@ -5,6 +5,7 @@ signal struck(result: Combat.Result)
 
 const Combat := preload("res://scripts/combat.gd")
 
+var team := 1
 var body_radius := 0.4
 var body_height := 1.9
 var damage_taken := 0.0

@@ -28,6 +28,11 @@ func cooldown_fraction(ability: Ability) -> float:
 	return maxf(_cooldowns.get(ability, 0.0), 0.0) / ability.cooldown
 
 
+## For guests, who are told the cooldowns instead of counting them.
+func set_cooldown_fraction(ability: Ability, fraction: float) -> void:
+	_cooldowns[ability] = fraction * ability.cooldown
+
+
 func cast(caster: Node3D, ability: Ability, aim_point: Vector3) -> void:
 	_cooldowns[ability] = ability.cooldown
 	Sound.play(ability.sound)

@@ -1,11 +1,16 @@
 extends Node3D
-## One duel or training session: who is in it, how it starts and ends, and the
+## One match or training session: who is in it, how it starts and ends, and the
 ## feedback (sparks, shake, freeze, sound) when hits land.
+##
+## Offline and on the host this runs the game. On a guest the same match is
+## built, but its fighters are puppets moved by match_sync.gd.
 
 signal left
-signal won  # the player won a duel
+signal won  # this computer's player beat the computer
+signal rematch_requested
 
 const Arena := preload("res://scripts/arena.gd")
+const Fighter := preload("res://scripts/fighter.gd")
 const Player := preload("res://scripts/player.gd")
 const AiFighter := preload("res://scripts/ai_fighter.gd")
 const Scarecrow := preload("res://scripts/scarecrow.gd")
@@ -15,19 +20,27 @@ const PauseMenu := preload("res://scripts/pause_menu.gd")
 const Combat := preload("res://scripts/combat.gd")
 const Feedback := preload("res://scripts/feedback.gd")
 const Sound := preload("res://scripts/sound.gd")
-const Ability := preload("res://scripts/abilities/ability.gd")
+const Caster := preload("res://scripts/caster.gd")
+const Session := preload("res://scripts/net/session.gd")
+const MatchSync := preload("res://scripts/net/match_sync.gd")
+const Replicator := preload("res://scripts/net/replicator.gd")
 
 const GAME_SPEED := 0.8
-const PLAYER_SPAWN := Vector3(0, 0, 14)
-const OPPONENT_SPAWN := Vector3(0, 0, -14)
+const SPAWN_DISTANCE := 14.0  # from the middle, team 0 south and team 1 north
+const SPAWN_SPACING := 5.0    # between team mates
 const INTRO_TIME := 1.2
 # Near, middle and one on top of a hill (x, z).
 const SCARECROW_SPOTS: Array[Vector2] = [Vector2(-2, 10), Vector2(0, 0), Vector2(11, 0)]
+const LOCAL_COLOUR := Color(0.15, 0.35, 0.85)  # blue is you
+const ALLY_COLOUR := Color(0.1, 0.6, 0.6)
+const ENEMY_COLOUR := Color(0.8, 0.15, 0.15)   # red is the other side
 
+var config := {}          # from roster.gd
+var session: Session      # null offline
+var sync: MatchSync       # null offline
+var fighters: Array[Fighter] = []
+var player: Player        # this computer's fighter
 var training := false
-var player_abilities: Array[Ability] = []
-var player: Player
-var opponent: AiFighter  # null in training
 var over := false
 
 var _camera_rig: CameraRig
@@ -37,16 +50,13 @@ var _freeze_id := 0
 
 
 func _ready() -> void:
+	training = config.mode == "training"
 	add_child(Arena.new())
-
-	player = Player.new()
-	player.position = PLAYER_SPAWN
-	player.abilities = player_abilities
-	player.can_cycle = training
-	add_child(player)
+	_add_fighters()
 
 	_camera_rig = CameraRig.new()
 	_camera_rig.target = player
+	_camera_rig.yaw = player.facing_yaw  # start looking at the other side
 	add_child(_camera_rig)
 	player.camera_rig = _camera_rig
 
@@ -54,29 +64,77 @@ func _ready() -> void:
 		for spot in SCARECROW_SPOTS:
 			var scarecrow := Scarecrow.new()
 			scarecrow.position = Vector3(spot.x, Arena.height_at(spot.x, spot.y), spot.y)
-			scarecrow.struck.connect(_on_struck.bind(scarecrow))
+			scarecrow.struck.connect(show_struck.bind(scarecrow))
 			add_child(scarecrow)
-	else:
-		opponent = AiFighter.new()
-		opponent.position = OPPONENT_SPAWN
-		opponent.facing_yaw = PI
-		opponent.target = player
-		add_child(opponent)
-		for fighter: Node3D in [player, opponent]:
-			fighter.struck.connect(_on_struck.bind(fighter))
-			fighter.died.connect(_finish.bind(fighter))
 
 	_hud = Hud.new()
 	_hud.player = player
-	_hud.opponent = opponent
+	_hud.fighters = fighters
 	add_child(_hud)
 
 	_pause = PauseMenu.new()
+	_pause.online = session != null
 	_pause.quit_requested.connect(func() -> void: left.emit())
+	_pause.toggled.connect(func(open: bool) -> void: player.menu_open = open)
 	add_child(_pause)
+
+	if session:
+		sync = MatchSync.new()
+		sync.session = session
+		sync.match_node = self
+		sync.match_id = config.id
+		add_child(sync)
 
 	if not training:
 		_intro()
+
+
+func _add_fighters() -> void:
+	var local_peer := session.id if session else 0
+	var local_team := 0
+	for entry: Dictionary in config.fighters:
+		if entry.peer == local_peer:
+			local_team = entry.team
+
+	var sizes := {}  # team -> how many
+	for entry: Dictionary in config.fighters:
+		sizes[entry.team] = sizes.get(entry.team, 0) + 1
+
+	var placed := {}
+	for entry: Dictionary in config.fighters:
+		var fighter: Fighter
+		if entry.peer == -1:
+			fighter = AiFighter.new()
+		else:
+			var person := Player.new()
+			person.local = entry.peer == local_peer
+			for ability: int in entry.loadout:
+				person.abilities.append(Caster.ALL[ability])
+			person.can_cycle = training
+			if person.local:
+				player = person
+			fighter = person
+		fighter.team = entry.team
+		fighter.peer = entry.peer
+		fighter.index = fighters.size()
+		fighter.puppet = session != null and not session.is_host
+
+		var side := 1.0 if entry.team == 0 else -1.0
+		var place: int = placed.get(entry.team, 0)
+		placed[entry.team] = place + 1
+		var across: float = (place - (sizes[entry.team] - 1) / 2.0) * SPAWN_SPACING
+		fighter.position = Vector3(across * side, 0, SPAWN_DISTANCE * side)
+		fighter.facing_yaw = 0.0 if entry.team == 0 else PI
+		if entry.peer == local_peer:
+			fighter.armour_colour = LOCAL_COLOUR
+		else:
+			fighter.armour_colour = ALLY_COLOUR if entry.team == local_team else ENEMY_COLOUR
+		fighters.append(fighter)
+		add_child(fighter)
+
+		if not fighter.puppet:
+			fighter.struck.connect(show_struck.bind(fighter))
+			fighter.died.connect(_on_died.bind(fighter))
 
 
 func _exit_tree() -> void:
@@ -84,13 +142,13 @@ func _exit_tree() -> void:
 
 
 func _intro() -> void:
-	player.controls_enabled = false
-	opponent.controls_enabled = false
+	for fighter in fighters:
+		fighter.controls_enabled = false
 	_hud.announce("Engage!", INTRO_TIME + 0.5)
-	Sound.play("horn")
+	Sound.play_local("horn")
 	await _wait(INTRO_TIME)
-	player.controls_enabled = true
-	opponent.controls_enabled = true
+	for fighter in fighters:
+		fighter.controls_enabled = true
 
 
 ## A timer that stops with the pause menu and dies with the match.
@@ -103,7 +161,10 @@ func _wait(seconds: float) -> void:
 	timer.queue_free()
 
 
-func _on_struck(result: Combat.Result, target: Node3D) -> void:
+## Sparks, shake and freeze for a hit. The sound is made only where the game
+## runs; guests are sent it.
+func show_struck(result: Combat.Result, target: Node3D) -> void:
+	Replicator.record(["struck", fighters.find(target), result])
 	var colour := Combat.ORANGE
 	var sound := "hit"
 	if result == Combat.Result.BLOCKED:
@@ -113,9 +174,12 @@ func _on_struck(result: Combat.Result, target: Node3D) -> void:
 		colour = Combat.WHITE
 		sound = "parry"
 	Feedback.sparks(self, target.global_position + Vector3.UP * 1.2, colour)
-	Sound.play(sound)
+	if session == null or session.is_host:
+		Sound.play(sound)
 	_camera_rig.shake(1.0 if target == player else 0.5)
-	_freeze(0.1 if result == Combat.Result.PARRIED else 0.05)
+	# Freezing would stall the game for everyone else, so only offline.
+	if session == null:
+		_freeze(0.1 if result == Combat.Result.PARRIED else 0.05)
 
 
 ## Slows the game almost to a stop for a few real milliseconds.
@@ -128,25 +192,70 @@ func _freeze(seconds: float) -> void:
 		Engine.time_scale = GAME_SPEED
 
 
-func _finish(loser: Node3D) -> void:
+func _on_died(fallen: Fighter) -> void:
+	if over:
+		return
+	fallen.fall()
+	Replicator.record(["down", fallen.index])
+	for fighter in fighters:
+		if fighter.team == fallen.team and not fighter.down:
+			return  # her side fights on
+	var winning_team := 1 - fallen.team
+	Replicator.record(["end", winning_team, fallen.index])
+	end(winning_team, fallen)
+
+
+## The last of one side has fallen.
+func end(winning_team: int, loser: Fighter) -> void:
 	if over:
 		return
 	over = true
-	var winner: Node3D = opponent if loser == player else player
-	if winner == player:
+	var victory := player.team == winning_team
+	if victory and config.mode != "versus":
 		won.emit()
-	for fighter: Node3D in [player, opponent]:
+
+	# The camera shows you if you are standing and won, else whoever did.
+	var winner: Fighter = player if victory and not player.down else null
+	for fighter in fighters:
+		if winner == null and fighter.team == winning_team and not fighter.down:
+			winner = fighter
+	for fighter in fighters:
 		fighter.end_fight()
-	loser.kneel()
+	loser.fall()
 	winner.bow_to(loser)
 	loser.face(winner.global_position)
+	_pause.close()
 	_pause.allowed = false
 	_hud.show_fight = false
-	_hud.announce("Victory" if winner == player else "Defeat", 0.0)
-	Sound.play("victory" if winner == player else "defeat")
+	_hud.announce("Victory" if victory else "Defeat", 0.0)
+	Sound.play_local("victory" if victory else "defeat")
 
 	await _wait(0.6)
 	_camera_rig.watch(winner, loser)
 	await _wait(1.4)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_hud.add_continue(func() -> void: left.emit())
+	if sync == null and session != null:
+		return  # the friend left meanwhile, and that screen is already up
+	if session == null:
+		_hud.set_buttons([["Continue", func() -> void: left.emit()]])
+	elif session.is_host:
+		_hud.set_buttons([["Rematch", func() -> void: rematch_requested.emit()],
+				["Leave", func() -> void: left.emit()]])
+	else:
+		_hud.set_buttons([["Leave (or wait for a rematch)", func() -> void: left.emit()]])
+
+
+## A friend has gone, so there is nothing more to do here.
+func connection_lost(reason: String) -> void:
+	if sync:
+		sync.queue_free()
+		sync = null
+	over = true
+	for fighter in fighters:
+		fighter.end_fight()
+	_pause.close()
+	_pause.allowed = false
+	_hud.show_fight = false
+	_hud.announce(reason, 0.0)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_hud.set_buttons([["Return to fortress", func() -> void: left.emit()]])
