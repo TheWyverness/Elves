@@ -1,16 +1,17 @@
 extends Node
-## Entry point: global settings, the menu and starting or leaving a match.
+## Entry point: global settings, the fortress lobby and starting or leaving a match.
 
-const Menu := preload("res://scripts/menu.gd")
+const Lobby := preload("res://scripts/lobby.gd")
+const Profile := preload("res://scripts/profile.gd")
 const Match := preload("res://scripts/match.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Caster := preload("res://scripts/caster.gd")
 
 const GAME_SPEED := 0.8
 
-var loadout: Array[int] = [0, 1, 2]  # which abilities are on Q, E and R
+var profile := Profile.new()
 
-var _menu: Menu
+var _lobby: Lobby
 var _match: Match
 
 
@@ -18,33 +19,42 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # so that M works while paused
 	Engine.time_scale = GAME_SPEED
 	get_tree().physics_interpolation = true
+	get_viewport().physics_object_picking = true  # clicking buildings
+	profile.load_saved()
 	_setup_input()
 	add_child(Sound.new())
-	show_menu()
+	show_lobby()
 
 
-func show_menu() -> void:
+func show_lobby() -> void:
 	if _match:
 		_match.queue_free()
 		_match = null
 	get_tree().paused = false
 	Engine.time_scale = GAME_SPEED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_menu = Menu.new()
-	_menu.loadout = loadout
-	_menu.chosen.connect(start)
-	add_child(_menu)
+	_lobby = Lobby.new()
+	_lobby.profile = profile
+	_lobby.chosen.connect(start)
+	add_child(_lobby)
 
 
 func start(training: bool) -> void:
-	_menu.queue_free()
+	remove_child(_lobby)  # at once, so its camera and sky do not linger
+	_lobby.queue_free()
 	_match = Match.new()
 	_match.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_match.training = training
-	for index in loadout:
+	for index in profile.loadout:
 		_match.player_abilities.append(Caster.ALL[index])
-	_match.left.connect(show_menu)
+	_match.left.connect(show_lobby)
+	_match.won.connect(_reward)
 	add_child(_match)
+
+
+func _reward() -> void:
+	profile.gold += Profile.DUEL_REWARD
+	profile.save()
 
 
 func _unhandled_input(event: InputEvent) -> void:

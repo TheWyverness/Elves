@@ -3,6 +3,7 @@ extends Node3D
 ## feedback (sparks, shake, freeze, sound) when hits land.
 
 signal left
+signal won  # the player won a duel
 
 const Arena := preload("res://scripts/arena.gd")
 const Player := preload("res://scripts/player.gd")
@@ -132,6 +133,8 @@ func _finish(loser: Node3D) -> void:
 		return
 	over = true
 	var winner: Node3D = opponent if loser == player else player
+	if winner == player:
+		won.emit()
 	for fighter: Node3D in [player, opponent]:
 		fighter.end_fight()
 	loser.kneel()

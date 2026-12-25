@@ -23,7 +23,7 @@ func _ready() -> void:
 	column.custom_minimum_size.x = 240
 	centre.add_child(column)
 	for entry: Array in [["Resume", _set_paused.bind(false)],
-			["Quit to menu", func() -> void: quit_requested.emit()]]:
+			["Return to fortress", func() -> void: quit_requested.emit()]]:
 		var button := Button.new()
 		button.text = entry[0]
 		button.custom_minimum_size.y = 44

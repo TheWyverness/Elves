@@ -72,8 +72,20 @@ Opponent health at the top. Own health and stamina at the bottom. Ability bar wi
 ## Arena
 Circle of radius 22, mirrored for fairness: two hills (height 2.2, radius 8), broken walls, crates, boulders and trees, ringed by rocks and trees.
 
+## Fortress (lobby)
+The player's base between battles. Click a building or its sign; Esc closes it. Four modules, each with 3 levels (100 then 250 gold):
+
+| Module | Now | Later |
+|---|---|---|
+| Blacksmith | Shows weapon numbers | Forging and weapon upgrades |
+| Scholar | Picks the Q, E and R abilities | Unlocking and improving abilities |
+| Vaultkeeper | Shows gold, empty stash | Items |
+| World map | Enters Duel and Training | Dungeons and other battles |
+
+Upgrades currently change only the look. A new profile has 100 gold and each duel won gives 50. Progress is saved in `user://fortress.cfg`.
+
 ## Modes and match flow
-- **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the menu.
+- **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.
 - **Training:** three stationary scarecrows that show damage numbers and never die.
 
 ## AI opponent

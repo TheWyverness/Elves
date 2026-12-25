@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/fortress/module.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "world_map"
+display_name = "World map"
+description = "Choose where to fight."
+colour = Color(0.4, 0.75, 1, 1)
+upgrade_costs = PackedInt32Array(100, 250)
