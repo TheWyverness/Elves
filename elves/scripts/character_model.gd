@@ -6,6 +6,9 @@ var flying := false  # set by the player; makes the wings beat
 
 var _wings: Array[Node3D] = []
 var _flap_time := 0.0
+var _sword_pivot: Node3D
+var _bow: Node3D
+var _trail: MeshInstance3D
 
 const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
@@ -40,6 +43,82 @@ func _ready() -> void:
 
 	_add_wing(-1.0)
 	_add_wing(1.0)
+	_add_sword()
+	_add_bow()
+	_add_trail()
+	show_weapon(true)
+
+
+func show_weapon(blade: bool) -> void:
+	_sword_pivot.visible = blade
+	_bow.visible = not blade
+	set_swing(0.0, false)
+
+
+## angle turns the sword around the body: negative is to her right.
+func set_swing(angle: float, show_trail: bool) -> void:
+	_sword_pivot.rotation.y = angle
+	_trail.visible = show_trail
+
+
+func _add_sword() -> void:
+	_sword_pivot = Node3D.new()
+	_sword_pivot.position = Vector3(0, 1.0, 0)
+	add_child(_sword_pivot)
+
+	var sword := Node3D.new()
+	sword.position = Vector3(0.45, 0, -0.1)
+	sword.rotation_degrees.x = 20  # tip raised
+	_sword_pivot.add_child(sword)
+
+	var steel := _material(Color(0.8, 0.83, 0.88), 0.8)
+	var leather := _material(LEATHER)
+	_part(_box(Vector3(0.05, 0.05, 0.22)), leather, Vector3.ZERO, Vector3.ZERO, sword)
+	_part(_box(Vector3(0.26, 0.05, 0.05)), steel, Vector3(0, 0, -0.13), Vector3.ZERO, sword)
+	_part(_box(Vector3(0.09, 0.025, 1.0)), steel, Vector3(0, 0, -0.65), Vector3.ZERO, sword)
+
+
+func _add_bow() -> void:
+	_bow = Node3D.new()
+	_bow.position = Vector3(-0.45, 1.0, -0.15)
+	add_child(_bow)
+
+	var wood := _material(Color(0.5, 0.3, 0.12))
+	_part(_box(Vector3(0.05, 0.5, 0.05)), wood, Vector3(0, 0, -0.18), Vector3.ZERO, _bow)
+	for end: float in [-1.0, 1.0]:
+		_part(_box(Vector3(0.045, 0.42, 0.045)), wood, Vector3(0, 0.4 * end, -0.09),
+				Vector3(25 * end, 0, 0), _bow)
+	_part(_box(Vector3(0.01, 1.18, 0.01)), _material(Color.WHITE), Vector3.ZERO, Vector3.ZERO, _bow)
+
+
+## A faint fan showing the blade's full reach: 132 degrees, 2.8 units.
+func _add_trail() -> void:
+	const STEPS := 20
+	var half := deg_to_rad(66.0)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in STEPS:
+		var from := lerpf(-half, half, float(i) / STEPS)
+		var to := lerpf(-half, half, float(i + 1) / STEPS)
+		var inner_from := Vector3.FORWARD.rotated(Vector3.UP, from)
+		var inner_to := Vector3.FORWARD.rotated(Vector3.UP, to)
+		for point: Vector3 in [
+			inner_from * 1.2, inner_from * 2.8, inner_to * 2.8,
+			inner_from * 1.2, inner_to * 2.8, inner_to * 1.2,
+		]:
+			surface.add_vertex(point)
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.85, 0.92, 1.0, 0.3)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_trail = MeshInstance3D.new()
+	_trail.mesh = surface.commit()
+	_trail.material_override = material
+	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_trail.position.y = 1.0
+	add_child(_trail)
 
 
 func _add_wing(side: float) -> void:
@@ -83,13 +162,14 @@ func _process(delta: float) -> void:
 		_wings[i].rotation.y = angle * side
 
 
-func _part(mesh: Mesh, material: Material, at: Vector3, degrees := Vector3.ZERO) -> void:
+func _part(mesh: Mesh, material: Material, at: Vector3, degrees := Vector3.ZERO,
+		parent: Node3D = self) -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = at
 	instance.rotation_degrees = degrees
-	add_child(instance)
+	parent.add_child(instance)
 
 
 func _material(colour: Color, metallic := 0.0) -> StandardMaterial3D:

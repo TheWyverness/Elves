@@ -5,9 +5,12 @@ const Arena := preload("res://scripts/arena.gd")
 const Player := preload("res://scripts/player.gd")
 const CameraRig := preload("res://scripts/camera_rig.gd")
 const Hud := preload("res://scripts/hud.gd")
+const Scarecrow := preload("res://scripts/scarecrow.gd")
 
 const GAME_SPEED := 0.8
 const PLAYER_SPAWN := Vector3(0, 0, 14)
+# Near, middle and one on top of a hill (x, z).
+const SCARECROW_SPOTS: Array[Vector2] = [Vector2(-2, 10), Vector2(0, 0), Vector2(11, 0)]
 
 
 func _ready() -> void:
@@ -17,6 +20,11 @@ func _ready() -> void:
 	_setup_input()
 
 	add_child(Arena.new())
+
+	for spot in SCARECROW_SPOTS:
+		var scarecrow := Scarecrow.new()
+		scarecrow.position = Vector3(spot.x, Arena.height_at(spot.x, spot.y), spot.y)
+		add_child(scarecrow)
 
 	var player := Player.new()
 	player.position = PLAYER_SPAWN
@@ -42,6 +50,7 @@ func _setup_input() -> void:
 		"move_left": KEY_A,
 		"move_right": KEY_D,
 		"jump": KEY_SPACE,
+		"swap": KEY_F,
 	}
 	for action: String in keys:
 		if InputMap.has_action(action):
@@ -52,11 +61,14 @@ func _setup_input() -> void:
 		event.physical_keycode = keys[action]
 		InputMap.action_add_event(action, event)
 
-	if not InputMap.has_action("dash"):
-		InputMap.add_action("dash")
+	var buttons := {"attack": MOUSE_BUTTON_LEFT, "dash": MOUSE_BUTTON_RIGHT}
+	for action: String in buttons:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
 		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_RIGHT
-		InputMap.action_add_event("dash", click)
+		click.button_index = buttons[action]
+		InputMap.action_add_event(action, click)
 
 
 func _add_crosshair() -> void:

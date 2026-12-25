@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Health and stamina bars, and the dash cooldown, along the bottom of the screen.
+## Health and stamina bars, the weapon in hand and the dash cooldown, along the bottom of the screen.
 
 const Player := preload("res://scripts/player.gd")
 
@@ -37,16 +37,26 @@ func _draw_hud() -> void:
 	_bar(Vector2(left, screen.y - 34), player.stamina / Player.MAX_STAMINA,
 			Color(0.95, 0.75, 0.2), back)
 
+	# Weapon icon: F swaps.
+	var weapon := Rect2(left + BAR_SIZE.x + 20, screen.y - 74, ICON_SIZE, ICON_SIZE)
+	_icon(weapon, "Blade" if player.weapons.using_blade else "Bow", "F")
+
 	# Dash icon: the dark sweep shrinks downwards as the cooldown runs out.
-	var icon := Rect2(left + BAR_SIZE.x + 20, screen.y - 74, ICON_SIZE, ICON_SIZE)
-	_canvas.draw_rect(icon, Color(0.2, 0.35, 0.6, 0.85))
+	var icon := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
+	_icon(icon, "Dash", "RMB")
 	var remaining := player.dash_cooldown_left / Player.DASH_COOLDOWN
 	var shade := Rect2(icon.position + Vector2(0, ICON_SIZE * (1.0 - remaining)),
 			Vector2(ICON_SIZE, ICON_SIZE * remaining))
 	_canvas.draw_rect(shade, Color(0, 0, 0, 0.7))
-	_canvas.draw_rect(icon, Color.WHITE, false, 2.0)
-	_canvas.draw_string(ThemeDB.fallback_font, icon.position + Vector2(0, 33), "Dash",
+
+
+func _icon(rect: Rect2, title: String, key: String) -> void:
+	_canvas.draw_rect(rect, Color(0.2, 0.35, 0.6, 0.85))
+	_canvas.draw_rect(rect, Color.WHITE, false, 2.0)
+	_canvas.draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 29), title,
 			HORIZONTAL_ALIGNMENT_CENTER, ICON_SIZE, 16)
+	_canvas.draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 48), key,
+			HORIZONTAL_ALIGNMENT_CENTER, ICON_SIZE, 12)
 
 
 func _bar(at: Vector2, fraction: float, fill: Color, back: Color) -> void:

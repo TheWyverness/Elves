@@ -1,9 +1,10 @@
 extends CharacterBody3D
-## The player's movement: running, jumping, flying, dashing and stamina.
+## The player: movement, stamina and the controls for her weapons.
 
 const CharacterModel := preload("res://scripts/character_model.gd")
 const Arena := preload("res://scripts/arena.gd")
 const DashEffects := preload("res://scripts/dash_effects.gd")
+const Weapons := preload("res://scripts/weapons.gd")
 
 const RUN_SPEED := 7.0
 const GRAVITY := 135.0
@@ -32,6 +33,7 @@ var camera_rig: Node3D
 var health := MAX_HEALTH
 var stamina := MAX_STAMINA
 var dash_cooldown_left := 0.0
+var weapons: Weapons
 
 var _model: Node3D
 var _in_jump := false      # from take-off until landing
@@ -39,11 +41,12 @@ var _can_hover := false    # Space has been held since take-off
 var _flying := false
 var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
+var _attack_locked := false  # ignores the click that recaptures the mouse
 
 
 func _ready() -> void:
 	collision_layer = 2  # characters
-	collision_mask = 1   # world
+	collision_mask = 1 | 2  # world and characters
 	floor_snap_length = 0.5  # stay glued to the ground when running downhill
 	floor_max_angle = deg_to_rad(50.0)
 
@@ -58,6 +61,11 @@ func _ready() -> void:
 	_model = CharacterModel.new()
 	_model.armour_colour = Color(0.15, 0.35, 0.85)  # blue is the player
 	add_child(_model)
+
+	weapons = Weapons.new()
+	weapons.wielder = self
+	weapons.model = _model
+	add_child(weapons)
 
 
 func _physics_process(delta: float) -> void:
@@ -81,6 +89,22 @@ func _physics_process(delta: float) -> void:
 	# The character always faces where the camera aims.
 	_model.rotation.y = yaw
 	_model.flying = _flying
+	_handle_weapons(delta, yaw)
+
+
+func _handle_weapons(delta: float, yaw: float) -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		_attack_locked = true
+	elif not Input.is_action_pressed("attack"):
+		_attack_locked = false
+	if Input.is_action_just_pressed("swap"):
+		weapons.swap()
+
+	var attacking := Input.is_action_pressed("attack") and not _attack_locked
+	var aim := Vector3.ZERO
+	if camera_rig:
+		aim = camera_rig.aim_point(get_rid(), global_position, Weapons.BOW_RANGE)
+	weapons.tick(delta, attacking, yaw, aim)
 
 
 func _handle_jump() -> void:

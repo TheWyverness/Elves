@@ -1,0 +1,67 @@
+extends StaticBody3D
+## Training target. Shows the damage of each hit and never dies.
+
+const DamageNumber := preload("res://scripts/damage_number.gd")
+
+var body_radius := 0.4
+var body_height := 1.9
+var damage_taken := 0.0
+
+var _visual: Node3D
+var _wobble: Tween
+
+
+func _ready() -> void:
+	add_to_group("hittable")
+	collision_layer = 2  # characters
+	collision_mask = 0
+
+	var shape := CapsuleShape3D.new()
+	shape.radius = body_radius
+	shape.height = body_height
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	collider.position.y = body_height / 2.0
+	add_child(collider)
+
+	_visual = Node3D.new()
+	add_child(_visual)
+	var wood := Color(0.35, 0.23, 0.12)
+	var sack := Color(0.6, 0.47, 0.27)
+	var straw := Color(0.85, 0.7, 0.3)
+	_box(Vector3(0.14, 1.5, 0.14), wood, Vector3(0, 0.75, 0))
+	_box(Vector3(1.2, 0.1, 0.1), wood, Vector3(0, 1.3, 0))
+	_box(Vector3(0.55, 0.7, 0.35), sack, Vector3(0, 1.1, 0))
+	_box(Vector3(0.36, 0.34, 0.34), straw, Vector3(0, 1.65, 0))
+	_box(Vector3(0.62, 0.06, 0.6), wood, Vector3(0, 1.84, 0))
+	_box(Vector3(0.3, 0.2, 0.3), wood, Vector3(0, 1.95, 0))
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.18, 0.22, 0.14), straw, Vector3(0.64 * side, 1.28, 0))
+
+
+func take_hit(damage: float) -> void:
+	damage_taken += damage
+
+	var number := DamageNumber.new()
+	number.text = str(roundi(damage))
+	number.position = position + Vector3(randf_range(-0.3, 0.3), 2.3, 0)
+	get_parent().add_child(number)
+
+	if _wobble:
+		_wobble.kill()
+	_visual.rotation.x = 0.25
+	_wobble = create_tween()
+	_wobble.tween_property(_visual, "rotation:x", 0.0, 0.5) \
+			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _box(size: Vector3, colour: Color, at: Vector3) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = at
+	_visual.add_child(instance)
