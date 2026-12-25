@@ -3,12 +3,15 @@ extends "res://scripts/fighter.gd"
 
 const Arena := preload("res://scripts/arena.gd")
 const DashEffects := preload("res://scripts/dash_effects.gd")
+const AimPreview := preload("res://scripts/aim_preview.gd")
 
 const RUN_SPEED := 7.0
 const GRAVITY := 135.0
 
 const STAMINA_REGEN := 7.0  # per second
 const BLOCK_SPEED_MULTIPLIER := 0.4
+const CASTING_SPEED_MULTIPLIER := 0.6
+const ABILITY_KEYS: Array[String] = ["ability_1", "ability_2", "ability_3"]
 
 const JUMP_COST := 10.0
 const JUMP_SPEED := 26.0
@@ -33,6 +36,8 @@ var _flying := false
 var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
 var _attack_locked := false  # ignores the click that recaptures the mouse
+var _aiming_slot := -1       # which spell is being held, or -1
+var _preview: AimPreview
 
 
 func _ready() -> void:
@@ -40,6 +45,10 @@ func _ready() -> void:
 	super()
 	floor_snap_length = 0.5  # stay glued to the ground when running downhill
 	floor_max_angle = deg_to_rad(50.0)
+	# Q, E and R to start with: Firebolt, Frost lance and Cleave.
+	caster.slots = [Caster.ALL[0], Caster.ALL[1], Caster.ALL[2]]
+	_preview = AimPreview.new()
+	add_child(_preview)
 
 
 func _physics_process(delta: float) -> void:
@@ -68,17 +77,63 @@ func _physics_process(delta: float) -> void:
 		_handle_flight(delta)
 		_handle_dash(direction, yaw)
 
+	var aim := Vector3.ZERO
+	if camera_rig:
+		aim = camera_rig.aim_point(get_rid(), global_position, Weapons.BOW_RANGE)
+	_handle_abilities(delta, aim)
 	_move(direction, delta)
 
 	if not _in_jump:
 		stamina = minf(stamina + STAMINA_REGEN * delta, MAX_STAMINA)
 
 	_model.flying = _flying
-	_handle_weapons(delta)
+	_handle_weapons(delta, aim)
 	_update_model()
 
 
-func _handle_weapons(delta: float) -> void:
+func is_airborne() -> bool:
+	return not is_on_floor()
+
+
+func _handle_abilities(delta: float, aim: Vector3) -> void:
+	caster.tick(delta, self, aim)
+	_preview.visible = false
+
+	# Keys 1, 2 and 3 are temporary, for trying every ability.
+	for slot in ABILITY_KEYS.size():
+		if Input.is_action_just_pressed("cycle_%d" % (slot + 1)):
+			_aiming_slot = -1
+			caster.cycle(slot)
+
+	# Stuns and the shield cancel a held spell.
+	if is_stunned() or guard.raised:
+		_aiming_slot = -1
+		return
+
+	for slot in ABILITY_KEYS.size():
+		if not Input.is_action_just_pressed(ABILITY_KEYS[slot]):
+			continue
+		var ability := caster.slots[slot]
+		if not caster.is_ready(ability):
+			continue
+		weapons.cancel()
+		if ability.is_aimed():
+			_aiming_slot = slot
+		else:
+			_aiming_slot = -1
+			caster.cast(self, ability, aim)
+
+	if _aiming_slot < 0:
+		return
+	var held := caster.slots[_aiming_slot]
+	if Input.is_action_pressed(ABILITY_KEYS[_aiming_slot]):
+		_preview.show_path(self, held, aim)
+	else:
+		_aiming_slot = -1
+		caster.cast(self, held, aim)
+
+
+func _handle_weapons(delta: float, aim: Vector3) -> void:
 	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		_attack_locked = true
 	elif not Input.is_action_pressed("attack"):
@@ -90,10 +145,7 @@ func _handle_weapons(delta: float) -> void:
 	# The shield and attacks cannot be used together.
 	if guard.raised:
 		weapons.cancel()
-	attacking = attacking and not guard.raised and not is_stunned()
-	var aim := Vector3.ZERO
-	if camera_rig:
-		aim = camera_rig.aim_point(get_rid(), global_position, Weapons.BOW_RANGE)
+	attacking = attacking and not guard.raised and not is_stunned() and _aiming_slot < 0
 	weapons.tick(delta, attacking, facing_yaw, aim)
 
 
@@ -158,6 +210,10 @@ func _move(direction: Vector3, delta: float) -> void:
 		var speed := RUN_SPEED * (FLIGHT_SPEED_MULTIPLIER if _flying else 1.0)
 		if guard.raised:
 			speed *= BLOCK_SPEED_MULTIPLIER
+		if _aiming_slot >= 0:
+			speed *= CASTING_SPEED_MULTIPLIER
+		if slow_left > 0.0:
+			speed *= SLOW_MULTIPLIER
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		falling = not _flying and (_in_jump or not is_on_floor())

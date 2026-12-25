@@ -5,12 +5,14 @@ const CharacterModel := preload("res://scripts/character_model.gd")
 const Weapons := preload("res://scripts/weapons.gd")
 const Guard := preload("res://scripts/guard.gd")
 const Combat := preload("res://scripts/combat.gd")
+const Caster := preload("res://scripts/caster.gd")
 
 const MAX_HEALTH := 100.0
 const MAX_STAMINA := 100.0
 const PARRY_STAMINA := 25.0
 const PARRY_STUN := 1.1
 const GUARD_BREAK_STUN := 1.0
+const SLOW_MULTIPLIER := 0.5
 
 var body_radius := 0.4
 var body_height := 1.8
@@ -18,6 +20,8 @@ var armour_colour := Color.GRAY
 var health := MAX_HEALTH
 var stamina := MAX_STAMINA
 var stun_left := 0.0
+var slow_left := 0.0
+var caster := Caster.new()
 var facing_yaw := 0.0
 var guard := Guard.new()
 var weapons: Weapons
@@ -56,8 +60,24 @@ func stun(duration: float, announce := true) -> void:
 	stun_left = maxf(stun_left, duration)
 	guard.lower()
 	weapons.cancel()
+	caster.cancel()
 	if announce:
 		_say("Stunned", Combat.YELLOW)
+
+
+func slow(duration: float) -> void:
+	slow_left = maxf(slow_left, duration)
+	_say("Slowed", Combat.BLUE, 0.4)
+
+
+func heal(amount: float) -> void:
+	health = minf(health + amount, MAX_HEALTH)
+	_say("Healed", Color(0.4, 1.0, 0.5))
+
+
+## Fighters that can leave the ground replace this.
+func is_airborne() -> bool:
+	return false
 
 
 ## from_direction points from this fighter towards where the hit came from.
@@ -93,12 +113,14 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 ## Call once per physics frame.
 func _update_status(delta: float) -> void:
 	stun_left = maxf(stun_left - delta, 0.0)
+	slow_left = maxf(slow_left - delta, 0.0)
 
 
 func _update_model() -> void:
 	_model.rotation.y = facing_yaw
 	_model.set_guard(guard.raised, guard.can_parry())
 	_model.set_stunned(is_stunned())
+	_model.set_casting(caster.winding_up.colour if caster.winding_up else Color.TRANSPARENT)
 
 
 ## The shield covers the front half.

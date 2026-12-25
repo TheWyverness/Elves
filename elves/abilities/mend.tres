@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/heal_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mend"
+colour = Color(0.3, 0.85, 0.4, 1)
+cooldown = 14.0
+ai_windup = 0.6
+amount = 22.0

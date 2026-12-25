@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/cleave_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cleave"
+colour = Color(0.85, 0.2, 0.3, 1)
+cooldown = 6.0
+ai_windup = 0.4
+damage = 26.0
+reach = 3.8
+arc_degrees = 180.0

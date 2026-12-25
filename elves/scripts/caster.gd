@@ -1,0 +1,63 @@
+extends RefCounted
+## One fighter's abilities: which she has, their cooldowns and any wind-up.
+
+const Ability := preload("res://scripts/abilities/ability.gd")
+
+const ALL: Array[Ability] = [
+	preload("res://abilities/firebolt.tres"),
+	preload("res://abilities/frost_lance.tres"),
+	preload("res://abilities/cleave.tres"),
+	preload("res://abilities/ground_slam.tres"),
+	preload("res://abilities/mend.tres"),
+]
+
+var slots: Array[Ability] = []
+var winding_up: Ability  # null unless a wind-up is in progress
+
+var _cooldowns := {}  # Ability -> seconds left
+var _windup_left := 0.0
+
+
+func is_ready(ability: Ability) -> bool:
+	return _cooldowns.get(ability, 0.0) <= 0.0
+
+
+## 1 just after casting, falling to 0 when ready again.
+func cooldown_fraction(ability: Ability) -> float:
+	return maxf(_cooldowns.get(ability, 0.0), 0.0) / ability.cooldown
+
+
+func cast(caster: Node3D, ability: Ability, aim_point: Vector3) -> void:
+	_cooldowns[ability] = ability.cooldown
+	ability.use(caster, aim_point)
+
+
+## For the computer, which gives a warning before each cast.
+func begin_windup(ability: Ability) -> void:
+	winding_up = ability
+	_windup_left = ability.ai_windup
+
+
+func cancel() -> void:
+	winding_up = null
+
+
+func tick(delta: float, caster: Node3D, aim_point: Vector3) -> void:
+	for ability: Ability in _cooldowns:
+		_cooldowns[ability] -= delta
+	if winding_up:
+		_windup_left -= delta
+		if _windup_left <= 0.0:
+			var ability := winding_up
+			winding_up = null
+			cast(caster, ability, aim_point)
+
+
+## Puts the next unused ability into a slot.
+func cycle(slot: int) -> void:
+	var index := ALL.find(slots[slot])
+	for step in range(1, ALL.size()):
+		var candidate := ALL[(index + step) % ALL.size()]
+		if candidate not in slots:
+			slots[slot] = candidate
+			return

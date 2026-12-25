@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/slam_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ground slam"
+colour = Color(0.75, 0.55, 0.25, 1)
+cooldown = 9.0
+ai_windup = 0.55
+damage = 20.0
+radius = 4.5
+stun_time = 0.7
+max_height_gap = 3.0

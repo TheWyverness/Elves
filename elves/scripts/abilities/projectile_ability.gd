@@ -1,0 +1,35 @@
+extends "res://scripts/abilities/ability.gd"
+## A spell that flies in a straight line: Firebolt and Frost lance.
+
+const Arrow := preload("res://scripts/arrow.gd")
+const Combat := preload("res://scripts/combat.gd")
+
+@export var damage := 10.0
+@export var speed := 24.0
+@export var max_range := 24.0
+@export var radius := 0.3
+@export var slow_time := 0.0
+
+
+func is_aimed() -> bool:
+	return true
+
+
+func is_useful(_caster: Node3D, distance: float) -> bool:
+	return distance > 3.2 and distance < max_range
+
+
+func use(caster: Node3D, aim_point: Vector3) -> void:
+	var from := Combat.muzzle(caster)
+	var spell := Arrow.new()
+	spell.shooter = caster
+	spell.damage = damage
+	spell.speed = speed
+	spell.max_range = max_range
+	spell.radius = radius
+	spell.slow_time = slow_time
+	spell.is_spell = true
+	spell.colour = colour
+	spell.direction = from.direction_to(aim_point)
+	spell.position = from
+	caster.get_parent().add_child(spell)

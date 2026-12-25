@@ -85,19 +85,8 @@ func _update_swing(delta: float, yaw: float) -> void:
 
 ## Damages everything in front, once per swing.
 func _cut(yaw: float) -> void:
-	var facing := Vector2(0, -1).rotated(-yaw)
-	for target: Node3D in get_tree().get_nodes_in_group("hittable"):
-		if target == wielder or target in _already_hit:
-			continue
-		var offset := target.global_position - wielder.global_position
-		var flat := Vector2(offset.x, offset.z)
-		if flat.length() - target.body_radius > BLADE_RANGE:
-			continue
-		if absf(offset.y) > BLADE_MAX_HEIGHT_GAP:
-			continue
-		if absf(facing.angle_to(flat)) > BLADE_ARC / 2.0:
-			continue
-		if _behind_cover(target):
+	for target in Combat.targets_in_arc(wielder, yaw, BLADE_RANGE, BLADE_ARC, BLADE_MAX_HEIGHT_GAP):
+		if target in _already_hit:
 			continue
 		_already_hit.append(target)
 		var from := wielder.global_position - target.global_position
@@ -106,14 +95,8 @@ func _cut(yaw: float) -> void:
 			return  # parried, which stunned the wielder
 
 
-func _behind_cover(target: Node3D) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(
-			wielder.global_position + Vector3.UP, target.global_position + Vector3.UP, 1)
-	return not wielder.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
-
-
 func _shoot(aim_point: Vector3) -> void:
-	var from := wielder.global_position + Vector3.UP * 1.35
+	var from := Combat.muzzle(wielder)
 	var arrow := Arrow.new()
 	arrow.shooter = wielder
 	arrow.damage = BOW_DAMAGE

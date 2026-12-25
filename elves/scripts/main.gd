@@ -60,6 +60,12 @@ func _setup_input() -> void:
 		"jump": KEY_SPACE,
 		"swap": KEY_F,
 		"block": KEY_SHIFT,
+		"ability_1": KEY_Q,
+		"ability_2": KEY_E,
+		"ability_3": KEY_R,
+		"cycle_1": KEY_1,
+		"cycle_2": KEY_2,
+		"cycle_3": KEY_3,
 	}
 	for action: String in keys:
 		if InputMap.has_action(action):

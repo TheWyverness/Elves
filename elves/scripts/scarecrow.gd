@@ -53,6 +53,15 @@ func take_hit(damage: float, _attacker: Node3D, _from_direction: Vector3,
 	return Combat.Result.HIT
 
 
+# Scarecrows cannot move, so these only show that the effect landed.
+func slow(_duration: float) -> void:
+	Combat.popup(get_parent(), position + Vector3.UP * 0.4, "Slowed", Combat.BLUE)
+
+
+func stun(_duration: float) -> void:
+	Combat.popup(get_parent(), position + Vector3.UP * 0.4, "Stunned", Combat.YELLOW)
+
+
 func _box(size: Vector3, colour: Color, at: Vector3) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size

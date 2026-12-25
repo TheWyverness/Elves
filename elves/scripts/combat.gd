@@ -18,3 +18,56 @@ static func popup(parent: Node, at: Vector3, text: String, colour: Color) -> voi
 	label.colour = colour
 	label.position = at + Vector3(randf_range(-0.3, 0.3), 2.3, 0)
 	parent.add_child(label)
+
+
+## Where a fighter's arrows and spells start.
+static func muzzle(fighter: Node3D) -> Vector3:
+	return fighter.global_position + Vector3.UP * 1.35
+
+
+## Everyone a melee attack reaches: in range, inside the arc and not behind cover.
+static func targets_in_arc(attacker: Node3D, yaw: float, reach: float, arc: float,
+		max_height_gap := 2.0) -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	var facing := Vector2(0, -1).rotated(-yaw)
+	var space := attacker.get_world_3d().direct_space_state
+	for target: Node3D in attacker.get_tree().get_nodes_in_group("hittable"):
+		if target == attacker:
+			continue
+		var offset := target.global_position - attacker.global_position
+		var flat := Vector2(offset.x, offset.z)
+		if flat.length() - target.body_radius > reach:
+			continue
+		if absf(offset.y) > max_height_gap:
+			continue
+		if arc < TAU and absf(facing.angle_to(flat)) > arc / 2.0:
+			continue
+		var query := PhysicsRayQueryParameters3D.create(
+				attacker.global_position + Vector3.UP, target.global_position + Vector3.UP, 1)
+		if not space.intersect_ray(query).is_empty():
+			continue
+		found.append(target)
+	return found
+
+
+## The nearest body that something of this radius would touch between two points.
+static func first_target(context: Node3D, from: Vector3, to: Vector3, radius: float,
+		exclude: Node3D) -> Node3D:
+	var nearest: Node3D = null
+	var nearest_distance := INF
+	for target: Node3D in context.get_tree().get_nodes_in_group("hittable"):
+		if target == exclude:
+			continue
+		# The body is a capsule: compare the flight path with its centre line.
+		var body_radius: float = target.body_radius
+		var body_height: float = target.body_height
+		var bottom := target.global_position + Vector3.UP * body_radius
+		var top := target.global_position + Vector3.UP * (body_height - body_radius)
+		var closest := Geometry3D.get_closest_points_between_segments(from, to, bottom, top)
+		if closest[0].distance_to(closest[1]) > body_radius + radius:
+			continue
+		var distance := from.distance_to(closest[0])
+		if distance < nearest_distance:
+			nearest = target
+			nearest_distance = distance
+	return nearest

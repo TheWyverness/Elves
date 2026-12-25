@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Health and stamina bars, the weapon in hand and the dash cooldown, along the bottom of the screen.
+## Health and stamina bars, abilities, the weapon in hand and the dash cooldown, along the bottom of the screen.
 
 const Player := preload("res://scripts/player.gd")
 
@@ -37,17 +37,21 @@ func _draw_hud() -> void:
 	_bar(Vector2(left, screen.y - 34), player.stamina / Player.MAX_STAMINA,
 			Color(0.95, 0.75, 0.2), back)
 
+	# Abilities sit on the left, apart from F and dash.
+	for slot in player.caster.slots.size():
+		var ability := player.caster.slots[slot]
+		var box := Rect2(left - 20 - (3 - slot) * (ICON_SIZE + 10) + 10, screen.y - 74,
+				ICON_SIZE, ICON_SIZE)
+		_ability_icon(box, ability.display_name, "QER"[slot], ability.colour,
+				player.caster.cooldown_fraction(ability))
+
 	# Weapon icon: F swaps.
 	var weapon := Rect2(left + BAR_SIZE.x + 20, screen.y - 74, ICON_SIZE, ICON_SIZE)
 	_icon(weapon, "Blade" if player.weapons.using_blade else "Bow", "F")
 
-	# Dash icon: the dark sweep shrinks downwards as the cooldown runs out.
 	var icon := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
 	_icon(icon, "Dash", "RMB")
-	var remaining := player.dash_cooldown_left / Player.DASH_COOLDOWN
-	var shade := Rect2(icon.position + Vector2(0, ICON_SIZE * (1.0 - remaining)),
-			Vector2(ICON_SIZE, ICON_SIZE * remaining))
-	_canvas.draw_rect(shade, Color(0, 0, 0, 0.7))
+	_sweep(icon, player.dash_cooldown_left / Player.DASH_COOLDOWN)
 
 
 func _icon(rect: Rect2, title: String, key: String) -> void:
@@ -57,6 +61,26 @@ func _icon(rect: Rect2, title: String, key: String) -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, ICON_SIZE, 16)
 	_canvas.draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 48), key,
 			HORIZONTAL_ALIGNMENT_CENTER, ICON_SIZE, 12)
+
+
+func _ability_icon(rect: Rect2, title: String, key: String, colour: Color,
+		remaining: float) -> void:
+	_canvas.draw_rect(rect, colour.darkened(0.55))
+	_canvas.draw_rect(rect, Color.WHITE, false, 2.0)
+	var words := title.split(" ")
+	for i in words.size():
+		_canvas.draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 17 + 14 * i),
+				words[i], HORIZONTAL_ALIGNMENT_CENTER, ICON_SIZE, 12)
+	_canvas.draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 50), key,
+			HORIZONTAL_ALIGNMENT_CENTER, ICON_SIZE, 14)
+	_sweep(rect, remaining)
+
+
+## The dark sweep shrinks downwards as a cooldown runs out.
+func _sweep(rect: Rect2, remaining: float) -> void:
+	var shade := Rect2(rect.position + Vector2(0, rect.size.y * (1.0 - remaining)),
+			Vector2(rect.size.x, rect.size.y * remaining))
+	_canvas.draw_rect(shade, Color(0, 0, 0, 0.7))
 
 
 func _bar(at: Vector2, fraction: float, fill: Color, back: Color) -> void:

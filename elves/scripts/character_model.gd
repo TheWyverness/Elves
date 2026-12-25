@@ -12,6 +12,7 @@ var _trail: MeshInstance3D
 var _shield: MeshInstance3D
 var _shield_material: StandardMaterial3D
 var _stun_ring: MeshInstance3D
+var _orb: MeshInstance3D
 
 const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
@@ -51,6 +52,11 @@ func _ready() -> void:
 	_add_trail()
 	_add_shield()
 	_add_stun_ring()
+	var glow := _material(Color.WHITE)
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_part(_sphere(0.22), glow, Vector3(0, 2.4, 0))
+	_orb = get_child(get_child_count() - 1)
+	_orb.visible = false
 	show_weapon(true)
 
 
@@ -75,6 +81,12 @@ func set_guard(raised: bool, parrying: bool) -> void:
 
 func set_stunned(stunned: bool) -> void:
 	_stun_ring.visible = stunned
+
+
+## A coloured orb overhead warns of a wind-up. Transparent hides it.
+func set_casting(colour: Color) -> void:
+	_orb.visible = colour.a > 0.0
+	_orb.material_override.albedo_color = colour
 
 
 func _add_shield() -> void:
