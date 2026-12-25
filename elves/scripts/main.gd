@@ -4,6 +4,7 @@ extends Node3D
 const Arena := preload("res://scripts/arena.gd")
 const Player := preload("res://scripts/player.gd")
 const CameraRig := preload("res://scripts/camera_rig.gd")
+const Hud := preload("res://scripts/hud.gd")
 
 const GAME_SPEED := 0.8
 const PLAYER_SPAWN := Vector3(0, 0, 14)
@@ -28,6 +29,10 @@ func _ready() -> void:
 
 	_add_crosshair()
 
+	var hud := Hud.new()
+	hud.player = player
+	add_child(hud)
+
 
 ## Registers the controls in code, so there is nothing to set up in the editor.
 func _setup_input() -> void:
@@ -36,6 +41,7 @@ func _setup_input() -> void:
 		"move_back": KEY_S,
 		"move_left": KEY_A,
 		"move_right": KEY_D,
+		"jump": KEY_SPACE,
 	}
 	for action: String in keys:
 		if InputMap.has_action(action):
@@ -45,6 +51,12 @@ func _setup_input() -> void:
 		# Physical keys keep WASD in place on non-QWERTY keyboards.
 		event.physical_keycode = keys[action]
 		InputMap.action_add_event(action, event)
+
+	if not InputMap.has_action("dash"):
+		InputMap.add_action("dash")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_RIGHT
+		InputMap.action_add_event("dash", click)
 
 
 func _add_crosshair() -> void:

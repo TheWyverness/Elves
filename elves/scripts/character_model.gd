@@ -2,6 +2,10 @@ extends Node3D
 ## Placeholder succubus built from simple shapes. She faces -Z (Godot's forward).
 
 var armour_colour := Color(0.15, 0.35, 0.85)
+var flying := false  # set by the player; makes the wings beat
+
+var _wings: Array[Node3D] = []
+var _flap_time := 0.0
 
 const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
@@ -49,16 +53,34 @@ func _add_wing(side: float) -> void:
 		Vector3(0.38, 1.22, 0.34),
 		Vector3(0.22, 0.98, 0.28),
 	]
+	# Each wing hangs from its own pivot at the shoulder, so it can flap.
+	var pivot := Node3D.new()
+	pivot.position = Vector3(shoulder.x * side, shoulder.y, shoulder.z)
+	add_child(pivot)
+	_wings.append(pivot)
+
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(1, points.size() - 1):
 		for point: Vector3 in [points[0], points[i], points[i + 1]]:
-			surface.add_vertex(Vector3(point.x * side, point.y, point.z))
+			var local := point - shoulder
+			surface.add_vertex(Vector3(local.x * side, local.y, local.z))
 	surface.generate_normals()
 
 	var membrane := _material(armour_colour.darkened(0.45))
 	membrane.cull_mode = BaseMaterial3D.CULL_DISABLED  # visible from both sides
-	_part(surface.commit(), membrane, Vector3.ZERO)
+	var wing := MeshInstance3D.new()
+	wing.mesh = surface.commit()
+	wing.material_override = membrane
+	pivot.add_child(wing)
+
+
+func _process(delta: float) -> void:
+	_flap_time = _flap_time + delta if flying else 0.0
+	var angle := sin(_flap_time * 16.0) * 0.6
+	for i in _wings.size():
+		var side := -1.0 if i == 0 else 1.0
+		_wings[i].rotation.y = angle * side
 
 
 func _part(mesh: Mesh, material: Material, at: Vector3, degrees := Vector3.ZERO) -> void:
