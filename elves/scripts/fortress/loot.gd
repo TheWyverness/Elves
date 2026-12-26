@@ -66,9 +66,13 @@ const BLOCK_CHARGE_RARITY := 3  # a whole charge is strong: Epic and up only
 const SPREAD := 0.25            # a roll is this much above or below its size
 
 
-## A new random item.
-static func roll() -> Dictionary:
-	var rarity := _roll_rarity()
+## A new random item. A drop leaves both choices to chance; the Blacksmith
+## picks the rarity and the kind of gear (a key of KINDS).
+static func roll(rarity := -1, slot := "") -> Dictionary:
+	if rarity < 0:
+		rarity = _roll_rarity()
+	if slot == "":
+		slot = KINDS.keys().pick_random()
 	var pool := BONUSES.keys()
 	if rarity < BLOCK_CHARGE_RARITY:
 		pool.erase("block_charges")
@@ -79,7 +83,7 @@ static func roll() -> Dictionary:
 			break
 		if _has_room(bonuses, id):
 			bonuses[id] = _amount(id, rarity, randf_range(1.0 - SPREAD, 1.0 + SPREAD))
-	return {"slot": KINDS.keys().pick_random(), "rarity": rarity, "bonuses": bonuses}
+	return {"slot": slot, "rarity": rarity, "bonuses": bonuses}
 
 
 static func _roll_rarity() -> int:
