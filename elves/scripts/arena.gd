@@ -45,10 +45,17 @@ var keep_clear: Array[Vector2] = []
 static var _hills: Array[Vector2] = []
 static var _hill_height := 0.0
 static var _hill_radius := 8.0
+## How far from the middle fighters may go.
+static var play_radius := RADIUS
+# Open country (wilds.gd) shapes the ground with noise instead of twin hills.
+static var _noise: FastNoiseLite
+static var _noise_height := 0.0
+static var _flats: Array = []  # [centre, radius, level] of level ground
 
 var _random := RandomNumberGenerator.new()
 var _look: Dictionary
 var _taken: Array = []  # [centre, radius] of each piece of cover and its twin
+var _environment: Environment
 var _ground: StandardMaterial3D
 var _stone: StandardMaterial3D
 var _rock: StandardMaterial3D
@@ -57,13 +64,9 @@ var _plant: StandardMaterial3D
 
 
 func _ready() -> void:
-	_look = BIOMES.get(biome, BIOMES.meadow)
-	_random.seed = layout_seed
-	_ground = _material(_look.ground)
-	_stone = _material(_look.stone)
-	_rock = _material(_look.rock)
-	_trim = _material(_look.trim)
-	_plant = _material(_look.plant)
+	_prepare()
+	play_radius = RADIUS
+	_noise = null
 
 	_shape_hills()  # first: everything else sits on the ground
 	_add_environment()
@@ -77,13 +80,34 @@ func _ready() -> void:
 		_add_lava()
 
 
+func _prepare() -> void:
+	_look = BIOMES.get(biome, BIOMES.meadow)
+	_random.seed = layout_seed
+	_ground = _material(_look.ground)
+	_stone = _material(_look.stone)
+	_rock = _material(_look.rock)
+	_trim = _material(_look.trim)
+	_plant = _material(_look.plant)
+
+
 ## Height of the ground at a point on the map (x, z).
 static func height_at(x: float, z: float) -> float:
+	if _noise:
+		return _wild_height(x, z)
 	var height := 0.0
 	for hill in _hills:
 		var distance := Vector2(x, z).distance_to(hill)
 		if distance < _hill_radius:
 			height += _hill_height * 0.5 * (1.0 + cos(PI * distance / _hill_radius))
+	return height
+
+
+static func _wild_height(x: float, z: float) -> float:
+	var height := _noise.get_noise_2d(x, z) * _noise_height
+	for flat: Array in _flats:
+		var distance := Vector2(x, z).distance_to(flat[0])
+		if distance < flat[1] + 5.0:
+			height = lerpf(flat[2], height, smoothstep(flat[1], flat[1] + 5.0, distance))
 	return height
 
 
@@ -122,6 +146,7 @@ func _add_environment() -> void:
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		if biome == "snow":
 			sun.light_energy = 0.7  # or the snow glares
+	_environment = environment
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)

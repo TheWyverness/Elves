@@ -1,0 +1,112 @@
+extends Node
+## Runs an exploration battle: bands of enemies wait at camps across open country
+## and notice the player only when she comes near, is seen or attacks them.
+
+const Arena := preload("res://scripts/arena.gd")
+const Fighter := preload("res://scripts/fighter.gd")
+const Sound := preload("res://scripts/sound.gd")
+
+const SIGHT := 18.0        # noticed from here with a clear view
+const HEARING := 6.0       # noticed from here regardless
+const HINT_AFTER := 30.0   # seconds without a foe before a direction is given
+
+var match_node: Node3D  # match.gd
+
+var _camps: Array = []        # of Array[Fighter]
+var _alerted: Array[bool] = []
+var _quiet := 0.0
+
+
+## Puts the player at the way in and each band around its fire.
+func setup() -> void:
+	var wilds: Node3D = match_node.arena
+	var player: Fighter = match_node.player
+	_move(player, wilds.start)
+	player.facing_yaw = atan2(wilds.start.x, wilds.start.y)  # towards the middle
+
+	var entries: Array = match_node.config.fighters
+	for i in entries.size():
+		if not entries[i].has("group"):
+			continue
+		var group: int = entries[i].group
+		while _camps.size() <= group:
+			_camps.append([])
+			_alerted.append(false)
+		var fighter: Fighter = match_node.fighters[i]
+		var number: int = _camps[group].size()
+		var around: Vector2 = wilds.camps[group] \
+				+ Vector2.from_angle(number * 2.4) * (1.8 + 0.35 * number)
+		_move(fighter, around)
+		fighter.home = fighter.position
+		fighter.facing_yaw = randf() * TAU
+		fighter.unaware = true
+		_camps[group].append(fighter)
+
+
+func status() -> String:
+	var cleared := _camps.filter(func(camp: Array) -> bool:
+		return camp.all(func(f: Fighter) -> bool: return f.down)).size()
+	var text := "Camps cleared: %d of %d" % [cleared, _camps.size()]
+	if _quiet >= HINT_AFTER:
+		text += "\nTracks lead %s" % _direction_to_nearest()
+	return text
+
+
+func _physics_process(delta: float) -> void:
+	if match_node.over:
+		return
+	var fighting := false
+	for i in _camps.size():
+		if not _alerted[i] and _camps[i].any(_notices):
+			_alert(i)
+		if _alerted[i] and _camps[i].any(func(f: Fighter) -> bool: return not f.down):
+			fighting = true
+	_quiet = 0.0 if fighting else _quiet + delta
+
+
+func _notices(fighter: Fighter) -> bool:
+	# Hurt or beaten: an attack from any range gives the player away.
+	if fighter.down or fighter.health < fighter.stats.max_health:
+		return true
+	var player: Fighter = match_node.player
+	var distance := fighter.position.distance_to(player.position)
+	if distance < HEARING:
+		return true
+	if distance > SIGHT:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(
+			fighter.position + Vector3.UP, player.position + Vector3.UP, 1)
+	return fighter.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## The whole band wakes together.
+func _alert(camp: int) -> void:
+	_alerted[camp] = true
+	for fighter: Fighter in _camps[camp]:
+		fighter.unaware = false
+	match_node.announce("Enemies sighted!", 1.2)
+	Sound.play_local("horn", 1.3)
+
+
+## Which way the closest unbeaten camp lies, as the player is facing.
+func _direction_to_nearest() -> String:
+	var player: Fighter = match_node.player
+	var best := Vector3.ZERO
+	var nearest := INF
+	for camp: Array in _camps:
+		for fighter: Fighter in camp:
+			var offset := fighter.position - player.position
+			if not fighter.down and offset.length() < nearest:
+				nearest = offset.length()
+				best = offset
+	var turn := wrapf(atan2(-best.x, -best.z) - player.facing_yaw, -PI, PI)
+	if absf(turn) < PI / 4.0:
+		return "ahead"
+	if absf(turn) > PI * 3.0 / 4.0:
+		return "behind you"
+	return "to the left" if turn > 0.0 else "to the right"
+
+
+func _move(fighter: Fighter, to: Vector2) -> void:
+	fighter.position = Vector3(to.x, Arena.height_at(to.x, to.y), to.y)
+	fighter.reset_physics_interpolation()

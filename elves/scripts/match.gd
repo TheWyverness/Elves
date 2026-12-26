@@ -26,6 +26,9 @@ const Caster := preload("res://scripts/caster.gd")
 const Session := preload("res://scripts/net/session.gd")
 const MatchSync := preload("res://scripts/net/match_sync.gd")
 const Replicator := preload("res://scripts/net/replicator.gd")
+const Wilds := preload("res://scripts/wilds.gd")
+const Defense := preload("res://scripts/battle/defense.gd")
+const Exploration := preload("res://scripts/battle/exploration.gd")
 
 const GAME_SPEED := 0.8
 const SPAWN_DISTANCE := 14.0  # from the middle, team 0 south and team 1 north
@@ -44,7 +47,9 @@ var fighters: Array[Fighter] = []
 var player: Player        # this computer's fighter
 var training := false
 var over := false
+var arena: Arena
 
+var _battle: Node  # defense.gd or exploration.gd; null in an arena fight
 var _camera_rig: CameraRig
 var _hud: Hud
 var _pause: PauseMenu
@@ -53,12 +58,27 @@ var _freeze_id := 0
 
 func _ready() -> void:
 	training = config.mode == "training"
-	var arena := Arena.new()
+	var kind: String = config.get("kind", "arena")
+	if kind == "exploration":
+		arena = Wilds.new()
+		arena.camp_count = config.groups
+	else:
+		arena = Arena.new()
 	arena.biome = config.get("biome", "meadow")
 	arena.layout_seed = config.get("seed", 0)
 	arena.keep_clear = _spots_to_keep_clear()
 	add_child(arena)
 	_add_fighters()
+	if kind != "arena":
+		_battle = Defense.new() if kind == "defense" else Exploration.new()
+		_battle.match_node = self
+
+	_hud = Hud.new()
+	_hud.player = player
+	_hud.fighters = fighters
+	if _battle:
+		add_child(_battle)
+		_battle.setup()  # moves people about, so before the camera looks
 
 	_camera_rig = CameraRig.new()
 	_camera_rig.target = player
@@ -73,9 +93,6 @@ func _ready() -> void:
 			scarecrow.struck.connect(show_struck.bind(scarecrow))
 			add_child(scarecrow)
 
-	_hud = Hud.new()
-	_hud.player = player
-	_hud.fighters = fighters
 	add_child(_hud)
 
 	_pause = PauseMenu.new()
@@ -93,6 +110,21 @@ func _ready() -> void:
 
 	if not training:
 		_intro()
+
+
+func _process(_delta: float) -> void:
+	if _battle:
+		_hud.status = _battle.status()
+
+
+## For defense.gd and exploration.gd.
+func announce(text: String, duration: float) -> void:
+	if not over:
+		_hud.announce(text, duration)
+
+
+func wait(seconds: float) -> void:
+	await _wait(seconds)
 
 
 func _add_fighters() -> void:
@@ -137,7 +169,7 @@ func _add_fighters() -> void:
 		placed[entry.team] = place + 1
 		var across: float = (place - (sizes.get(entry.team, 1) - 1) / 2.0) * SPAWN_SPACING
 		fighter.position = Vector3(across * side, 0, SPAWN_DISTANCE * side)
-		if entry.has("minion"):  # rows of six in front of their side
+		if entry.has("minion") and not entry.has("group"):  # rows of six in front of their side
 			var at := _minion_spot(minions)
 			minions += 1
 			fighter.position = Vector3(at.x, 0, at.y)
@@ -165,6 +197,9 @@ func _spots_to_keep_clear() -> Array[Vector2]:
 	var spots: Array[Vector2] = []
 	if training:
 		spots.append_array(SCARECROW_SPOTS)
+	if config.get("kind", "") == "defense":
+		spots.append_array(Defense.gates())
+		return spots  # waves come through the gates, not the starting rows
 	var minions := 0
 	for entry: Dictionary in config.fighters:
 		if entry.has("minion"):
@@ -258,13 +293,16 @@ func end(winning_team: int, loser: Fighter) -> void:
 	# The camera shows you if you are standing and won, else whoever did.
 	var winner: Fighter = player if victory and not player.down else null
 	for fighter in fighters:
-		if winner == null and fighter.team == winning_team and not fighter.down:
+		if winner == null and fighter.team == winning_team and not fighter.down \
+				and not fighter.dormant and not fighter.unaware:
 			winner = fighter
 	for fighter in fighters:
 		fighter.end_fight()
 	loser.fall()
-	winner.bow_to(loser)
-	loser.face(winner.global_position)
+	# Nobody may be left to bow: an arrow can land after its archer has fallen.
+	if winner:
+		winner.bow_to(loser)
+		loser.face(winner.global_position)
 	_pause.close()
 	_pause.allowed = false
 	_hud.show_fight = false
@@ -272,7 +310,8 @@ func end(winning_team: int, loser: Fighter) -> void:
 	Sound.play_local("victory" if victory else "defeat")
 
 	await _wait(0.6)
-	_camera_rig.watch(winner, loser)
+	if winner:
+		_camera_rig.watch(winner, loser)
 	await _wait(1.4)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if sync == null and session != null:

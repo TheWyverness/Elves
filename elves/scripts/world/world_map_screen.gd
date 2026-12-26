@@ -64,12 +64,26 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 
 func _select(place: Dictionary) -> void:
 	_selected = place.id
+	var groups: Array = place.get("groups", [place])
+	var melee := 0
+	var ranged := 0
+	var hero := false
+	for group: Dictionary in groups:
+		melee += group.get("melee", 0)
+		ranged += group.get("ranged", 0)
+		hero = hero or group.get("hero", false)
 	var parts := PackedStringArray()
-	if place.hero:
+	if hero:
 		parts.append("1 enemy hero")
-	if place.melee + place.ranged > 0:
-		parts.append("%d melee and %d ranged minions" % [place.melee, place.ranged])
-	_info.text = "%s: %s" % [place.name, " + ".join(parts) if parts else "practice targets"]
+	if melee + ranged > 0:
+		parts.append("%d melee and %d ranged minions" % [melee, ranged])
+	var text := " + ".join(parts) if parts else "practice targets"
+	match place.get("battle", "arena"):
+		"defense":
+			text = "Defense, %d waves: %s" % [groups.size(), text]
+		"exploration":
+			text = "Exploration, %d camps: %s" % [groups.size(), text]
+	_info.text = "%s: %s" % [place.name, text]
 	_fight.visible = true
 
 

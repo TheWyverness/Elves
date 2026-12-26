@@ -57,6 +57,9 @@ var facing_yaw := 0.0
 var controls_enabled := true
 var fight_over := false
 var down := false      # out of the fight
+var dormant := false   # not in the world yet (a later wave)
+var unaware := false   # has not noticed the player yet (exploration)
+var healing_locked := false  # between waves of a defense
 var last_blow := {}    # the unblocked hit she took most recently
 var guard := Guard.new()
 var caster := Caster.new()
@@ -322,7 +325,7 @@ func _move(delta: float) -> void:
 
 func _stay_inside_arena() -> void:
 	var flat := Vector2(position.x, position.z)
-	var limit := Arena.RADIUS - body_radius
+	var limit := Arena.play_radius - body_radius
 	if flat.length() > limit:
 		flat = flat.limit_length(limit)
 		position.x = flat.x
@@ -374,6 +377,8 @@ func slow(duration: float) -> void:
 
 
 func heal(amount: float) -> void:
+	if healing_locked:
+		return
 	health = minf(health + amount, stats.max_health)
 	_say("Healed", Color(0.4, 1.0, 0.5))
 
@@ -449,6 +454,20 @@ func fall() -> void:
 ## How she goes down. Heroes kneel; minions replace this.
 func _collapse() -> void:
 	kneel()
+
+
+## Takes her out of the world, or brings her into it. She still counts as
+## standing, so her side is not beaten while anyone is waiting to arrive.
+func set_dormant(value: bool) -> void:
+	dormant = value
+	visible = not value
+	collision_layer = 0 if value else 2
+	if value:
+		remove_from_group("hittable")
+	else:
+		add_to_group("hittable")
+		reset_physics_interpolation()
+	set_physics_process(not value)
 
 
 func jolt() -> void:

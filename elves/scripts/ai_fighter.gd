@@ -16,6 +16,10 @@ const FLIGHT_CHANCE := 0.35
 const SWITCH_MARGIN := 3.0         # how much nearer another enemy must be
 
 var target: Fighter  # the nearest enemy still standing
+var home := Vector3.ZERO  # where she waits while unaware
+
+var _idle_goal := Vector3.ZERO
+var _idle_left := 0.0
 
 var _strafe := 1.0
 var _strafe_left := 1.0
@@ -42,6 +46,9 @@ func _ready() -> void:
 
 
 func _think(delta: float) -> void:
+	if unaware:
+		_idle(delta)
+		return
 	_pick_target()
 	if target == null:
 		return
@@ -111,6 +118,20 @@ func _move_around(delta: float, distance: float, forward: Vector3, sees: bool) -
 	move_direction = _steer(wish)
 
 
+## Ambles about near home until something alerts her.
+func _idle(delta: float) -> void:
+	_idle_left -= delta
+	if _idle_left <= 0.0:
+		_idle_left = randf_range(2.0, 5.0)
+		var offset := Vector2.from_angle(randf() * TAU) * randf_range(0.0, 3.5)
+		_idle_goal = home + Vector3(offset.x, 0.0, offset.y)
+	var to := _idle_goal - global_position
+	to.y = 0.0
+	if to.length() > 0.5:
+		facing_yaw = atan2(-to.x, -to.z)
+		move_direction = _steer(to.normalized()) * 0.3
+
+
 func _pick_target() -> void:
 	if target and target.down:
 		target = null
@@ -136,7 +157,7 @@ func _steer(wish: Vector3) -> Vector3:
 		var hit := space.intersect_ray(query)
 		# Gentle slopes are fine to walk up.
 		var blocked: bool = not hit.is_empty() and hit.normal.y < 0.6
-		if not blocked and Vector2(to.x, to.z).length() < Arena.RADIUS:
+		if not blocked and Vector2(to.x, to.z).length() < Arena.play_radius:
 			return way
 	return -wish
 

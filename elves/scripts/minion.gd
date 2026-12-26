@@ -39,6 +39,9 @@ func _collapse() -> void:
 
 
 func _think(delta: float) -> void:
+	if unaware:
+		_idle(delta)
+		return
 	_pick_target()
 	if target == null:
 		return

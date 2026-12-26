@@ -12,6 +12,7 @@ const ICON_SIZE := 56.0
 var player: Player
 var fighters: Array[Fighter] = []  # everyone, the player included
 var show_fight := true
+var status := ""  # wave or camp progress, under the minion count
 
 var _canvas: Control
 var _banner: Label
@@ -99,11 +100,16 @@ func _draw_hud() -> void:
 	_canvas.draw_rect(Rect2(screen / 2.0 - Vector2(2, 2), Vector2(4, 4)), Color.WHITE)
 
 	# Enemies across the top, team mates above your own bars.
-	var enemies := fighters.filter(func(f: Fighter) -> bool: return f.team != player.team and not f.is_minion)
-	var minions := fighters.filter(func(f: Fighter) -> bool: return f.is_minion and not f.down)
+	var enemies := fighters.filter(func(f: Fighter) -> bool: 
+			return f.team != player.team and not f.is_minion and not f.dormant and not f.unaware)
+	var minions := fighters.filter(func(f: Fighter) -> bool: 
+			return f.is_minion and not f.down and not f.dormant)
 	if not minions.is_empty():
 		_canvas.draw_string(ThemeDB.fallback_font, Vector2(screen.x - 220, 40),
 				"Minions left: %d" % minions.size(), HORIZONTAL_ALIGNMENT_RIGHT, 200, 22)
+	if status:
+		_canvas.draw_multiline_string(ThemeDB.fallback_font, Vector2(screen.x - 320, 68), status,
+				HORIZONTAL_ALIGNMENT_RIGHT, 300, 20)
 	var allies := fighters.filter(func(f: Fighter) -> bool:
 		return f.team == player.team and f != player)
 	for i in enemies.size():

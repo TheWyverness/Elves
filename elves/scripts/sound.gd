@@ -44,6 +44,10 @@ static func play_local(sound: String, pitch := 1.0) -> void:
 func _build() -> void:
 	_streams = {
 		"swing": _noise(0.18, 0.25, 0.5),
+		# Swapping weapons: a bright rising ring for the blade, a low falling
+		# pluck for the bow, so the ear can tell which is in hand.
+		"draw_blade": _notes([1175, 1760], 0.045, 0.3, false),
+		"draw_bow": _notes([392, 262], 0.06, 0.45, true),
 		"cleave": _noise(0.35, 0.12, 0.8),
 		"dash": _noise(0.25, 0.4, 0.6),
 		"wing": _noise(0.2, 0.05, 0.9),

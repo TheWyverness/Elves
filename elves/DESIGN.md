@@ -19,7 +19,7 @@ This records the browser prototype’s rules as the target for the Godot version
 | Right click | Dash in the movement direction |
 | Shift (hold) | Block |
 | Space | Tap to jump, hold to hover at the top of the jump |
-| F | Swap blade and bow |
+| F | Swap blade and bow (a rising ring means blade, a falling pluck means bow) |
 | Q, E, R | Abilities |
 | M / Esc | Mute / pause |
 
@@ -111,10 +111,30 @@ All characters' legs walk, run and backpedal with their movement, and tuck in th
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
 - The body jolts, sparks fly, the camera shakes and the game freezes briefly. Orange is a hit, blue a block, white a parry.
 - Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, No stamina, Combo.
-- Sounds: swing, shot, hit, block, parry, dash, jump “yip”, wingbeats, abilities, victory and defeat.
+- Sounds: weapon swap (your own only), swing, shot, hit, block, parry, dash, jump “yip”, wingbeats, abilities, victory and defeat.
 
 ## Interface
 Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F and dash. Cooldowns show as a vertical sweep, with no numbers.
+
+## Battle types
+Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op and Versus are always arena fights.
+
+| Type | Fight | Places |
+|---|---|---|
+| Arena | Every enemy is there from the start, in a mirrored arena | Duelling ground, Silverport, Obsidian keep |
+| Defense | The same arena; enemies arrive in waves | Oakhaven (3 waves), Sunken crypt (4) |
+| Exploration | Open country; enemies wait at camps until found | Broken watchtower (3 camps), Ember mine (5) |
+
+### Defense
+- The next wave comes 4 s after the last enemy of this one falls, through gates on the edge at least 16 from the player.
+- Health carries over. Nothing heals in the break: Mend cannot be cast (and keeps its cooldown). It works as usual during a wave.
+- Win by beating the last wave. Numbers in `scripts/battle/defense.gd`.
+
+### Exploration
+- Asymmetric country of radius 70 outdoors, 60 indoors: rolling ground, clumps of cover and a fire at each camp, hidden by haze until you are near (`scripts/wilds.gd`).
+- Enemies amble at their camp until the player is within 18 and in view, within 6, or damages one of them. The whole camp wakes together and then gives chase.
+- After 30 s with no fight, the screen says which way the nearest camp lies.
+- Win by beating every camp. Numbers in `scripts/battle/exploration.gd`.
 
 ## Arena
 Circle of radius 22, generated for each match from a biome and a seed (`scripts/arena.gd`). Cover and hills come in pairs turned 180° about the centre, so both sides are equal. 6 to 8 pairs of cover, at least 2.2 apart, never on a starting spot.
@@ -207,7 +227,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
 
 ## World map and minions
-Each location is a battle: minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.

@@ -5,6 +5,7 @@ extends "res://scripts/fighter.gd"
 const AimPreview := preload("res://scripts/aim_preview.gd")
 const Ability := preload("res://scripts/abilities/ability.gd")
 const Intent := preload("res://scripts/intent.gd")
+const HealAbility := preload("res://scripts/abilities/heal_ability.gd")
 
 const ABILITY_KEYS: Array[String] = ["ability_1", "ability_2", "ability_3"]
 
@@ -22,6 +23,7 @@ var _seen_jumps := 0
 var _seen_dashes := 0
 var _seen_swaps := 0
 var _seen_abilities: Array[int] = [0, 0, 0]
+var _heard_blade := true    # the weapon last announced by sound
 
 
 func _ready() -> void:
@@ -30,6 +32,7 @@ func _ready() -> void:
 	_preview = AimPreview.new()
 	add_child(_preview)
 	out_of_stamina.connect(_on_out_of_stamina)
+	_heard_blade = weapons.using_blade
 
 
 func _on_out_of_stamina() -> void:
@@ -52,6 +55,7 @@ func _physics_process(delta: float) -> void:
 	_preview.visible = false
 	if puppet:
 		_move_puppet(delta)
+		_announce_swap()
 		# A guest's own fighter: the host decides, but the preview is drawn here.
 		if local and _aiming_slot >= 0 and intent.ability_held[_aiming_slot]:
 			caster.slots[_aiming_slot].show_preview(_preview, self, intent.yaw, intent.aim)
@@ -61,11 +65,22 @@ func _physics_process(delta: float) -> void:
 	if not controls_enabled or fight_over:
 		_aiming_slot = -1
 	super(delta)
+	_announce_swap()
 	# Presses made while stunned or waiting are forgotten, not saved up.
 	_seen_jumps = intent.jumps
 	_seen_dashes = intent.dashes
 	_seen_swaps = intent.swaps
 	_seen_abilities.assign(intent.ability_presses)
+
+
+## Sounds when this computer's player changes weapon. It watches the weapon
+## rather than the key, so a guest hears it once the host has made the swap, and
+## a press that does nothing makes no sound.
+func _announce_swap() -> void:
+	if not local or weapons.using_blade == _heard_blade:
+		return
+	_heard_blade = weapons.using_blade
+	Sound.play_local("draw_blade" if _heard_blade else "draw_bow")
 
 
 ## Turns this computer's keyboard and mouse into the intent.
@@ -133,6 +148,9 @@ func _use_abilities() -> void:
 		var ability := caster.slots[slot]
 		if not caster.is_ready(ability):
 			continue
+		if healing_locked and ability is HealAbility:
+			_say("No healing between waves", Combat.YELLOW)
+			continue  # and keeps its cooldown
 		weapons.cancel()
 		if ability.is_held():
 			_aiming_slot = slot

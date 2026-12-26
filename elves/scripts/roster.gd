@@ -29,17 +29,27 @@ static func setup(mode: String, loadouts: Array, heroes: Array, match_id := 0) -
 
 
 ## One person against a map location's hero and/or minions. Offline only.
+## Enemies in a wave or camp carry its number as "group".
 static func battle(place: Dictionary, loadout: Array, hero: Dictionary) -> Dictionary:
 	var fighters := [{"team": 0, "peer": 0, "loadout": loadout, "stats": hero}]
-	if place.hero:
-		fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute()})
-	for kind: String in ["melee", "ranged"]:
-		for i: int in place[kind]:
-			fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute(),
-					"minion": kind})
+	var kind: String = place.get("battle", "arena")
+	var groups: Array = place.get("groups", [place])
+	for number in groups.size():
+		var group: Dictionary = groups[number]
+		var enemies: Array = []
+		if group.get("hero", false):
+			enemies.append({})
+		for minion: String in ["melee", "ranged"]:
+			for i: int in group.get(minion, 0):
+				enemies.append({"minion": minion})
+		for enemy: Dictionary in enemies:
+			enemy.merge({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute()})
+			if kind != "arena":
+				enemy["group"] = number
+			fighters.append(enemy)
 	var biome: String = place.get("biome", "")
-	return {"mode": "battle", "id": 0, "fighters": fighters,
-			"biome": biome if biome else _random_biome(), "seed": randi()}
+	return {"mode": "battle", "kind": kind, "groups": groups.size(), "id": 0,
+			"fighters": fighters, "biome": biome if biome else _random_biome(), "seed": randi()}
 
 
 static func _random_biome() -> String:
