@@ -148,12 +148,18 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 
 | Module | Now | Later |
 |---|---|---|
-| Blacksmith | Shows weapon numbers | Forging and weapon upgrades |
+| Blacksmith | Shows weapon numbers, melts and forges gear (below) | Weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Shows Crystals and the stash, discards items | Trading |
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
+
+### Blacksmith: gear crafting
+- **Melt:** any item that is not being worn becomes 1 ingot of its own rarity.
+- **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the gear type (Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity.
+- Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
+- Melting and forging cost no Crystals and need no building level. Ingots are saved with the profile.
 
 ### Scholar: character setup
 A 2D full screen. Done or Esc returns to the fortress. Choices save at once.

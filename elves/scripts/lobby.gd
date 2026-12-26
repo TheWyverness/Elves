@@ -38,6 +38,8 @@ var _ui: CanvasLayer
 var _scholar: ScholarScreen  # null unless open
 var _typed_code := ""
 var _map_screen: WorldMapScreen  # null unless open
+var _forge_kind := "helm"  # the gear type picked at the Blacksmith
+var _forged := {}  # the item just forged, shown until the panel closes
 
 
 func _ready() -> void:
@@ -100,6 +102,7 @@ func _open_id(id: String) -> void:
 func _close() -> void:
 	_panel.visible = false
 	_open = null
+	_forged = {}
 
 
 func set_online(status: String, share_code := "", busy := false) -> void:
@@ -170,7 +173,88 @@ func _blacksmith_page() -> void:
 			["Bow", Weapons.BOW_DAMAGE, Weapons.BOW_INTERVAL]]:
 		_label("%s: %.1f damage, every %.2f s" % [weapon[0],
 				weapon[1] * stats.attack_damage, weapon[2] * stats.attack_cooldown])
-	_label("Forging is not available yet.", 13)
+	_forge_section()
+	_melt_section()
+
+
+func _forge_section() -> void:
+	_content.add_child(HSeparator.new())
+	_label("Forge", 22)
+	_label("%d ingots make one random item of the next rarity." % Profile.FORGE_COST, 13)
+	var picker := OptionButton.new()
+	picker.custom_minimum_size.y = 36
+	for kind: String in Loot.KINDS:
+		picker.add_item(Loot.KINDS[kind])
+		picker.set_item_metadata(-1, kind)
+		if kind == _forge_kind:
+			picker.select(picker.item_count - 1)
+	_content.add_child(picker)
+
+	var buttons: Array[Button] = []
+	for rarity in Loot.RARITIES.size():
+		var held := _label("%s ingots: %d" % [Loot.RARITIES[rarity].name, profile.ingots[rarity]])
+		held.add_theme_color_override("font_color", Loot.RARITIES[rarity].colour)
+		if rarity == Loot.RARITIES.size() - 1:
+			break  # nothing is above the last rarity
+		var button := _button("", _forge.bind(rarity))
+		button.disabled = not profile.can_forge(rarity)
+		buttons.append(button)
+
+	# The buttons name what they will make, so they follow the picker.
+	var name_buttons := func() -> void:
+		for rarity in buttons.size():
+			buttons[rarity].text = "Forge %s %s" % [Loot.RARITIES[rarity + 1].name,
+					Loot.KINDS[_forge_kind]]
+	name_buttons.call()
+	picker.item_selected.connect(func(index: int) -> void:
+		_forge_kind = picker.get_item_metadata(index)
+		name_buttons.call())
+
+	if not _forged.is_empty():
+		_label("Just forged:", 13)
+		_item_labels(_forged)
+
+
+func _melt_section() -> void:
+	_content.add_child(HSeparator.new())
+	_label("Melt down", 22)
+	_label("An item becomes 1 ingot of its rarity. This cannot be undone. "
+			+ "Take gear off at the Scholar to melt it.", 13)
+	if profile.stash.is_empty():
+		_label("Your stash is empty.")
+		return
+	# Newest first.
+	for i in range(profile.stash.size() - 1, -1, -1):
+		var is_worn := i in profile.gear.values()
+		_item_labels(profile.stash[i], "  (worn)" if is_worn else "")
+		if not is_worn:
+			_button("Melt into %s ingot" % Loot.RARITIES[profile.stash[i].rarity].name,
+					_melt.bind(i))
+
+
+# Both rebuild the panel afterwards, deferred so the pressed button is done with.
+func _forge(rarity: int) -> void:
+	var item := profile.forge(rarity, _forge_kind)
+	if item.is_empty():
+		return
+	_forged = item
+	Sound.play("mend")
+	_show_module.call_deferred(_open)
+
+
+func _melt(index: int) -> void:
+	if not profile.melt(index):
+		return
+	_forged = {}
+	Sound.play("block")
+	_show_module.call_deferred(_open)
+
+
+## An item's name in its rarity colour, with its bonuses under it.
+func _item_labels(item: Dictionary, suffix := "") -> void:
+	var name_label := _label(Loot.title(item) + suffix)
+	name_label.add_theme_color_override("font_color", Loot.colour(item))
+	_label(Loot.describe(item), 13)
 
 
 func _open_scholar(module: Module) -> void:
@@ -202,11 +286,8 @@ func _vault_page() -> void:
 	_label("Stash: %d items. Wear them at the Scholar." % profile.stash.size())
 	# Newest first.
 	for i in range(profile.stash.size() - 1, -1, -1):
-		var item := profile.stash[i]
 		var is_worn := i in profile.gear.values()
-		var name_label := _label(Loot.title(item) + ("  (worn)" if is_worn else ""))
-		name_label.add_theme_color_override("font_color", Loot.colour(item))
-		_label(Loot.describe(item), 13)
+		_item_labels(profile.stash[i], "  (worn)" if is_worn else "")
 		if not is_worn:
 			_button("Discard", func() -> void:
 				profile.discard(i)
