@@ -25,6 +25,18 @@ static func setup(mode: String, loadouts: Array, heroes: Array, match_id := 0) -
 	return {"mode": mode, "id": match_id, "fighters": fighters}
 
 
+## One person against a map location's hero and/or minions. Offline only.
+static func battle(place: Dictionary, loadout: Array, hero: Dictionary) -> Dictionary:
+	var fighters := [{"team": 0, "peer": 0, "loadout": loadout, "stats": hero}]
+	if place.hero:
+		fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute()})
+	for kind: String in ["melee", "ranged"]:
+		for i: int in place[kind]:
+			fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute(),
+					"minion": kind})
+	return {"mode": "battle", "id": 0, "fighters": fighters}
+
+
 ## A friend's choice of abilities, or the default if it is not a sensible one.
 static func checked_loadout(value: Variant) -> Array:
 	if value is Array and value.size() == 3:

@@ -39,6 +39,7 @@ var index := 0         # place in the match's list, the same on every computer
 var peer := -1         # which computer steers her: 0 host, 1+ guest, -1 AI
 var puppet := false    # on a guest: only shows what the host says
 
+var is_minion := false
 var body_radius := 0.4
 var body_height := 1.8
 var armour_colour := Color.GRAY

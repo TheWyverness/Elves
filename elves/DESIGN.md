@@ -151,7 +151,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 | Blacksmith | Shows weapon numbers | Forging and weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Shows Crystals and the stash, discards items | Trading |
-| World map | Enters Duel and Training | Dungeons and other battles |
+| World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
@@ -163,6 +163,9 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Weapons:** one melee (Sword) and one ranged (Bow).
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
+
+## World map and minions
+Each location is a battle: minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Beat every enemy to win. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.

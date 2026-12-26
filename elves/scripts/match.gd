@@ -13,6 +13,7 @@ const Arena := preload("res://scripts/arena.gd")
 const Fighter := preload("res://scripts/fighter.gd")
 const Player := preload("res://scripts/player.gd")
 const AiFighter := preload("res://scripts/ai_fighter.gd")
+const Minion := preload("res://scripts/minion.gd")
 const Scarecrow := preload("res://scripts/scarecrow.gd")
 const CameraRig := preload("res://scripts/camera_rig.gd")
 const Hud := preload("res://scripts/hud.gd")
@@ -97,14 +98,20 @@ func _add_fighters() -> void:
 		if entry.peer == local_peer:
 			local_team = entry.team
 
-	var sizes := {}  # team -> how many
+	var sizes := {}  # team -> how many heroes
+	var minions := 0
 	for entry: Dictionary in config.fighters:
-		sizes[entry.team] = sizes.get(entry.team, 0) + 1
+		if not entry.has("minion"):
+			sizes[entry.team] = sizes.get(entry.team, 0) + 1
 
 	var placed := {}
 	for entry: Dictionary in config.fighters:
 		var fighter: Fighter
-		if entry.peer == -1:
+		if entry.has("minion"):
+			var minion := Minion.new()
+			minion.ranged = entry.minion == "ranged"
+			fighter = minion
+		elif entry.peer == -1:
 			fighter = AiFighter.new()
 		else:
 			var person := Player.new()
@@ -124,8 +131,12 @@ func _add_fighters() -> void:
 		var side := 1.0 if entry.team == 0 else -1.0
 		var place: int = placed.get(entry.team, 0)
 		placed[entry.team] = place + 1
-		var across: float = (place - (sizes[entry.team] - 1) / 2.0) * SPAWN_SPACING
+		var across: float = (place - (sizes.get(entry.team, 1) - 1) / 2.0) * SPAWN_SPACING
 		fighter.position = Vector3(across * side, 0, SPAWN_DISTANCE * side)
+		if entry.has("minion"):  # rows of six in front of their side
+			var at := Vector2((minions % 6 - 2.5) * 2.4, -11.0 + 2.5 * floorf(minions / 6.0))
+			minions += 1
+			fighter.position = Vector3(at.x, Arena.height_at(at.x, at.y), at.y)
 		fighter.facing_yaw = 0.0 if entry.team == 0 else PI
 		if entry.peer == local_peer:
 			fighter.armour_colour = LOCAL_COLOUR
@@ -185,7 +196,7 @@ func show_struck(result: Combat.Result, target: Node3D) -> void:
 		Sound.play(sound)
 	_camera_rig.shake(1.0 if target == player else 0.5)
 	# Freezing would stall the game for everyone else, so only offline.
-	if session == null:
+	if session == null and not fighters.any(func(f: Fighter) -> bool: return f.is_minion):
 		_freeze(0.1 if result == Combat.Result.PARRIED else 0.05)
 
 
@@ -203,6 +214,10 @@ func _on_died(fallen: Fighter) -> void:
 	if over:
 		return
 	fallen.fall()
+	if fallen.is_minion:  # clear the body away
+		get_tree().create_timer(2.0, false).timeout.connect(func() -> void:
+			if is_instance_valid(fallen) and not over:
+				fallen.hide())
 	Replicator.record(["down", fallen.index])
 	for fighter in fighters:
 		if fighter.team == fallen.team and not fighter.down:

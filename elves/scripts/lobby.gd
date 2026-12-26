@@ -1,12 +1,13 @@
 extends Node
 ## The fortress between battles: click a building to open it.
 
-signal chosen(training: bool)
+signal chosen(place_id: String)
 signal host_requested(mode: String)
 signal join_requested(share_code: String)
 signal cancel_requested
 
 const ScholarScreen := preload("res://scripts/fortress/scholar_screen.gd")
+const WorldMapScreen := preload("res://scripts/world/world_map_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
 const Profile := preload("res://scripts/profile.gd")
@@ -36,6 +37,7 @@ var _open: Module
 var _ui: CanvasLayer
 var _scholar: ScholarScreen  # null unless open
 var _typed_code := ""
+var _map_screen: WorldMapScreen  # null unless open
 
 
 func _ready() -> void:
@@ -118,6 +120,10 @@ func _refresh_signs() -> void:
 func _show_module(module: Module) -> void:
 	if module.id == "scholar":
 		_open_scholar(module)
+		return
+	# _open is already the world map only while its side panel is showing.
+	if module.id == "world_map" and _open != module:
+		_open_map(module)
 		return
 	_open = module
 	_panel.visible = true
@@ -207,14 +213,29 @@ func _vault_page() -> void:
 				_show_module.call_deferred(_open))
 
 
+func _open_map(module: Module) -> void:
+	if _map_screen:
+		return
+	_close()
+	_ui.visible = false
+	_map_screen = WorldMapScreen.new()
+	_map_screen.chosen.connect(func(id: String) -> void: chosen.emit(id))
+	_map_screen.closed.connect(_close_map)
+	_map_screen.friends_requested.connect(func() -> void:
+		_close_map()
+		_open = module
+		_show_module(module))
+	add_child(_map_screen)
+
+
+func _close_map() -> void:
+	_map_screen.queue_free()
+	_map_screen = null
+	_ui.visible = true
+
+
 func _map_page() -> void:
-	_button("Duelling ground: fight a duel", func() -> void: chosen.emit(false))
-	_label("Win to earn %d Crystals and one item." % Profile.DUEL_REWARD, 13)
-	_button("Training yard: practise", func() -> void: chosen.emit(true))
-	_button("Dungeons: not yet discovered", Callable()).disabled = true
 	_online_section()
-	_label("WASD move, mouse aim, left click attack, right click dash, Space jump or hover, "
-			+ "Shift block, F swap, M mute, Esc pause", 13)
 
 
 func _online_section() -> void:

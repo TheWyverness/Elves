@@ -6,6 +6,7 @@ const Lobby := preload("res://scripts/lobby.gd")
 const Profile := preload("res://scripts/profile.gd")
 const Match := preload("res://scripts/match.gd")
 const Sound := preload("res://scripts/sound.gd")
+const Locations := preload("res://scripts/world/locations.gd")
 const Roster := preload("res://scripts/roster.gd")
 const Session := preload("res://scripts/net/session.gd")
 const Stats := preload("res://scripts/stats.gd")
@@ -53,11 +54,13 @@ func show_lobby() -> void:
 	add_child(_lobby)
 
 
-## A match against the computer, or training.
-func start(training: bool) -> void:
+## A battle at a place on the world map, or training.
+func start(place_id: String) -> void:
 	_leave_online()
-	_begin(Roster.setup("training" if training else "duel", [Array(profile.loadout)],
-			[profile.stats()]))
+	if place_id == "training":
+		_begin(Roster.setup("training", [Array(profile.loadout)], [profile.stats()]))
+	else:
+		_begin(Roster.battle(Locations.find(place_id), Array(profile.loadout), profile.stats()))
 
 
 ## Asks for a share code and waits for a friend to use it.

@@ -35,7 +35,7 @@ static func popup(parent: Node, at: Vector3, text: String, colour: Color) -> voi
 
 ## Where a fighter's arrows and spells start.
 static func muzzle(fighter: Node3D) -> Vector3:
-	return fighter.global_position + Vector3.UP * 1.35
+	return fighter.global_position + Vector3.UP * fighter.body_height * 0.75
 
 
 ## Everyone on the other side a melee attack reaches: in range, inside the arc and not behind cover.
