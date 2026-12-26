@@ -28,6 +28,8 @@ const JUMP_COST := 10.0
 const JUMP_SPEED := 26.0
 const DASH_COST := 25.0
 const DASH_DURATION := 0.18
+const DASH_DAMAGE := 6.0       # to an enemy she dashes into; can be blocked or parried
+const DASH_STICK_TIME := 0.6   # how long a landed dash keeps the two of them close
 
 const PARRY_STUN := 1.1
 const GUARD_BREAK_STUN := 1.0
@@ -76,6 +78,8 @@ var _flying := false
 var _wingbeat_left := 0.0
 var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
+var _stick_left := 0.0
+var _stuck_to: Node3D  # who her last dash landed on
 var _knock_left := 0.0
 var _knock_velocity := Vector3.ZERO
 var _dash_momentum_left := 0.0
@@ -132,6 +136,7 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
 	_dash_momentum_left = maxf(_dash_momentum_left - delta, 0.0)
 	_fall_momentum_left = maxf(_fall_momentum_left - delta, 0.0)
+	_stick_left = maxf(_stick_left - delta, 0.0)
 	if _in_jump and is_on_floor() and velocity.y <= 0.0:
 		_in_jump = false
 		_flying = false
@@ -211,6 +216,7 @@ func _dash() -> void:
 	_dash_direction = move_direction.normalized() if move_direction != Vector3.ZERO \
 			else Vector3.FORWARD.rotated(Vector3.UP, facing_yaw)
 	_dash_time_left = DASH_DURATION
+	_stick_left = 0.0
 	_dash_momentum_left = DASH_DURATION + DASH_MOMENTUM_TIME
 	dash_cooldown_left = stats.dash_cooldown
 	Sound.play("dash")
@@ -223,15 +229,58 @@ func _dash() -> void:
 	Replicator.record(["dash", position, _dash_direction, effects.on_ground])
 
 
+## How far she can go this way before bumping into that character. INF if the
+## other is not in the way, which includes being above or below her.
+func _room_to(other: Node3D, direction: Vector3) -> float:
+	var offset := other.global_position - global_position
+	if offset.y >= body_height or -offset.y >= other.body_height:
+		return INF
+	var flat := Vector2(offset.x, offset.z)
+	var along := flat.dot(Vector2(direction.x, direction.z))
+	if along <= 0.0:
+		return INF  # behind her, or moving away
+	var reach: float = body_radius + other.body_radius
+	var side_squared := flat.length_squared() - along * along
+	if side_squared >= reach * reach:
+		return INF  # clear of her path
+	return maxf(along - sqrt(reach * reach - side_squared), 0.0)
+
+
+## The dash ran into someone. She stops there, and an enemy takes a small hit.
+## Only an unblocked one slows the target so that the dasher can stay on her.
+func _dash_into(other: Node3D) -> void:
+	_dash_time_left = 0.0
+	_dash_momentum_left = DASH_MOMENTUM_TIME
+	if other.team == team:
+		return
+	# No knockback, or the hit would throw her out of reach.
+	var result: Combat.Result = other.take_hit(DASH_DAMAGE, self,
+			global_position - other.global_position, false, 0.0, false, false,
+			Combat.Blow.PIERCE)
+	if result == Combat.Result.HIT:
+		_stuck_to = other
+		_stick_left = DASH_STICK_TIME
+		other.slow(DASH_STICK_TIME)
+
+
 func _move(delta: float) -> void:
 	var dashing := _dash_time_left > 0.0
 	var falling := false
 	var resume_vertical := velocity.y
+	var bumped: Node3D = null
 
 	if dashing:
 		# The last tick is shortened so the dash lasts exactly DASH_DURATION.
 		var speed: float = stats.dash_distance / DASH_DURATION * minf(_dash_time_left / delta, 1.0)
-		velocity = _dash_direction * speed  # flat: height is held in the air
+		var step := speed * delta
+		for other: Node3D in get_tree().get_nodes_in_group("hittable"):
+			if other == self:
+				continue
+			var room := _room_to(other, _dash_direction)
+			if room < step:
+				step = room
+				bumped = other
+		velocity = _dash_direction * (step / delta)  # flat: height is held in the air
 		_dash_time_left -= delta
 	else:
 		var speed: float = stats.flight_speed if _flying else stats.move_speed
@@ -241,6 +290,13 @@ func _move(delta: float) -> void:
 			speed *= CASTING_SPEED_MULTIPLIER
 		if slow_left > 0.0:
 			speed *= SLOW_MULTIPLIER
+		# After a landed dash, running at her target stops against the body
+		# instead of sliding off round the side. Strafing and backing off are free.
+		if _stick_left > 0.0 and is_instance_valid(_stuck_to) and move_direction != Vector3.ZERO:
+			var towards := _stuck_to.global_position - global_position
+			towards.y = 0.0
+			if move_direction.normalized().dot(towards.normalized()) > 0.5:
+				speed = minf(speed, _room_to(_stuck_to, move_direction.normalized()) / delta)
 		velocity.x = move_direction.x * speed
 		velocity.z = move_direction.z * speed
 		if _knock_left > 0.0:
@@ -257,6 +313,8 @@ func _move(delta: float) -> void:
 
 	if dashing:
 		velocity.y = 0.0 if is_on_floor() else resume_vertical
+		if bumped:
+			_dash_into(bumped)
 	elif falling and not is_on_floor():
 		velocity.y -= GRAVITY * delta * 0.5
 	_stay_inside_arena()

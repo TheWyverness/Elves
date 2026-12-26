@@ -59,6 +59,9 @@ The stats are shown, and ranks bought, on the Scholar's character screen. The AI
 - Jump: 10 stamina, launch speed 26, gravity 135.
 - Flight: uses the flight speed and stamina cost. Ends on release or empty stamina.
 - Dash: 25 stamina, lasts 0.18 s, covers the dash distance, then cools down. No invincibility. Leaves wind streaks and dust.
+- A dash stops on contact with any character, friend or foe. The momentum window after it starts from the stop.
+- Dashing into an enemy does 6 damage with no knockback. It can be blocked or parried (a parry stuns the dasher). It never crits or gets the combo bonus.
+- A dash that lands unblocked slows the target for 0.6 s, and for that time running at her stops against her body instead of sliding round it.
 - Dash, block, attacks and abilities all work in the air.
 
 ## Block and parry
