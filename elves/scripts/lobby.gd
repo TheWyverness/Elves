@@ -14,6 +14,7 @@ const Profile := preload("res://scripts/profile.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
 const Weapons := preload("res://scripts/weapons.gd")
 const Sound := preload("res://scripts/sound.gd")
+const ItemPopup := preload("res://scripts/fortress/item_popup.gd")
 
 const MODULES: Array[Module] = [
 	preload("res://modules/blacksmith.tres"),
@@ -38,8 +39,7 @@ var _ui: CanvasLayer
 var _scholar: ScholarScreen  # null unless open
 var _typed_code := ""
 var _map_screen: WorldMapScreen  # null unless open
-var _forge_kind := "helm"  # the gear type picked at the Blacksmith
-var _forged := {}  # the item just forged, shown until the panel closes
+var _forge_kind := "sword"  # the item type picked at the Blacksmith
 
 
 func _ready() -> void:
@@ -102,7 +102,6 @@ func _open_id(id: String) -> void:
 func _close() -> void:
 	_panel.visible = false
 	_open = null
-	_forged = {}
 
 
 func set_online(status: String, share_code := "", busy := false) -> void:
@@ -210,16 +209,12 @@ func _forge_section() -> void:
 		_forge_kind = picker.get_item_metadata(index)
 		name_buttons.call())
 
-	if not _forged.is_empty():
-		_label("Just forged:", 13)
-		_item_labels(_forged)
-
 
 func _melt_section() -> void:
 	_content.add_child(HSeparator.new())
 	_label("Melt down", 22)
 	_label("An item becomes 1 ingot of its rarity. This cannot be undone. "
-			+ "Take gear off at the Scholar to melt it.", 13)
+			+ "Unequip an item at the Scholar to melt it.", 13)
 	if profile.stash.is_empty():
 		_label("Your stash is empty.")
 		return
@@ -237,15 +232,16 @@ func _forge(rarity: int) -> void:
 	var item := profile.forge(rarity, _forge_kind)
 	if item.is_empty():
 		return
-	_forged = item
 	Sound.play("mend")
 	_show_module.call_deferred(_open)
+	var popup := ItemPopup.new()
+	popup.item = item
+	add_child(popup)
 
 
 func _melt(index: int) -> void:
 	if not profile.melt(index):
 		return
-	_forged = {}
 	Sound.play("block")
 	_show_module.call_deferred(_open)
 

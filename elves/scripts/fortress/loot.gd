@@ -13,8 +13,9 @@ const RARITIES := [
 	{"name": "Legendary", "colour": Color(1.0, 0.55, 0.1), "weight": 1, "lines": 4, "power": 3.0},
 ]
 
-## Gear kind -> the name on the item.
-const KINDS := {"helm": "Helm", "armor": "Armor", "pants": "Pants", "gloves": "Gloves",
+## Item kind -> the name on the item. Weapons drop, forge and melt like gear.
+## An item keeps its kind under "slot".
+const KINDS := {"sword": "Sword", "bow": "Bow", "helm": "Helm", "armor": "Armor", "pants": "Pants", "gloves": "Gloves",
 		"boots": "Boots", "ring": "Ring", "amulet": "Amulet"}
 
 ## Stat id (as in stats.gd) -> [label, size of a Common roll]. A negative size
@@ -67,7 +68,7 @@ const SPREAD := 0.25            # a roll is this much above or below its size
 
 
 ## A new random item. A drop leaves both choices to chance; the Blacksmith
-## picks the rarity and the kind of gear (a key of KINDS).
+## picks the rarity and the kind of item (a key of KINDS).
 static func roll(rarity := -1, slot := "") -> Dictionary:
 	if rarity < 0:
 		rarity = _roll_rarity()

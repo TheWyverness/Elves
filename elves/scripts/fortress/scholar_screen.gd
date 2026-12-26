@@ -156,28 +156,27 @@ func _pick_ability(index: int, slot: int) -> void:
 
 
 func _weapon_rows(column: VBoxContainer) -> void:
-	for slot: String in Equipment.WEAPON_SLOTS:
-		var picker := _row(column, Equipment.WEAPON_SLOTS[slot])
-		var items: Array = Equipment.WEAPONS[slot]
-		for item: String in items:
-			picker.add_item(item)
-		picker.select(items.find(profile.weapons[slot]))
-		picker.item_selected.connect(func(index: int) -> void:
-			profile.weapons[slot] = items[index]
-			profile.save())
+	for slot in Equipment.WEAPON_SLOTS:
+		_item_row(column, slot)
 
 
 func _gear_rows(column: VBoxContainer) -> void:
 	for slot: String in Equipment.GEAR:
-		var picker := _row(column, Equipment.GEAR[slot][0])
-		picker.fit_to_longest_item = false
-		picker.item_selected.connect(func(index: int) -> void:
-			profile.equip(slot, picker.get_item_id(index) - 1)
-			_fill_gear()  # a ring may have changed hands
-			refresh())    # gear changes stats
-		_gear_pickers[slot] = picker
+		if not slot in Equipment.WEAPON_SLOTS:
+			_item_row(column, slot)
 	_label(column, "Hover over an item to see its bonuses.", 13)
-	_fill_gear()
+	_fill_gear()  # the weapon rows too, which were made first
+
+
+## A drop-down of the stash items that can go in this weapon or gear slot.
+func _item_row(column: VBoxContainer, slot: String) -> void:
+	var picker := _row(column, Equipment.GEAR[slot][0])
+	picker.fit_to_longest_item = false
+	picker.item_selected.connect(func(index: int) -> void:
+		profile.equip(slot, picker.get_item_id(index) - 1)
+		_fill_gear()  # a ring may have changed hands
+		refresh())    # items change stats
+	_gear_pickers[slot] = picker
 
 
 ## Lists the stash items that fit each slot, best rarity first. An entry's id
@@ -186,7 +185,10 @@ func _fill_gear() -> void:
 	for slot: String in _gear_pickers:
 		var picker: OptionButton = _gear_pickers[slot]
 		picker.clear()
-		picker.add_item("Empty", 0)
+		var empty := "Empty"
+		if slot in Equipment.WEAPON_SLOTS:
+			empty = "Basic " + Loot.KINDS[Equipment.GEAR[slot][1]]
+		picker.add_item(empty, 0)
 		var fits := range(profile.stash.size()).filter(func(i: int) -> bool:
 			return profile.stash[i].slot == Equipment.GEAR[slot][1])
 		fits.sort_custom(func(a: int, b: int) -> bool:

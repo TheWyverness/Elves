@@ -106,7 +106,7 @@ Circle of radius 22, mirrored for fairness: two hills (height 2.2, radius 8), br
 The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
 
 ## Loot
-Each win against the computer (Duel or Co-op) drops one item per player, for a random slot, with random different stats. Versus and Training drop nothing.
+Each win against the computer (Duel or Co-op) drops one item per player, of a random type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet), with random different stats. Weapons share the rarities, stats and naming of gear. Their bonuses count whichever weapon is in hand. Versus and Training drop nothing.
 
 | Rarity | Colour | Drop chance | Stats | Size of each |
 |---|---|---|---|---|
@@ -156,8 +156,8 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
 ### Blacksmith: gear crafting
-- **Melt:** any item that is not being worn becomes 1 ingot of its own rarity.
-- **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the gear type (Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity.
+- **Melt:** any weapon or gear that is not equipped becomes 1 ingot of its own rarity.
+- **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
 - Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
 - Melting and forging cost no Crystals and need no building level. Ingots are saved with the profile.
 
@@ -166,7 +166,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 
 - **Character:** Wyverness, the only one so far.
 - **Abilities:** Q, E and R. Any character can use any ability.
-- **Weapons:** one melee (Sword) and one ranged (Bow).
+- **Weapons:** one melee (Sword) and one ranged (Bow). Each slot takes items from the stash. An empty slot is the basic weapon, with no bonuses.
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
 

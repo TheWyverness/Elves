@@ -16,9 +16,8 @@ var upgrades := {}  # stat id -> rank bought
 var levels := {}  # module id -> level, missing means 1
 var loadout: Array[int] = [0, 1, 2]  # which abilities are on Q, E and R
 var character := "wyverness"
-var weapons := {"melee": "Sword", "ranged": "Bow"}
 var stash: Array[Dictionary] = []  # every item owned, worn or not
-var gear := {}  # slot id -> index into stash, missing means empty
+var gear := {}  # weapon or gear slot id -> index into stash, missing means empty
 var ingots: Array[int] = [0, 0, 0, 0, 0]  # how many of each rarity, as in loot.gd
 var server := "ws://127.0.0.1:9080"  # the share-code relay
 
@@ -125,7 +124,6 @@ func save() -> void:
 	file.set_value("fortress", "levels", levels)
 	file.set_value("fortress", "loadout", loadout)
 	file.set_value("fortress", "character", character)
-	file.set_value("fortress", "weapons", weapons)
 	file.set_value("fortress", "gear", gear)
 	file.set_value("fortress", "stash", stash)
 	file.set_value("fortress", "ingots", ingots)
@@ -165,10 +163,6 @@ func _load_equipment(file: ConfigFile) -> void:
 	var who: String = file.get_value("fortress", "character", character)
 	if who in Equipment.CHARACTERS:
 		character = who
-	var saved_weapons: Dictionary = file.get_value("fortress", "weapons", {})
-	for slot: String in weapons:
-		if saved_weapons.get(slot, "") in Equipment.WEAPONS[slot]:
-			weapons[slot] = saved_weapons[slot]
 	stash.clear()
 	gear.clear()
 	var saved_gear: Dictionary = file.get_value("fortress", "gear", {})
