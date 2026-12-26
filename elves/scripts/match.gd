@@ -53,7 +53,11 @@ var _freeze_id := 0
 
 func _ready() -> void:
 	training = config.mode == "training"
-	add_child(Arena.new())
+	var arena := Arena.new()
+	arena.biome = config.get("biome", "meadow")
+	arena.layout_seed = config.get("seed", 0)
+	arena.keep_clear = _spots_to_keep_clear()
+	add_child(arena)
 	_add_fighters()
 
 	_camera_rig = CameraRig.new()
@@ -134,9 +138,10 @@ func _add_fighters() -> void:
 		var across: float = (place - (sizes.get(entry.team, 1) - 1) / 2.0) * SPAWN_SPACING
 		fighter.position = Vector3(across * side, 0, SPAWN_DISTANCE * side)
 		if entry.has("minion"):  # rows of six in front of their side
-			var at := Vector2((minions % 6 - 2.5) * 2.4, -11.0 + 2.5 * floorf(minions / 6.0))
+			var at := _minion_spot(minions)
 			minions += 1
-			fighter.position = Vector3(at.x, Arena.height_at(at.x, at.y), at.y)
+			fighter.position = Vector3(at.x, 0, at.y)
+		fighter.position.y = Arena.height_at(fighter.position.x, fighter.position.z)
 		fighter.facing_yaw = 0.0 if entry.team == 0 else PI
 		if entry.peer == local_peer:
 			fighter.armour_colour = LOCAL_COLOUR
@@ -148,6 +153,24 @@ func _add_fighters() -> void:
 		if not fighter.puppet:
 			fighter.struck.connect(show_struck.bind(fighter))
 			fighter.died.connect(_on_died.bind(fighter))
+
+
+## Minions stand in rows of six in front of their side.
+func _minion_spot(number: int) -> Vector2:
+	return Vector2((number % 6 - 2.5) * 2.4, -11.0 + 2.5 * floorf(number / 6.0))
+
+
+## Where cover must not be generated. Hero spawns are always kept clear.
+func _spots_to_keep_clear() -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	if training:
+		spots.append_array(SCARECROW_SPOTS)
+	var minions := 0
+	for entry: Dictionary in config.fighters:
+		if entry.has("minion"):
+			spots.append(_minion_spot(minions))
+			minions += 1
+	return spots
 
 
 func _exit_tree() -> void:

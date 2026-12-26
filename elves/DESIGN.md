@@ -102,6 +102,8 @@ Any character can put any ability in any slot.
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 
+All characters' legs walk, run and backpedal with their movement, and tuck in the air.
+
 ## Hit feedback
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
 - The body jolts, sparks fly, the camera shakes and the game freezes briefly. Orange is a hit, blue a block, white a parry.
@@ -112,7 +114,17 @@ Any character can put any ability in any slot.
 Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F and dash. Cooldowns show as a vertical sweep, with no numbers.
 
 ## Arena
-Circle of radius 22, mirrored for fairness: two hills (height 2.2, radius 8), broken walls, crates, boulders and trees, ringed by rocks and trees.
+Circle of radius 22, generated for each match from a biome and a seed (`scripts/arena.gd`). Cover and hills come in pairs turned 180° about the centre, so both sides are equal. 6 to 8 pairs of cover, at least 2.2 apart, never on a starting spot.
+
+| Biome | Setting | Cover | Used by |
+|---|---|---|---|
+| Meadow | Outdoors, hills | Walls, crates, boulders, trees | Training yard, Oakhaven |
+| Desert | Outdoors, hills | Walls, boulders, cacti, pillars | Silverport |
+| Snow | Outdoors, hills | Walls, boulders, pines, ice spikes | Broken watchtower |
+| Dungeon | Indoors, flat | Walls, crates, pillars | Sunken crypt, Obsidian keep |
+| Lava cavern | Indoors, low hills | Boulders, obsidian spikes, pillars | Ember mine |
+
+The Duelling ground, Co-op and Versus pick a biome at random. Lava is scenery and does no damage.
 
 ## Crystals
 The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.

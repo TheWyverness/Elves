@@ -1,53 +1,130 @@
 extends Node3D
-## Builds the whole arena in code. Every obstacle and hill has a twin rotated
-## 180 degrees about the centre, so both duellists get an identical view.
+## Builds an arena in code from a biome and a seed, so the host and a guest get
+## the same one. Every obstacle and hill has a twin rotated 180 degrees about the
+## centre, so both sides get an identical view.
 
 const RADIUS := 22.0
 const GROUND_HALF_SIZE := 40.0
-const HILL_HEIGHT := 2.2
-const HILL_RADIUS := 8.0
-const HILLS: Array[Vector2] = [Vector2(11, 0), Vector2(-11, 0)]
+const WALL_DISTANCE := 23.3     # indoor walls, just past the edge
+const CEILING_HEIGHT := 14.0    # above anything the camera can reach
+const PASSAGE := 2.2            # least gap between two pieces of cover
+const HERO_SPOTS: Array[Vector2] = [Vector2(0, 14), Vector2(2.5, 14), Vector2(-2.5, 14)]
 
-var _grass := _material(Color(0.27, 0.42, 0.2))
-var _stone := _material(Color(0.48, 0.47, 0.45))
-var _rock := _material(Color(0.36, 0.35, 0.36))
-var _wood := _material(Color(0.5, 0.33, 0.17))
-var _bark := _material(Color(0.28, 0.18, 0.11))
-var _leaves := _material(Color(0.14, 0.3, 0.16))
+## ground, stone, rock, trim and plant are colours. cover lists what may be
+## generated. Indoor biomes get walls, a ceiling and their own light.
+const BIOMES := {
+	"meadow": {"indoor": false, "hills": 2.2, "cover": ["wall", "crates", "boulder", "tree"],
+		"ground": Color(0.27, 0.42, 0.2), "stone": Color(0.48, 0.47, 0.45),
+		"rock": Color(0.36, 0.35, 0.36), "trim": Color(0.5, 0.33, 0.17),
+		"plant": Color(0.14, 0.3, 0.16)},
+	"desert": {"indoor": false, "hills": 2.4, "cover": ["wall", "boulder", "cactus", "pillar"],
+		"ground": Color(0.66, 0.52, 0.31), "stone": Color(0.72, 0.52, 0.32),
+		"rock": Color(0.6, 0.4, 0.27), "trim": Color(0.5, 0.33, 0.17),
+		"plant": Color(0.25, 0.45, 0.24)},
+	"snow": {"indoor": false, "hills": 2.4, "cover": ["wall", "boulder", "tree", "spike"],
+		"ground": Color(0.7, 0.75, 0.83), "stone": Color(0.45, 0.5, 0.58),
+		"rock": Color(0.55, 0.62, 0.72), "trim": Color(0.55, 0.78, 0.95),
+		"plant": Color(0.3, 0.47, 0.45)},
+	"dungeon": {"indoor": true, "hills": 0.0, "cover": ["wall", "crates", "pillar"],
+		"ground": Color(0.24, 0.23, 0.25), "stone": Color(0.4, 0.38, 0.4),
+		"rock": Color(0.2, 0.19, 0.22), "trim": Color(0.38, 0.25, 0.14),
+		"plant": Color(0.2, 0.3, 0.2), "light": Color(1.0, 0.6, 0.25),
+		"ambient": Color(0.5, 0.48, 0.6)},
+	"lava": {"indoor": true, "hills": 1.6, "cover": ["boulder", "spike", "pillar"],
+		"ground": Color(0.17, 0.12, 0.11), "stone": Color(0.27, 0.2, 0.2),
+		"rock": Color(0.2, 0.13, 0.12), "trim": Color(0.1, 0.07, 0.11),
+		"plant": Color(0.2, 0.2, 0.2), "light": Color(1.0, 0.35, 0.08),
+		"ambient": Color(0.7, 0.42, 0.35)},
+}
+
+# Set these before adding the arena to the scene.
+var biome := "meadow"
+var layout_seed := 0
+var keep_clear: Array[Vector2] = []
+
+static var _hills: Array[Vector2] = []
+static var _hill_height := 0.0
+static var _hill_radius := 8.0
+
+var _random := RandomNumberGenerator.new()
+var _look: Dictionary
+var _taken: Array = []  # [centre, radius] of each piece of cover and its twin
+var _ground: StandardMaterial3D
+var _stone: StandardMaterial3D
+var _rock: StandardMaterial3D
+var _trim: StandardMaterial3D
+var _plant: StandardMaterial3D
 
 
 func _ready() -> void:
-	_add_sky_and_sun()
+	_look = BIOMES.get(biome, BIOMES.meadow)
+	_random.seed = layout_seed
+	_ground = _material(_look.ground)
+	_stone = _material(_look.stone)
+	_rock = _material(_look.rock)
+	_trim = _material(_look.trim)
+	_plant = _material(_look.plant)
+
+	_shape_hills()  # first: everything else sits on the ground
+	_add_environment()
 	_add_ground()
 	_add_cover()
-	_add_outer_ring()
+	if _look.indoor:
+		_add_room()
+	else:
+		_add_outer_ring()
+	if biome == "lava":
+		_add_lava()
 
 
 ## Height of the ground at a point on the map (x, z).
 static func height_at(x: float, z: float) -> float:
 	var height := 0.0
-	for hill in HILLS:
+	for hill in _hills:
 		var distance := Vector2(x, z).distance_to(hill)
-		if distance < HILL_RADIUS:
-			height += HILL_HEIGHT * 0.5 * (1.0 + cos(PI * distance / HILL_RADIUS))
+		if distance < _hill_radius:
+			height += _hill_height * 0.5 * (1.0 + cos(PI * distance / _hill_radius))
 	return height
 
 
-func _add_sky_and_sun() -> void:
-	var sky := Sky.new()
-	sky.sky_material = ProceduralSkyMaterial.new()
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
+func _shape_hills() -> void:
+	_hills.clear()
+	_hill_height = _look.hills * _random.randf_range(0.7, 1.0)
+	if _hill_height <= 0.0:
+		return
+	_hill_radius = _random.randf_range(7.5, 9.0)
+	# Far enough out that the two hills never stack.
+	var at := Vector2.from_angle(_random.randf() * TAU) * _random.randf_range(9.5, 12.0)
+	_hills.append(at)
+	_hills.append(-at)
 
+
+func _add_environment() -> void:
+	var environment := Environment.new()
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -35, 0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70.0
+	if _look.indoor:
+		environment.background_mode = Environment.BG_COLOR
+		environment.background_color = Color.BLACK
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		environment.ambient_light_color = _look.ambient
+		environment.ambient_light_energy = 0.8
+		environment.glow_enabled = true
+		# A soft fill so that fighters stay readable between the lamps.
+		sun.light_energy = 0.45
+	else:
+		var sky := Sky.new()
+		sky.sky_material = ProceduralSkyMaterial.new()
+		environment.background_mode = Environment.BG_SKY
+		environment.sky = sky
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		if biome == "snow":
+			sun.light_energy = 0.7  # or the snow glares
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
 	add_child(sun)
 
 
@@ -68,54 +145,150 @@ func _add_ground() -> void:
 	surface.index()
 	surface.generate_normals()
 	var mesh := surface.commit()
-	_add_body(mesh, mesh.create_trimesh_shape(), _grass, Transform3D.IDENTITY)
+	_add_body(mesh, mesh.create_trimesh_shape(), _ground, Transform3D.IDENTITY)
 
-	# A dirt ring marking the edge of the fighting area
+	# A ring marking the edge of the fighting area
 	var ring := TorusMesh.new()
 	ring.inner_radius = RADIUS - 0.15
 	ring.outer_radius = RADIUS + 0.15
 	ring.rings = 128
 	var marker := MeshInstance3D.new()
 	marker.mesh = ring
-	marker.material_override = _wood
+	marker.material_override = _trim
 	marker.scale.y = 0.2
 	add_child(marker)
 
 
 func _add_cover() -> void:
-	# Broken walls: uneven blocks in a row
-	_wall(Vector2(-4.5, 6.0), 0.0, [2.4, 2.4, 1.6, 0.8])
-	_wall(Vector2(8.0, 11.5), 60.0, [0.9, 2.2, 2.2])
+	var kinds: Array = _look.cover
+	var first := _random.randi() % kinds.size()
+	var wanted := _random.randi_range(6, 8)  # pairs
+	var placed := 0
+	for attempt in 300:
+		if placed == wanted:
+			return
+		# Taking turns means every arena shows the whole set.
+		var kind: String = kinds[(first + placed) % kinds.size()]
+		var size := _random.randf_range(0.8, 1.2)
+		var blocks := _random.randi_range(3, 4)
+		var footprint: float = {"wall": blocks * 0.6, "crates": 1.9, "boulder": 1.4 * size,
+				"tree": 0.9, "cactus": 0.9, "pillar": 1.0, "spike": 1.0}[kind]
+		var at := Vector2.from_angle(_random.randf() * TAU) \
+				* sqrt(_random.randf()) * (RADIUS - footprint - 1.8)
+		if not _fits(at, footprint):
+			continue
+		_taken.append([at, footprint])
+		_taken.append([-at, footprint])
+		placed += 1
+		var degrees := _random.randf() * 360.0
+		match kind:
+			"wall":
+				var heights := []
+				for i in blocks:
+					heights.append(_random.randf_range(0.8, 2.6))
+				_wall(at, degrees, heights)
+			"crates":
+				_crate(at, 0.0, 1.4, degrees)
+				_crate(at + Vector2.from_angle(deg_to_rad(-degrees)) * 1.35, 0.0, 1.1, degrees + 25.0)
+				_crate(at, 1.4, 0.9, degrees + 40.0)
+			"boulder":
+				_boulder(at, 1.3 * size)
+			"tree":
+				_tree(at, size, true)
+			"cactus":
+				_cactus(at, size, degrees)
+			"pillar":
+				_pillar(at, size, degrees)
+			"spike":
+				_spike(at, size)
 
-	# Crates
-	_crate(Vector2(3.5, 4.5), 0.0, 1.4, 15.0)
-	_crate(Vector2(4.9, 4.8), 0.0, 1.1, -10.0)
-	_crate(Vector2(3.7, 4.6), 1.4, 0.9, 40.0)
 
-	# Boulders
-	_boulder(Vector2(-10.0, 11.0), 1.5)
-	_boulder(Vector2(-2.0, 16.5), 0.8)
-
-	# Trees
-	_tree(Vector2(-16.0, 7.0), 1.0, true)
-	_tree(Vector2(6.0, 17.5), 0.9, true)
+## Room for a piece and its twin, clear of each other, of other cover and of
+## everywhere someone starts.
+func _fits(at: Vector2, footprint: float) -> bool:
+	if at.length() < footprint + PASSAGE / 2.0:
+		return false
+	for other: Array in _taken:
+		if at.distance_to(other[0]) < footprint + other[1] + PASSAGE:
+			return false
+	for spot: Vector2 in HERO_SPOTS + keep_clear:
+		if minf(at.distance_to(spot), at.distance_to(-spot)) < footprint + 1.5:
+			return false
+	return true
 
 
 func _add_outer_ring() -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = 7  # same scenery every run
-
 	# Rocks just outside the edge. Solid, so the camera cannot go inside them.
 	for i in 27:
 		var angle := PI * i / 27.0
-		var at := Vector2.from_angle(angle) * random.randf_range(23.3, 23.8)
-		_boulder(at, random.randf_range(0.8, 1.3))
+		var at := Vector2.from_angle(angle) * _random.randf_range(23.3, 23.8)
+		_boulder(at, _random.randf_range(0.8, 1.3))
 
-	# Trees further out, beyond the camera's reach. Scenery only.
+	# Scenery further out, beyond the camera's reach.
 	for i in 22:
-		var angle := PI * (i + random.randf_range(-0.3, 0.3)) / 22.0
-		var at := Vector2.from_angle(angle) * random.randf_range(29.0, 35.0)
-		_tree(at, random.randf_range(1.0, 1.5), false)
+		var angle := PI * (i + _random.randf_range(-0.3, 0.3)) / 22.0
+		var at := Vector2.from_angle(angle) * _random.randf_range(29.0, 35.0)
+		var size := _random.randf_range(1.0, 1.5)
+		if biome == "desert":
+			_cactus(at, size, _random.randf() * 360.0)
+		else:
+			_tree(at, size, false)
+
+
+## Walls, ceiling and lamps.
+func _add_room() -> void:
+	const SIDES := 48
+	var size := Vector3(TAU * WALL_DISTANCE / SIDES + 0.15, CEILING_HEIGHT, 1.5)
+	for i in SIDES / 2:
+		var angle := TAU * i / SIDES
+		var at := Vector2.from_angle(angle) * (WALL_DISTANCE + _random.randf_range(0.0, 0.3))
+		var material := _rock if i % 4 == 0 else _stone
+		_add_pair(_box_mesh(size), _box_shape(size), material,
+				at, CEILING_HEIGHT / 2.0 - 0.5, 90.0 - rad_to_deg(angle), false)
+
+	var roof := Vector3(52.0, 1.0, 52.0)
+	_add_body(_box_mesh(roof), _box_shape(roof), _rock,
+			Transform3D(Basis.IDENTITY, Vector3(0, CEILING_HEIGHT + 0.5, 0)), false)
+
+	var flame := _glowing(_look.light)
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.25
+	bulb.height = 0.7
+	for i in 5:
+		var at := Vector2.from_angle(PI * (i + 0.5) / 5.0) * (WALL_DISTANCE - 1.0)
+		_add_pair(bulb, null, flame, at, 3.6, 0.0, false)
+		for spot: Vector2 in [at * 0.95, -at * 0.95]:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = _look.light
+			lamp.light_energy = 2.5
+			lamp.omni_range = 16.0
+			lamp.position = Vector3(spot.x, height_at(spot.x, spot.y) + 3.8, spot.y)
+			add_child(lamp)
+
+
+## Glowing cracks and pools. For show only: they do no damage.
+func _add_lava() -> void:
+	var lava := _glowing(Color(1.0, 0.32, 0.03))
+	for i in 14:
+		var at := Vector2.from_angle(_random.randf() * PI) * _random.randf_range(3.0, 20.0)
+		var crack := _box_mesh(Vector3(_random.randf_range(0.8, 2.5), 0.06, 0.12))
+		_add_pair(crack, null, lava, at, 0.03, _random.randf() * 360.0, false)
+	for i in 7:
+		var at := Vector2.from_angle(PI * i / 7.0) * _random.randf_range(20.0, 21.0)
+		var pool := CylinderMesh.new()
+		pool.top_radius = _random.randf_range(0.5, 1.0)
+		pool.bottom_radius = pool.top_radius
+		pool.height = 0.08
+		_add_pair(pool, null, lava, at, 0.02, 0.0, false)
+	# Stalactites, high above the fight
+	for i in 16:
+		var at := Vector2.from_angle(_random.randf() * PI) * _random.randf_range(6.0, 21.0)
+		var cone := CylinderMesh.new()
+		cone.top_radius = _random.randf_range(0.4, 1.0)
+		cone.bottom_radius = 0.0
+		cone.height = _random.randf_range(1.0, 2.5)
+		_add_pair(cone, null, _rock, at,
+				CEILING_HEIGHT - cone.height / 2.0 - height_at(at.x, at.y), 0.0, false)
 
 
 ## Each of the helpers below places an object and its twin.
@@ -124,15 +297,15 @@ func _wall(centre: Vector2, degrees: float, heights: Array) -> void:
 	for i in heights.size():
 		var at := centre + step * (i - (heights.size() - 1) / 2.0)
 		var height: float = heights[i]
-		var size := Vector3(1.2, height, 0.7)
-		# Sunk slightly so no gap shows on a slope.
+		var size := Vector3(1.2, height + 0.4, 0.7)
+		# Sunk so no gap shows on a slope.
 		_add_pair(_box_mesh(size), _box_shape(size), _stone,
-				at, height / 2.0 - 0.15, degrees)
+				at, size.y / 2.0 - 0.4, degrees)
 
 
 func _crate(at: Vector2, lift: float, size: float, degrees: float) -> void:
 	var dimensions := Vector3.ONE * size
-	_add_pair(_box_mesh(dimensions), _box_shape(dimensions), _wood,
+	_add_pair(_box_mesh(dimensions), _box_shape(dimensions), _trim,
 			at, lift + size / 2.0, degrees)
 
 
@@ -153,29 +326,68 @@ func _tree(at: Vector2, size: float, solid: bool) -> void:
 	var trunk_shape: Shape3D = null
 	if solid:
 		trunk_shape = trunk.create_convex_shape()
-	_add_pair(trunk, trunk_shape, _bark, at, 1.4 * size, 0.0)
+	_add_pair(trunk, trunk_shape, _material(Color(0.28, 0.18, 0.11)), at, 1.4 * size, 0.0)
 
 	var crown := CylinderMesh.new()
 	crown.top_radius = 0.0
 	crown.bottom_radius = 1.8 * size
 	crown.height = 3.6 * size
-	_add_pair(crown, null, _leaves, at, 4.4 * size, 0.0)
+	_add_pair(crown, null, _plant, at, 4.4 * size, 0.0)
+
+
+func _cactus(at: Vector2, size: float, degrees: float) -> void:
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.4 * size
+	stem.bottom_radius = 0.5 * size
+	stem.height = 3.2 * size
+	_add_pair(stem, stem.create_convex_shape(), _plant, at, 1.5 * size, degrees)
+	var arm := _box_mesh(Vector3(1.7, 0.3, 0.3) * size)
+	_add_pair(arm, null, _plant, at, 1.8 * size, degrees)
+	var tip := _box_mesh(Vector3(0.3, 0.9, 0.3) * size)
+	var out := Vector2.from_angle(deg_to_rad(-degrees)) * 0.7 * size
+	_add_pair(tip, null, _plant, at + out, 2.3 * size, degrees)
+	_add_pair(tip, null, _plant, at - out, 2.3 * size, degrees)
+
+
+func _pillar(at: Vector2, size: float, degrees: float) -> void:
+	var height := 4.5 * size
+	var column := CylinderMesh.new()
+	column.top_radius = 0.65
+	column.bottom_radius = 0.75
+	column.height = height
+	column.radial_segments = 8
+	_add_pair(column, column.create_convex_shape(), _stone, at, height / 2.0 - 0.3, degrees)
+	var cap := _box_mesh(Vector3(1.6, 0.35, 1.6))
+	_add_pair(cap, null, _rock, at, height - 0.3, degrees)
+
+
+## Ice in the snow, obsidian in the lava cavern.
+func _spike(at: Vector2, size: float) -> void:
+	var spike := CylinderMesh.new()
+	spike.top_radius = 0.05
+	spike.bottom_radius = 0.9 * size
+	spike.height = 3.4 * size
+	spike.radial_segments = 5
+	_add_pair(spike, spike.create_convex_shape(), _trim, at, 1.5 * size, at.y * 53.0)
 
 
 func _add_pair(mesh: Mesh, shape: Shape3D, material: Material,
-		at: Vector2, lift: float, degrees: float) -> void:
+		at: Vector2, lift: float, degrees: float, shadow := true) -> void:
 	for turn: int in [0, 1]:
 		var spot := at if turn == 0 else -at
 		var place := Vector3(spot.x, height_at(spot.x, spot.y) + lift, spot.y)
 		var basis := Basis(Vector3.UP, deg_to_rad(degrees + 180.0 * turn))
-		_add_body(mesh, shape, material, Transform3D(basis, place))
+		_add_body(mesh, shape, material, Transform3D(basis, place), shadow)
 
 
 ## Adds a visible mesh, with collision if a shape is given.
-func _add_body(mesh: Mesh, shape: Shape3D, material: Material, where: Transform3D) -> void:
+func _add_body(mesh: Mesh, shape: Shape3D, material: Material, where: Transform3D,
+		shadow := true) -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
+	if not shadow:  # or the room would shut the fill light out
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if shape == null:
 		instance.transform = where
 		add_child(instance)
@@ -206,4 +418,12 @@ static func _material(colour: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = colour
 	material.roughness = 0.9
+	return material
+
+
+static func _glowing(colour: Color) -> StandardMaterial3D:
+	var material := _material(colour)
+	material.emission_enabled = true
+	material.emission = colour
+	material.emission_energy_multiplier = 2.0
 	return material

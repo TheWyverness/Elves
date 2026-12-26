@@ -17,6 +17,12 @@ var _upper: Node3D  # everything above the hips
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _jolt: Tween
+var _posed := false      # kneeling, bowing or limp: the legs stop walking
+var _step_phase := 0.0
+var _stride := 0.0       # 0 standing still, 1 in full stride
+var _air := 0.0          # 0 on the ground, 1 off it
+var _last_at := Vector3.ZERO
+var _tracking := false
 
 const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
@@ -162,6 +168,9 @@ func go_limp() -> Array:
 func _put_away() -> void:
 	if _jolt:
 		_jolt.kill()
+	_posed = true
+	for joint: Node3D in _hips + _knees:
+		joint.rotation = Vector3.ZERO
 	_sword_pivot.visible = false
 	_bow.visible = false
 
@@ -315,6 +324,45 @@ func _process(delta: float) -> void:
 	for i in _wings.size():
 		var side := -1.0 if i == 0 else 1.0
 		_wings[i].rotation.y = angle * side
+	_walk(delta)
+
+
+## Swings the legs to match how the model is really moving, so it works the same
+## for the player, the AI, minions and a guest's puppets.
+func _walk(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var at := get_global_transform_interpolated().origin
+	var velocity := (at - _last_at) / delta if _tracking else Vector3.ZERO
+	_last_at = at
+	_tracking = true
+	if _posed:
+		return
+	if velocity.length() > 60.0:  # placed somewhere new, not walking
+		velocity = Vector3.ZERO
+
+	var local := global_basis.orthonormalized().inverse() * velocity
+	var flat := Vector2(local.x, local.z)
+	var speed := flat.length()
+	# Judged from the movement, as puppets have no floor to ask about.
+	var grounded := not flying and absf(velocity.y) < 5.0
+	var wanted := clampf(speed / 4.0, 0.0, 1.0) if grounded else 0.0
+	_stride = move_toward(_stride, wanted, delta * 8.0)
+	_air = move_toward(_air, 0.0 if grounded else 1.0, delta * 8.0)
+	# Steps follow distance covered. Small bodies take quicker ones.
+	var size := maxf(global_basis.get_scale().y, 0.1)
+	_step_phase = wrapf(_step_phase + minf(speed, 9.0) * delta * 2.2 / size, 0.0, TAU)
+
+	var way := flat / speed if speed > 0.1 else Vector2.ZERO
+	var ahead := -way.y  # she faces -Z
+	var reach := maxf(absf(ahead), 0.5) * (-1.0 if ahead < -0.1 else 1.0)
+	for i in 2:
+		var phase := _step_phase + PI * i
+		var trail := 0.35 if i == 0 else 0.1  # uneven legs in the air
+		_hips[i].rotation.x = sin(phase) * 0.65 * reach * _stride + trail * _air
+		_hips[i].rotation.z = sin(phase) * 0.2 * way.x * _stride
+		# The knee bends while that foot is swinging through.
+		_knees[i].rotation.x = -maxf(cos(phase), 0.0) * 1.1 * _stride - 0.6 * _air
 
 
 func _part(mesh: Mesh, material: Material, at: Vector3, degrees := Vector3.ZERO,

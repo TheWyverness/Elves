@@ -4,6 +4,7 @@ extends RefCounted
 
 const Caster := preload("res://scripts/caster.gd")
 const Stats := preload("res://scripts/stats.gd")
+const Arena := preload("res://scripts/arena.gd")
 
 const AI := -1
 const COOP_OPPONENTS := 2
@@ -22,7 +23,9 @@ static func setup(mode: String, loadouts: Array, heroes: Array, match_id := 0) -
 	if mode == "duel" or mode == "coop":
 		for i in (COOP_OPPONENTS if mode == "coop" else 1):
 			fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute()})
-	return {"mode": mode, "id": match_id, "fighters": fighters}
+	var biome := "meadow" if mode == "training" else _random_biome()
+	return {"mode": mode, "id": match_id, "fighters": fighters,
+			"biome": biome, "seed": randi()}
 
 
 ## One person against a map location's hero and/or minions. Offline only.
@@ -34,7 +37,13 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary) -> Dicti
 		for i: int in place[kind]:
 			fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute(),
 					"minion": kind})
-	return {"mode": "battle", "id": 0, "fighters": fighters}
+	var biome: String = place.get("biome", "")
+	return {"mode": "battle", "id": 0, "fighters": fighters,
+			"biome": biome if biome else _random_biome(), "seed": randi()}
+
+
+static func _random_biome() -> String:
+	return Arena.BIOMES.keys().pick_random()
 
 
 ## A friend's choice of abilities, or the default if it is not a sensible one.
