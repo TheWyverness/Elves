@@ -13,11 +13,12 @@ const YELLOW := Color(1.0, 0.9, 0.3)    # stuns and warnings
 const CRIT := Color(1.0, 0.3, 0.2)      # a critical hit
 
 
-## The damage an unblocked hit does, rolling the attacker's critical chance.
+## The damage an unblocked hit does. Only basic attacks (can_crit) roll the
+## attacker's critical chance.
 ## Returns [damage, whether it was critical].
-static func roll_damage(damage: float, attacker: Node3D) -> Array:
+static func roll_damage(damage: float, attacker: Node3D, can_crit: bool) -> Array:
 	var stats: Variant = attacker.get("stats") if attacker else null
-	if stats != null and randf() < stats.crit_chance:
+	if can_crit and stats != null and randf() < stats.crit_chance:
 		return [damage * stats.crit_damage, true]
 	return [damage, false]
 

@@ -27,28 +27,28 @@ This records the browser prototype’s rules as the target for the Godot version
 Behind the right shoulder: pivot 2 up and 0.8 right, 4.5 back, field of view 65. Crosshair in the centre.
 
 ## Hero stats
-Every hero has these gameplay stats. Each can be improved on its own, by gear or by spending Crystals. Each has 5 upgrade ranks, costing 50, 75, 100, 125 and 150 Crystals. Gear bonuses add on top of ranks. The numbers live in `scripts/stats.gd`; gear bonuses in `scripts/fortress/equipment.gd`.
+Every hero has these gameplay stats. Each can be improved on its own, by gear or by spending Crystals. Rank 1 costs 50 Crystals and each later rank 25 more. HP, stamina, stamina regeneration, attack damage and critical damage go to rank 999. The others stop where more would break the game (limits below), which gear counts towards too. Gear bonuses add on top of ranks. The numbers live in `scripts/stats.gd`; loot in `scripts/fortress/loot.gd`.
 
 | Stat | Base | Per rank |
 |---|---|---|
 | HP total | 100 | +8 |
 | Stamina total | 100 | +8 |
 | Stamina regeneration rate | 7 /s | +0.5 |
-| Dash distance | 5.04 | +0.25 |
-| Dash cooldown | 1.5 s | −0.08 |
+| Dash distance | 5.04 | +0.25 (max 12) |
+| Dash cooldown | 1.5 s | −0.08 (min 0.5 s) |
 | Basic attack damage | 100% (blade 11, bow 9) | +4% |
-| Basic attack cooldown | 100% (blade 0.55 s, bow 0.7 s) | −3% |
-| Block charges | 4 | +1 |
-| Parry window | 0.22 s | +0.01 |
-| Movement speed | 7 | +0.2 |
-| Flight speed | 9.8 | +0.3 |
-| Flight stamina cost | 16 /s | −1 |
-| Critical hit chance | 5% | +3% |
+| Basic attack cooldown | 100% (blade 0.55 s, bow 0.7 s) | −3% (min 60%) |
+| Block charges | 4 | +1 (max 20) |
+| Parry window | 0.22 s | +0.01 (max 0.4 s) |
+| Movement speed | 7 | +0.2 (max 14) |
+| Flight speed | 9.8 | +0.3 (max 20) |
+| Flight stamina cost | 16 /s | −1 (min 4 /s) |
+| Critical hit chance | 5% | +3% (max 100%) |
 | Critical hit damage | 150% | +10% |
 
 The stats are shown, and ranks bought, on the Scholar's character screen. The AI uses base stats.
 
-- **Critical hits** apply to all damage a hero deals, basic attacks and abilities. Blocked and parried hits never crit. A crit shows in red with "!".
+- **Critical hits** apply to basic attacks only, blade and bow. Abilities never crit. Blocked and parried hits never crit. A crit shows in red with "!".
 - **HP does not regenerate in battle.** The Mend ability is the one way to heal.
 
 ## Stamina and movement
@@ -105,6 +105,19 @@ Circle of radius 22, mirrored for fairness: two hills (height 2.2, radius 8), br
 ## Crystals
 The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
 
+## Loot
+Each win against the computer (Duel or Co-op) drops one item per player, for a random slot, with random different stats. Versus and Training drop nothing.
+
+| Rarity | Colour | Drop chance | Stats | Size of each |
+|---|---|---|---|---|
+| Common | White | 55% | 1 | 1× |
+| Uncommon | Green | 27% | 2 | 1.25× |
+| Rare | Blue | 12% | 2 | 2× |
+| Epic | Purple | 5% | 3 | 2.5× |
+| Legendary | Orange | 1% | 4 | 3× |
+
+1× is about one upgrade rank (2% for critical chance), and each roll varies by ±25%. A block charge is always +1 and only rolls on Epic and Legendary.
+
 ## Fortress (lobby)
 The player's base between battles. Click a building or its sign; Esc closes it. Four modules, each with 3 levels (100 then 250 Crystals):
 
@@ -112,7 +125,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 |---|---|---|
 | Blacksmith | Shows weapon numbers | Forging and weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
-| Vaultkeeper | Shows Crystals, empty stash | Items |
+| Vaultkeeper | Shows Crystals and the stash, discards items | Trading |
 | World map | Enters Duel and Training | Dungeons and other battles |
 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
@@ -123,7 +136,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Character:** Wyverness, the only one so far.
 - **Abilities:** Q, E and R. Any character can use any ability.
 - **Weapons:** one melee (Sword) and one ranged (Bow).
-- **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. One plain item per slot, with no bonuses or look yet.
+- **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
 
 ## Modes and match flow

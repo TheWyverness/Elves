@@ -9,6 +9,7 @@ const Sound := preload("res://scripts/sound.gd")
 const Roster := preload("res://scripts/roster.gd")
 const Session := preload("res://scripts/net/session.gd")
 const Stats := preload("res://scripts/stats.gd")
+const Loot := preload("res://scripts/fortress/loot.gd")
 
 const GAME_SPEED := 0.8
 
@@ -82,7 +83,7 @@ func _new_session() -> void:
 	_session.joined.connect(func() -> void:
 		_lobby.set_online("Found the game. Waiting for the host...", "", true)
 		_session.send(["hello", Session.VERSION, Array(profile.loadout),
-				profile.upgrades, profile.gear]))
+				profile.upgrades, profile.worn()]))
 	_session.peer_left.connect(_on_peer_left)
 	_session.received.connect(_on_message)
 	_session.closed.connect(_on_closed)
@@ -175,7 +176,9 @@ func _clear_match() -> void:
 
 func _reward() -> void:
 	profile.crystals += Profile.DUEL_REWARD
-	profile.save()
+	var item := Loot.roll()
+	profile.add_item(item)  # also saves
+	_match.show_loot(item)
 
 
 func _unhandled_input(event: InputEvent) -> void:

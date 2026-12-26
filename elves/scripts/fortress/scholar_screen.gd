@@ -8,6 +8,7 @@ signal upgrade_requested
 const Caster := preload("res://scripts/caster.gd")
 const CharacterModel := preload("res://scripts/character_model.gd")
 const Equipment := preload("res://scripts/fortress/equipment.gd")
+const Loot := preload("res://scripts/fortress/loot.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const Profile := preload("res://scripts/profile.gd")
 const Stats := preload("res://scripts/stats.gd")
@@ -22,6 +23,7 @@ var _level: Label
 var _upgrade: Button
 var _abilities: Array[OptionButton] = []
 var _crystals: Label
+var _gear_pickers := {}  # slot id -> OptionButton
 var _stat_rows := {}  # stat id -> [value label, upgrade button]
 
 
@@ -77,12 +79,14 @@ func refresh() -> void:
 	var stats := profile.stats()
 	for id: String in _stat_rows:
 		var rank: int = profile.upgrades.get(id, 0)
-		var cost := Stats.cost(rank)
+		var cost := Stats.cost(id, rank)
+		if Stats.at_limit(id, stats[id]):
+			cost = 0
 		_stat_rows[id][0].text = Stats.text(id, stats[id])
 		var button: Button = _stat_rows[id][1]
 		button.text = "Max" if cost == 0 else "+ %d" % cost
 		button.disabled = cost == 0 or profile.crystals < cost
-		button.tooltip_text = "Rank %d of %d. Costs Crystals." % [rank, Stats.MAX_RANK]
+		button.tooltip_text = "Rank %d of %d. Costs Crystals." % [rank, Stats.max_rank(id)]
 	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
 	var cost := profile.upgrade_cost(module)
 	_upgrade.visible = cost > 0
@@ -166,14 +170,41 @@ func _weapon_rows(column: VBoxContainer) -> void:
 func _gear_rows(column: VBoxContainer) -> void:
 	for slot: String in Equipment.GEAR:
 		var picker := _row(column, Equipment.GEAR[slot][0])
-		var items: Array = [""] + Equipment.GEAR[slot][1]
-		for item: String in items:
-			picker.add_item(item if item != "" else "Empty")
-		picker.select(items.find(profile.gear.get(slot, "")))
+		picker.fit_to_longest_item = false
 		picker.item_selected.connect(func(index: int) -> void:
-			profile.gear[slot] = items[index]
-			profile.save()
-			refresh())  # gear changes stats
+			profile.equip(slot, picker.get_item_id(index) - 1)
+			_fill_gear()  # a ring may have changed hands
+			refresh())    # gear changes stats
+		_gear_pickers[slot] = picker
+	_label(column, "Hover over an item to see its bonuses.", 13)
+	_fill_gear()
+
+
+## Lists the stash items that fit each slot, best rarity first. An entry's id
+## is its place in the stash plus one; 0 is the empty choice.
+func _fill_gear() -> void:
+	for slot: String in _gear_pickers:
+		var picker: OptionButton = _gear_pickers[slot]
+		picker.clear()
+		picker.add_item("Empty", 0)
+		var fits := range(profile.stash.size()).filter(func(i: int) -> bool:
+			return profile.stash[i].slot == Equipment.GEAR[slot][1])
+		fits.sort_custom(func(a: int, b: int) -> bool:
+			return profile.stash[a].rarity > profile.stash[b].rarity)
+		var tooltip := ""
+		var colour := Color.WHITE
+		for i: int in fits:
+			var item := profile.stash[i]
+			var summary := Loot.describe(item).replace("\n", ", ")
+			picker.add_icon_item(Loot.icon(item), "%s: %s" % [Loot.title(item), summary], i + 1)
+			picker.set_item_tooltip(picker.item_count - 1, Loot.describe(item))
+			if profile.gear.get(slot, -1) == i:
+				picker.select(picker.item_count - 1)
+				tooltip = Loot.title(item) + "\n" + Loot.describe(item)
+				colour = Loot.colour(item)
+		picker.clip_text = true
+		picker.tooltip_text = tooltip
+		picker.add_theme_color_override("font_color", colour)
 
 
 ## Every gameplay stat, each with a button to buy its next rank.

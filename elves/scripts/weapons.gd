@@ -97,7 +97,7 @@ func _cut(yaw: float) -> void:
 			continue
 		_already_hit.append(target)
 		var from := wielder.global_position - target.global_position
-		target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK)
+		target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK, true)
 		if not is_swinging():
 			return  # parried, which stunned the wielder
 
@@ -106,6 +106,7 @@ func _shoot(aim_point: Vector3) -> void:
 	var from := Combat.muzzle(wielder)
 	var arrow := Arrow.new()
 	arrow.shooter = wielder
+	arrow.can_crit = true  # a basic attack
 	arrow.damage = BOW_DAMAGE * damage_multiplier
 	arrow.speed = ARROW_SPEED
 	arrow.push = BASIC_KNOCKBACK

@@ -10,6 +10,7 @@ const ScholarScreen := preload("res://scripts/fortress/scholar_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
 const Profile := preload("res://scripts/profile.gd")
+const Loot := preload("res://scripts/fortress/loot.gd")
 const Weapons := preload("res://scripts/weapons.gd")
 const Sound := preload("res://scripts/sound.gd")
 
@@ -189,12 +190,26 @@ func _close_scholar() -> void:
 
 func _vault_page() -> void:
 	_label("Crystals held: %d" % profile.crystals)
-	_label("Your stash is empty.")
+	if profile.stash.is_empty():
+		_label("Your stash is empty. Win a fight to find loot.")
+		return
+	_label("Stash: %d items. Wear them at the Scholar." % profile.stash.size())
+	# Newest first.
+	for i in range(profile.stash.size() - 1, -1, -1):
+		var item := profile.stash[i]
+		var is_worn := i in profile.gear.values()
+		var name_label := _label(Loot.title(item) + ("  (worn)" if is_worn else ""))
+		name_label.add_theme_color_override("font_color", Loot.colour(item))
+		_label(Loot.describe(item), 13)
+		if not is_worn:
+			_button("Discard", func() -> void:
+				profile.discard(i)
+				_show_module.call_deferred(_open))
 
 
 func _map_page() -> void:
 	_button("Duelling ground: fight a duel", func() -> void: chosen.emit(false))
-	_label("Win to earn %d Crystals." % Profile.DUEL_REWARD, 13)
+	_label("Win to earn %d Crystals and one item." % Profile.DUEL_REWARD, 13)
 	_button("Training yard: practise", func() -> void: chosen.emit(true))
 	_button("Dungeons: not yet discovered", Callable()).disabled = true
 	_online_section()

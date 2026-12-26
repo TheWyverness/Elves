@@ -306,7 +306,7 @@ func heal(amount: float) -> void:
 ## from_direction points from this fighter towards where the hit came from.
 ## push is how far an unblocked hit knocks her back.
 func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
-		projectile: bool, push: float) -> Combat.Result:
+		projectile: bool, push: float, can_crit := false) -> Combat.Result:
 	if fight_over:
 		return Combat.Result.HIT
 	if guard.raised and _is_in_front(from_direction):
@@ -327,7 +327,7 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		struck.emit(Combat.Result.BLOCKED)
 		return Combat.Result.BLOCKED
 
-	var rolled := Combat.roll_damage(damage, attacker)
+	var rolled := Combat.roll_damage(damage, attacker, can_crit)
 	health = maxf(health - rolled[0], 0.0)
 	if rolled[1]:
 		_say("%d!" % roundi(rolled[0]), Combat.CRIT)

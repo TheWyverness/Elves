@@ -7,19 +7,15 @@ const CHARACTERS := {"wyverness": "Wyverness"}
 const WEAPON_SLOTS := {"melee": "Melee", "ranged": "Ranged"}
 const WEAPONS := {"melee": ["Sword"], "ranged": ["Bow"]}
 
-## Slot id -> [label, items]. An empty choice is always offered too.
+## Slot id -> [label, the kind of item that fits]. The items themselves are
+## random drops: see loot.gd.
 const GEAR := {
-	"helm": ["Helm", ["Plain helm"]],
-	"armor": ["Armor", ["Plain armor"]],
-	"pants": ["Pants", ["Plain pants"]],
-	"gloves": ["Gloves", ["Plain gloves"]],
-	"boots": ["Boots", ["Plain boots"]],
-	"ring_1": ["Ring", ["Plain ring"]],
-	"ring_2": ["Ring", ["Plain ring"]],
-	"amulet": ["Amulet", ["Plain amulet"]],
+	"helm": ["Helm", "helm"],
+	"armor": ["Armor", "armor"],
+	"pants": ["Pants", "pants"],
+	"gloves": ["Gloves", "gloves"],
+	"boots": ["Boots", "boots"],
+	"ring_1": ["Ring", "ring"],
+	"ring_2": ["Ring", "ring"],
+	"amulet": ["Amulet", "amulet"],
 }
-
-## Item name -> {stat id: amount added}, using the ids and units in stats.gd.
-## Gear only ever changes gameplay stats. The plain items add nothing, e.g.
-## "Swift boots": {"move_speed": 0.5, "dash_cooldown": -0.1}
-const BONUSES := {}

@@ -11,7 +11,7 @@ signal closed(reason: String)
 
 const Relay := preload("res://scripts/net/relay.gd")
 
-const VERSION := 2  # raise when messages change, so old copies are refused
+const VERSION := 3  # raise when messages change, so old copies are refused
 const CONNECT_MS := 8000
 const BACKLOG_BYTES := 32768
 

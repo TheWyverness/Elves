@@ -20,6 +20,7 @@ const PauseMenu := preload("res://scripts/pause_menu.gd")
 const Combat := preload("res://scripts/combat.gd")
 const Feedback := preload("res://scripts/feedback.gd")
 const Sound := preload("res://scripts/sound.gd")
+const Loot := preload("res://scripts/fortress/loot.gd")
 const Caster := preload("res://scripts/caster.gd")
 const Session := preload("res://scripts/net/session.gd")
 const MatchSync := preload("res://scripts/net/match_sync.gd")
@@ -160,6 +161,11 @@ func _wait(seconds: float) -> void:
 	timer.start(seconds)
 	await timer.timeout
 	timer.queue_free()
+
+
+## Names the item this computer's player just found.
+func show_loot(item: Dictionary) -> void:
+	_hud.show_loot("%s\n%s" % [Loot.title(item), Loot.describe(item)], Loot.colour(item))
 
 
 ## Sparks, shake and freeze for a hit. The sound is made only where the game

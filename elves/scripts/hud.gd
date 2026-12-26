@@ -47,6 +47,20 @@ func announce(text: String, duration: float) -> void:
 	_banner_left = duration
 
 
+## The item found, under the banner until the match is left.
+func show_loot(text: String, colour: Color) -> void:
+	var label := Label.new()
+	label.text = text
+	label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	label.offset_top = 190
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_constant_override("outline_size", 8)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_color_override("font_color", colour)
+	add_child(label)
+
+
 ## Replaces the buttons at the bottom with these [text, action] pairs.
 func set_buttons(entries: Array) -> void:
 	if _buttons:
