@@ -6,7 +6,7 @@ signal host_requested(mode: String)
 signal join_requested(share_code: String)
 signal cancel_requested
 
-const Caster := preload("res://scripts/caster.gd")
+const ScholarScreen := preload("res://scripts/fortress/scholar_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
 const Profile := preload("res://scripts/profile.gd")
@@ -31,6 +31,8 @@ var _gold: Label
 var _panel: PanelContainer
 var _content: VBoxContainer
 var _open: Module
+var _ui: CanvasLayer
+var _scholar: ScholarScreen  # null unless open
 var _typed_code := ""
 
 
@@ -38,20 +40,20 @@ func _ready() -> void:
 	_view = FortressView.new()
 	add_child(_view)
 	_view.picked.connect(_open_id)
-	var ui := CanvasLayer.new()
-	add_child(ui)
+	_ui = CanvasLayer.new()
+	add_child(_ui)
 
 	_gold = Label.new()
 	_gold.position = Vector2(20, 14)
 	_gold.add_theme_font_size_override("font_size", 24)
 	_gold.add_theme_color_override("font_color", Color(1, 0.84, 0.4))
-	ui.add_child(_gold)
+	_ui.add_child(_gold)
 
 	for module in MODULES:
 		_view.build(module, profile.level(module))
 		var button := Button.new()
 		button.pressed.connect(_show_module.bind(module))
-		ui.add_child(button)
+		_ui.add_child(button)
 		_signs[module] = button
 
 	_panel = PanelContainer.new()
@@ -62,7 +64,7 @@ func _ready() -> void:
 	style.bg_color = Color(0.09, 0.07, 0.12, 0.96)
 	style.set_content_margin_all(20)
 	_panel.add_theme_stylebox_override("panel", style)
-	ui.add_child(_panel)
+	_ui.add_child(_panel)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_panel.add_child(scroll)
@@ -112,6 +114,9 @@ func _refresh_signs() -> void:
 
 
 func _show_module(module: Module) -> void:
+	if module.id == "scholar":
+		_open_scholar(module)
+		return
 	_open = module
 	_panel.visible = true
 	for child in _content.get_children():
@@ -123,7 +128,6 @@ func _show_module(module: Module) -> void:
 	_content.add_child(HSeparator.new())
 	match module.id:
 		"blacksmith": _blacksmith_page()
-		"scholar": _scholar_page()
 		"vaultkeeper": _vault_page()
 		"world_map": _map_page()
 	_content.add_child(HSeparator.new())
@@ -148,7 +152,8 @@ func _upgrade(module: Module) -> void:
 	Sound.play("mend")
 	_view.build(module, profile.level(module))
 	_refresh_signs()
-	_show_module.call_deferred(module)
+	if module.id != "scholar":
+		_show_module.call_deferred(module)
 
 
 func _blacksmith_page() -> void:
@@ -157,33 +162,25 @@ func _blacksmith_page() -> void:
 	_label("Forging is not available yet.", 13)
 
 
-func _scholar_page() -> void:
-	var pickers: Array[OptionButton] = []
-	for slot in 3:
-		var row := HBoxContainer.new()
-		_content.add_child(row)
-		var key := Label.new()
-		key.text = "QER"[slot]
-		key.custom_minimum_size.x = 30
-		row.add_child(key)
-		var picker := OptionButton.new()
-		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for ability in Caster.ALL:
-			picker.add_item(ability.display_name)
-		picker.select(profile.loadout[slot])
-		picker.item_selected.connect(_pick.bind(slot, pickers))
-		row.add_child(picker)
-		pickers.append(picker)
+func _open_scholar(module: Module) -> void:
+	if _scholar:
+		return
+	_close()
+	_ui.visible = false
+	_scholar = ScholarScreen.new()
+	_scholar.profile = profile
+	_scholar.module = module
+	_scholar.closed.connect(_close_scholar)
+	_scholar.upgrade_requested.connect(func() -> void:
+		_upgrade(module)
+		_scholar.refresh())
+	add_child(_scholar)
 
 
-## An ability can only be in one slot, so picking a used one swaps the two.
-func _pick(index: int, slot: int, pickers: Array[OptionButton]) -> void:
-	var other := profile.loadout.find(index)
-	if other >= 0 and other != slot:
-		profile.loadout[other] = profile.loadout[slot]
-		pickers[other].select(profile.loadout[other])
-	profile.loadout[slot] = index
-	profile.save()
+func _close_scholar() -> void:
+	_scholar.queue_free()
+	_scholar = null
+	_ui.visible = true
 
 
 func _vault_page() -> void:

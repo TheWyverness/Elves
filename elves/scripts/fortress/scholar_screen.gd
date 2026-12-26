@@ -1,0 +1,204 @@
+extends CanvasLayer
+## Full-screen character setup: character, abilities, weapons and gear.
+## Every choice is saved as soon as it is made.
+
+signal closed
+signal upgrade_requested
+
+const Caster := preload("res://scripts/caster.gd")
+const CharacterModel := preload("res://scripts/character_model.gd")
+const Equipment := preload("res://scripts/fortress/equipment.gd")
+const Module := preload("res://scripts/fortress/module.gd")
+const Profile := preload("res://scripts/profile.gd")
+
+const BACK := Color(0.09, 0.07, 0.12)
+const PANEL := Color(0.14, 0.11, 0.2)
+
+var profile: Profile
+var module: Module
+
+var _level: Label
+var _upgrade: Button
+var _abilities: Array[OptionButton] = []
+
+
+func _ready() -> void:
+	layer = 2
+	var back := ColorRect.new()  # also stops clicks reaching the buildings
+	back.color = BACK
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(back)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	add_child(margin)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 16)
+	margin.add_child(page)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 16)
+	page.add_child(header)
+	var title := _label(header, module.display_name, 34)
+	title.add_theme_color_override("font_color", module.colour)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_level = _label(header, "")
+	_upgrade = _button(header, "", func() -> void: upgrade_requested.emit())
+	_button(header, "Done", func() -> void: closed.emit()).grab_focus()
+
+	var columns := HBoxContainer.new()
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 16)
+	page.add_child(columns)
+	_character_column(_column(columns, "Character"))
+	var middle := _column(columns, "Abilities")
+	_ability_rows(middle)
+	_label(middle, "Weapons", 22)
+	_weapon_rows(middle)
+	_gear_rows(_column(columns, "Gear"))
+	refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		closed.emit()
+
+
+## Updates the level and upgrade button.
+func refresh() -> void:
+	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
+	var cost := profile.upgrade_cost(module)
+	_upgrade.visible = cost > 0
+	_upgrade.text = "Upgrade for %d gold" % cost
+	_upgrade.disabled = profile.gold < cost
+	_upgrade.tooltip_text = "You have %d gold. Upgrades change the building." % profile.gold
+
+
+func _character_column(column: VBoxContainer) -> void:
+	var picker := OptionButton.new()
+	for id: String in Equipment.CHARACTERS:
+		picker.add_item(Equipment.CHARACTERS[id])
+		picker.set_item_metadata(-1, id)
+		if id == profile.character:
+			picker.select(picker.item_count - 1)
+	picker.item_selected.connect(func(index: int) -> void:
+		profile.character = picker.get_item_metadata(index)
+		profile.save())
+	column.add_child(picker)
+
+	# The same model that fights, in a little world of its own.
+	var frame := SubViewportContainer.new()
+	frame.stretch = true
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(frame)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.transparent_bg = true
+	view.msaa_3d = Viewport.MSAA_4X
+	frame.add_child(view)
+	var model := CharacterModel.new()
+	model.rotation.y = PI - 0.35  # turned to face us
+	view.add_child(model)
+	var camera := Camera3D.new()
+	camera.fov = 35.0
+	camera.position = Vector3(0, 1.15, 4.6)
+	view.add_child(camera)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-30, -30, 0)
+	view.add_child(light)
+	var environment := Environment.new()
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.5, 0.45, 0.65)
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	view.add_child(world)
+
+
+func _ability_rows(column: VBoxContainer) -> void:
+	for slot in 3:
+		var picker := _row(column, "QER"[slot])
+		for ability in Caster.ALL:
+			picker.add_item("%s (%d s)" % [ability.display_name, ability.cooldown])
+		picker.select(profile.loadout[slot])
+		picker.item_selected.connect(_pick_ability.bind(slot))
+		_abilities.append(picker)
+
+
+## An ability can only be in one slot, so picking a used one swaps the two.
+func _pick_ability(index: int, slot: int) -> void:
+	var other := profile.loadout.find(index)
+	if other >= 0 and other != slot:
+		profile.loadout[other] = profile.loadout[slot]
+		_abilities[other].select(profile.loadout[other])
+	profile.loadout[slot] = index
+	profile.save()
+
+
+func _weapon_rows(column: VBoxContainer) -> void:
+	for slot: String in Equipment.WEAPON_SLOTS:
+		var picker := _row(column, Equipment.WEAPON_SLOTS[slot])
+		var items: Array = Equipment.WEAPONS[slot]
+		for item: String in items:
+			picker.add_item(item)
+		picker.select(items.find(profile.weapons[slot]))
+		picker.item_selected.connect(func(index: int) -> void:
+			profile.weapons[slot] = items[index]
+			profile.save())
+
+
+func _gear_rows(column: VBoxContainer) -> void:
+	for slot: String in Equipment.GEAR:
+		var picker := _row(column, Equipment.GEAR[slot][0])
+		var items: Array = [""] + Equipment.GEAR[slot][1]
+		for item: String in items:
+			picker.add_item(item if item != "" else "Empty")
+		picker.select(items.find(profile.gear.get(slot, "")))
+		picker.item_selected.connect(func(index: int) -> void:
+			profile.gear[slot] = items[index]
+			profile.save())
+
+
+func _column(parent: Node, heading: String) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.set_content_margin_all(16)
+	style.set_corner_radius_all(6)
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	panel.add_child(column)
+	_label(column, heading, 22)
+	return column
+
+
+func _row(parent: Node, text: String) -> OptionButton:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	_label(row, text).custom_minimum_size.x = 70
+	var picker := OptionButton.new()
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker.custom_minimum_size.y = 36
+	row.add_child(picker)
+	return picker
+
+
+func _label(parent: Node, text: String, font_size := 16) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	parent.add_child(label)
+	return label
+
+
+func _button(parent: Node, text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(100, 40)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button

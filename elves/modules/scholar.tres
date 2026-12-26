@@ -6,6 +6,6 @@
 script = ExtResource("1")
 id = "scholar"
 display_name = "Scholar"
-description = "Choose the abilities you take into battle."
+description = "Set up your character: abilities, weapons and gear."
 colour = Color(0.6, 0.5, 1, 1)
 upgrade_costs = PackedInt32Array(100, 250)

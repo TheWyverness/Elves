@@ -78,11 +78,19 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 | Module | Now | Later |
 |---|---|---|
 | Blacksmith | Shows weapon numbers | Forging and weapon upgrades |
-| Scholar | Picks the Q, E and R abilities | Unlocking and improving abilities |
+| Scholar | Full-screen character setup (below) | Unlocking and improving abilities |
 | Vaultkeeper | Shows gold, empty stash | Items |
 | World map | Enters Duel and Training | Dungeons and other battles |
 
 Upgrades currently change only the look. A new profile has 100 gold and each duel won gives 50. Progress is saved in `user://fortress.cfg`.
+
+### Scholar: character setup
+A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
+
+- **Character:** Wyverness, the only one so far.
+- **Abilities:** Q, E and R. Any character can use any ability.
+- **Weapons:** one melee (Sword) and one ranged (Bow).
+- **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. One plain item per slot, with no stats or look yet.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.
