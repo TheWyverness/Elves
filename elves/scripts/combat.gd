@@ -2,6 +2,12 @@ extends RefCounted
 ## Things shared by everything that can attack or be hit.
 
 enum Result { HIT, BLOCKED, PARRIED }
+## What kind of blow landed. Decides how a beaten minion falls.
+enum Blow { SLASH, PIERCE, CLEAVE, BLAST, SLAM }
+
+## Damage multiplier for a hit delivered just after a dash or while falling
+## from a jump or flight.
+const MOMENTUM_MULTIPLIER := 1.2
 
 const DamageNumber := preload("res://scripts/damage_number.gd")
 const Replicator := preload("res://scripts/net/replicator.gd")
@@ -11,12 +17,16 @@ const BLUE := Color(0.4, 0.65, 1.0)     # a block
 const WHITE := Color(1.0, 1.0, 1.0)     # a parry
 const YELLOW := Color(1.0, 0.9, 0.3)    # stuns and warnings
 const CRIT := Color(1.0, 0.3, 0.2)      # a critical hit
+const COMBO := Color(0.85, 0.45, 1.0)   # a hit with momentum behind it
 
 
 ## The damage an unblocked hit does. Only basic attacks (can_crit) roll the
 ## attacker's critical chance.
 ## Returns [damage, whether it was critical].
-static func roll_damage(damage: float, attacker: Node3D, can_crit: bool) -> Array:
+static func roll_damage(damage: float, attacker: Node3D, can_crit: bool,
+		momentum := false) -> Array:
+	if momentum:
+		damage *= MOMENTUM_MULTIPLIER
 	var stats: Variant = attacker.get("stats") if attacker else null
 	if can_crit and stats != null and randf() < stats.crit_chance:
 		return [damage * stats.crit_damage, true]

@@ -1,6 +1,8 @@
 extends "res://scripts/ai_fighter.gd"
 ## A small, weak enemy. Either melee or ranged; no abilities, blocking,
-## dashing or flying.
+## dashing or flying. When beaten her body falls and stays where it lands.
+
+const Ragdoll := preload("res://scripts/ragdoll.gd")
 
 const SCALE := 0.65
 const HEALTH := 22.0
@@ -26,6 +28,14 @@ func _ready() -> void:
 	if ranged:
 		weapons.swap()
 	_shot_wait = randf_range(0.5, 2.0)
+
+
+## Thrown down by whatever beat her, instead of kneeling.
+func _collapse() -> void:
+	var ragdoll := Ragdoll.new()
+	get_parent().add_child(ragdoll)
+	ragdoll.take(_model, last_blow, velocity)
+	set_physics_process(false)  # nothing left to steer
 
 
 func _think(delta: float) -> void:

@@ -32,6 +32,7 @@ var _cooldown := 0.0
 var _swap_left := 0.0
 var _swing_time := -1.0  # below zero means no swing in progress
 var _already_hit: Array[Node3D] = []
+var _swing_momentum := false  # the swing was begun with momentum
 
 
 func swap() -> void:
@@ -65,6 +66,7 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool
 			_cooldown += BLADE_INTERVAL * cooldown_multiplier
 			_swing_time = 0.0
 			_already_hit.clear()
+			_swing_momentum = wielder.has_momentum()
 			Sound.play("swing")
 		else:
 			_cooldown += BOW_INTERVAL * cooldown_multiplier
@@ -97,7 +99,9 @@ func _cut(yaw: float) -> void:
 			continue
 		_already_hit.append(target)
 		var from := wielder.global_position - target.global_position
-		target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK, true)
+		# Counts if she had momentum when she began the swing or as it lands.
+		target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK,
+				true, _swing_momentum or wielder.has_momentum(), Combat.Blow.SLASH)
 		if not is_swinging():
 			return  # parried, which stunned the wielder
 
@@ -107,6 +111,7 @@ func _shoot(aim_point: Vector3) -> void:
 	var arrow := Arrow.new()
 	arrow.shooter = wielder
 	arrow.can_crit = true  # a basic attack
+	arrow.momentum = wielder.has_momentum()
 	arrow.damage = BOW_DAMAGE * damage_multiplier
 	arrow.speed = ARROW_SPEED
 	arrow.push = BASIC_KNOCKBACK

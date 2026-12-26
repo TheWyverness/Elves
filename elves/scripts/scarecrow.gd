@@ -43,13 +43,17 @@ func _ready() -> void:
 
 
 func take_hit(damage: float, attacker: Node3D, _from_direction: Vector3,
-		_projectile: bool, _push: float, can_crit := false) -> Combat.Result:
-	var rolled := Combat.roll_damage(damage, attacker, can_crit)
+		_projectile: bool, _push: float, can_crit := false, momentum := false,
+		_blow := Combat.Blow.SLASH) -> Combat.Result:
+	var rolled := Combat.roll_damage(damage, attacker, can_crit, momentum)
 	damage_taken += rolled[0]
 	if rolled[1]:
 		Combat.popup(get_parent(), position, "%d!" % roundi(rolled[0]), Combat.CRIT)
 	else:
 		Combat.popup(get_parent(), position, str(roundi(rolled[0])), Combat.ORANGE)
+
+	if momentum:
+		Combat.popup(get_parent(), position + Vector3.UP * 0.75, "Combo", Combat.COMBO)
 
 	if _wobble:
 		_wobble.kill()

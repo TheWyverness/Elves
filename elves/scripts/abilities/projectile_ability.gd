@@ -27,6 +27,7 @@ func use(caster: Node3D, aim_point: Vector3) -> void:
 	var from := Combat.muzzle(caster)
 	var spell := Arrow.new()
 	spell.shooter = caster
+	spell.momentum = caster.has_momentum()
 	spell.damage = damage
 	spell.speed = speed
 	spell.max_range = max_range

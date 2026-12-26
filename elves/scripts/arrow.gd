@@ -20,6 +20,7 @@ var slow_time := 0.0
 var push := 0.3
 var is_spell := false
 var can_crit := false     # basic arrows only, and stays so when reflected
+var momentum := false     # set when loosed; a parry takes it away
 var colour := Color.WHITE
 var direction := Vector3.FORWARD
 
@@ -79,10 +80,12 @@ func show_at(at: Vector3, heading: Vector3) -> void:
 
 
 func _hit(target: Node3D) -> void:
-	var result: Combat.Result = target.take_hit(damage, shooter, -direction, true, push, can_crit)
+	var result: Combat.Result = target.take_hit(damage, shooter, -direction, true, push, can_crit,
+			momentum, Combat.Blow.BLAST if is_spell else Combat.Blow.PIERCE)
 	if result == Combat.Result.PARRIED:
 		direction = global_position.direction_to(shooter.global_position + Vector3.UP)
 		shooter = target
+		momentum = false
 		speed *= REFLECT_SPEED_MULTIPLIER
 		_travelled = 0.0
 		_point_along_path()

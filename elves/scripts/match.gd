@@ -214,10 +214,6 @@ func _on_died(fallen: Fighter) -> void:
 	if over:
 		return
 	fallen.fall()
-	if fallen.is_minion:  # clear the body away
-		get_tree().create_timer(2.0, false).timeout.connect(func() -> void:
-			if is_instance_valid(fallen) and not over:
-				fallen.hide())
 	Replicator.record(["down", fallen.index])
 	for fighter in fighters:
 		if fighter.team == fallen.team and not fighter.down:

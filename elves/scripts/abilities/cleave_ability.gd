@@ -29,8 +29,10 @@ func use(caster: Node3D, _aim_point: Vector3) -> void:
 	var targets := Combat.targets_in_arc(caster, caster.facing_yaw, reach, arc)
 	# Shared out before anyone is hit. A blocker still takes up her share.
 	var share := damage / maxi(targets.size(), 1)
+	var momentum: bool = caster.has_momentum()
 	for target in targets:
 		var from: Vector3 = caster.global_position - target.global_position
-		target.take_hit(share, caster, from, false, knockback)
+		target.take_hit(share, caster, from, false, knockback, false, momentum,
+				Combat.Blow.CLEAVE)
 		if caster.is_stunned():
 			return  # parried

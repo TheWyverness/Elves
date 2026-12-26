@@ -29,11 +29,13 @@ func is_useful(_caster: Node3D, distance: float) -> bool:
 
 func use(caster: Node3D, _aim_point: Vector3) -> void:
 	Effects.ring(caster, radius, colour)
+	var momentum: bool = caster.has_momentum()
 	for target in Combat.targets_in_arc(caster, caster.facing_yaw, radius, TAU, max_height_gap):
 		if target.has_method("is_airborne") and target.is_airborne():
 			continue
 		var from: Vector3 = caster.global_position - target.global_position
-		var result: Combat.Result = target.take_hit(damage, caster, from, false, knockback)
+		var result: Combat.Result = target.take_hit(damage, caster, from, false, knockback,
+				false, momentum, Combat.Blow.SLAM)
 		if result == Combat.Result.HIT:
 			target.stun(stun_time)
 		if caster.is_stunned():

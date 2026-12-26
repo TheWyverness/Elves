@@ -1,5 +1,10 @@
 extends Node3D
 ## Third-person camera behind the right shoulder, turned with the mouse.
+##
+## The camera hangs on a leash: she can move about inside a small circle
+## without it following, and drags it along once she reaches the edge. The
+## offset is kept relative to the view, so turning the mouse swings round her
+## without sliding her across the screen.
 
 const PIVOT_HEIGHT := 2.0
 const SHOULDER_OFFSET := 0.8
@@ -8,6 +13,10 @@ const FIELD_OF_VIEW := 65.0
 const MOUSE_SENSITIVITY := 0.0025
 const MIN_PITCH := deg_to_rad(-70.0)
 const MAX_PITCH := deg_to_rad(60.0)
+const LEASH_RADIUS := 1.5   # how far she moves before the camera follows
+# Less room to the right, so that she never steps in front of the crosshair.
+const LEASH_RIGHT := 0.4
+const WALL_MARGIN := 0.25
 
 var target: Node3D
 var yaw := 0.0
@@ -17,6 +26,9 @@ var _arm: SpringArm3D
 var _camera: Camera3D
 var _shake := 0.0
 var _watching := false
+var _lag := Vector3.ZERO      # her offset from the camera's anchor, in view space
+var _last_at := Vector3.ZERO  # where she was last frame
+var _tracking := false
 
 
 func _ready() -> void:
@@ -116,5 +128,23 @@ func watch(winner: Node3D, loser: Node3D) -> void:
 func _follow() -> void:
 	if target == null:
 		return
-	global_position = target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT
+	var at := target.get_global_transform_interpolated().origin
+	if _tracking:
+		var moved := at - _last_at
+		moved.y = 0.0  # jumps and flight are followed at once
+		_lag = (_lag + moved.rotated(Vector3.UP, -yaw)).limit_length(LEASH_RADIUS)
+		_lag.x = minf(_lag.x, LEASH_RIGHT)
+	_last_at = at
+	_tracking = true
+
+	var head := at + Vector3.UP * PIVOT_HEIGHT
+	var pivot := head - _lag.rotated(Vector3.UP, yaw)
+	# Never leave the anchor on the far side of a wall or inside a hill.
+	var query := PhysicsRayQueryParameters3D.create(head, pivot, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		pivot = head.move_toward(hit.position,
+				maxf(head.distance_to(hit.position) - WALL_MARGIN, 0.0))
+		_lag = (head - pivot).rotated(Vector3.UP, -yaw)
+	global_position = pivot
 	rotation = Vector3(pitch, yaw, 0.0)

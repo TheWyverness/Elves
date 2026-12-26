@@ -26,6 +26,8 @@ This records the browser prototype’s rules as the target for the Godot version
 ## Camera
 Behind the right shoulder: pivot 2 up and 0.8 right, 4.5 back, field of view 65. Crosshair in the centre.
 
+The camera is leashed, so WASD visibly moves the character: she can move 1.5 from the camera's anchor before it follows (only 0.4 to the right, to keep her off the crosshair). The mouse turns the view around her. Height is followed at once. Numbers in `scripts/camera_rig.gd`.
+
 ## Hero stats
 Every hero has these gameplay stats. Each can be improved on its own, by gear or by spending Crystals. Rank 1 costs 50 Crystals and each later rank 25 more. HP, stamina, stamina regeneration, attack damage and critical damage go to rank 999. The others stop where more would break the game (limits below), which gear counts towards too. Gear bonuses add on top of ranks. The numbers live in `scripts/stats.gd`; loot in `scripts/fortress/loot.gd`.
 
@@ -75,6 +77,14 @@ The stats are shown, and ranks bought, on the Scholar's character screen. The AI
 
 Swapping takes 0.25 s. The AI’s blade wind-up is 0.35 s so it can be read and parried.
 
+## Momentum combo
+Any damaging basic attack or ability, spells included, deals **+20% damage** when delivered with momentum, and shows "Combo".
+- **After a dash:** during the dash and for 0.35 s after it.
+- **Falling:** while descending from a jump or flight, and for 0.1 s after landing. Hovering does not count, nor does running off a slope.
+- Arrows and spells are judged when fired. A blade swing counts if there is momentum when it starts or when it lands.
+- Stacks with critical hits. Blocked and parried hits get nothing, and a reflected shot loses the bonus.
+- Applies to heroes, the AI and scarecrows alike.
+
 ## Abilities
 Any character can put any ability in any slot.
 
@@ -95,7 +105,7 @@ Any character can put any ability in any slot.
 ## Hit feedback
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
 - The body jolts, sparks fly, the camera shakes and the game freezes briefly. Orange is a hit, blue a block, white a parry.
-- Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, No stamina.
+- Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, No stamina, Combo.
 - Sounds: swing, shot, hit, block, parry, dash, jump “yip”, wingbeats, abilities, victory and defeat.
 
 ## Interface
@@ -182,7 +192,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
 
 ## World map and minions
-Each location is a battle: minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Beat every enemy to win. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle: minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.

@@ -142,6 +142,23 @@ func kneel() -> void:
 	_jolt.tween_property(_knees[0], "rotation:x", -PI / 2.0, 0.6)
 
 
+## Stops all posing so that a ragdoll can carry the body off. Returns the
+## pieces it may move, each as [node, centre of its shape, radius, height],
+## in the node's own space: the upper body, both thighs, then both shins.
+func go_limp() -> Array:
+	_put_away()
+	_upper.rotation = Vector3.ZERO
+	for extra: Node3D in [_trail, _shield, _stun_ring, _orb]:
+		extra.visible = false
+	set_process(false)
+	for i in _wings.size():  # folded, so they lie flatter
+		_wings[i].rotation.y = -0.3 if i == 0 else 0.3
+	var pieces := [[_upper, Vector3(0, 0.45, 0), 0.23, 1.1]]
+	for leg: Node3D in _hips + _knees:
+		pieces.append([leg, Vector3(0, -0.22, 0), 0.12, 0.46])
+	return pieces
+
+
 func _put_away() -> void:
 	if _jolt:
 		_jolt.kill()

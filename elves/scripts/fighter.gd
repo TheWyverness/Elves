@@ -32,6 +32,8 @@ const DASH_DURATION := 0.18
 const PARRY_STUN := 1.1
 const GUARD_BREAK_STUN := 1.0
 const KNOCKBACK_TIME := 0.12
+const DASH_MOMENTUM_TIME := 0.35  # after a dash ends
+const LANDING_GRACE := 0.1        # after touching down from a fall
 
 # Who she is in this match.
 var team := 0          # fighters on the same team cannot hurt each other
@@ -52,7 +54,8 @@ var dash_cooldown_left := 0.0
 var facing_yaw := 0.0
 var controls_enabled := true
 var fight_over := false
-var down := false      # out of the fight, kneeling
+var down := false      # out of the fight
+var last_blow := {}    # the unblocked hit she took most recently
 var guard := Guard.new()
 var caster := Caster.new()
 var weapons: Weapons
@@ -75,6 +78,8 @@ var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
 var _knock_left := 0.0
 var _knock_velocity := Vector3.ZERO
+var _dash_momentum_left := 0.0
+var _fall_momentum_left := 0.0
 var _goal := Vector3.ZERO  # puppet: where the host last put her
 
 
@@ -125,6 +130,8 @@ func _physics_process(delta: float) -> void:
 	stun_left = maxf(stun_left - delta, 0.0)
 	slow_left = maxf(slow_left - delta, 0.0)
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
+	_dash_momentum_left = maxf(_dash_momentum_left - delta, 0.0)
+	_fall_momentum_left = maxf(_fall_momentum_left - delta, 0.0)
 	if _in_jump and is_on_floor() and velocity.y <= 0.0:
 		_in_jump = false
 		_flying = false
@@ -151,6 +158,9 @@ func _physics_process(delta: float) -> void:
 	if wants_dash:
 		_dash()
 	_move(delta)
+	# Coming down from a jump or a flight, not just running off a slope.
+	if _in_jump and not _flying and not is_on_floor() and velocity.y < 0.0:
+		_fall_momentum_left = LANDING_GRACE
 
 	if not _in_jump:
 		stamina = minf(stamina + stats.stamina_regen * delta, stats.max_stamina)
@@ -201,6 +211,7 @@ func _dash() -> void:
 	_dash_direction = move_direction.normalized() if move_direction != Vector3.ZERO \
 			else Vector3.FORWARD.rotated(Vector3.UP, facing_yaw)
 	_dash_time_left = DASH_DURATION
+	_dash_momentum_left = DASH_DURATION + DASH_MOMENTUM_TIME
 	dash_cooldown_left = stats.dash_cooldown
 	Sound.play("dash")
 
@@ -273,6 +284,11 @@ func is_casting() -> bool:
 	return caster.winding_up != null
 
 
+## Whether an attack made now has a dash or a fall behind it.
+func has_momentum() -> bool:
+	return _dash_momentum_left > 0.0 or _fall_momentum_left > 0.0
+
+
 func is_stunned() -> bool:
 	return stun_left > 0.0
 
@@ -307,7 +323,8 @@ func heal(amount: float) -> void:
 ## from_direction points from this fighter towards where the hit came from.
 ## push is how far an unblocked hit knocks her back.
 func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
-		projectile: bool, push: float, can_crit := false) -> Combat.Result:
+		projectile: bool, push: float, can_crit := false, momentum := false,
+		blow := Combat.Blow.SLASH) -> Combat.Result:
 	if fight_over:
 		return Combat.Result.HIT
 	if guard.raised and _is_in_front(from_direction):
@@ -328,7 +345,7 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		struck.emit(Combat.Result.BLOCKED)
 		return Combat.Result.BLOCKED
 
-	var rolled := Combat.roll_damage(damage, attacker, can_crit)
+	var rolled := Combat.roll_damage(damage, attacker, can_crit, momentum)
 	health = maxf(health - rolled[0], 0.0)
 	if rolled[1]:
 		_say("%d!" % roundi(rolled[0]), Combat.CRIT)
@@ -337,6 +354,9 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 	var away := -Vector3(from_direction.x, 0.0, from_direction.z).normalized()
 	_knock_velocity = away * (push / KNOCKBACK_TIME)
 	_knock_left = KNOCKBACK_TIME
+	last_blow = {"kind": blow, "away": away, "momentum": momentum}
+	if momentum:
+		_say("Combo", Combat.COMBO, 0.75)
 	if push >= 1.0:
 		_say("Knocked back", Combat.ORANGE, -0.4)
 	jolt()
@@ -357,7 +377,7 @@ func end_fight() -> void:
 	weapons.cancel()
 
 
-## Out of the fight: kneels, and attacks now pass her by.
+## Out of the fight: goes down, and attacks now pass her by.
 func fall() -> void:
 	if down:
 		return
@@ -365,6 +385,11 @@ func fall() -> void:
 	end_fight()
 	remove_from_group("hittable")
 	collision_layer = 0
+	_collapse()
+
+
+## How she goes down. Heroes kneel; minions replace this.
+func _collapse() -> void:
 	kneel()
 
 
