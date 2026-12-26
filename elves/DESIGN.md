@@ -118,6 +118,31 @@ Each win against the computer (Duel or Co-op) drops one item per player, for a r
 
 1× is about one upgrade rank (2% for critical chance), and each roll varies by ±25%. A block charge is always +1 and only rolls on Epic and Legendary.
 
+### Item names
+As in Diablo, each bonus is a prefix or a suffix and adds a word to the name. An item has at most 2 of each, so a Common has one of either and a Legendary has two of both. Rarity is shown by colour. A stat always uses the same words. With two on a side, they are named in the order below.
+
+| Prefix stat | Alone or first | Second |
+|---|---|---|
+| Parry window | Master | Duelist's |
+| Crit chance | Keen | Hawk's |
+| Crit damage | Cruel | Executioner's |
+| Block charge | Stalwart | Sentinel's |
+| HP | Royal | King's |
+| Stamina | Tireless | Ox's |
+| Stamina regen | Vigorous | Druid's |
+
+| Suffix stat | Alone or second | First of two |
+|---|---|---|
+| Move speed | Stride | Swift |
+| Flight speed | Gales | Soaring |
+| Flight cost | Feathers | Weightless |
+| Dash distance | Reach | Lunging |
+| Dash cooldown | Evasion | Nimble |
+| Attack cooldown | Frenzy | Furious |
+| Attack damage | Assault | Brutal |
+
+Example: **Master King's Ring of Swift Assault** is parry window, HP, move speed and attack damage.
+
 ## Fortress (lobby)
 The player's base between battles. Click a building or its sign; Esc closes it. Four modules, each with 3 levels (100 then 250 Crystals):
 

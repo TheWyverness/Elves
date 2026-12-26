@@ -36,6 +36,32 @@ const BONUSES := {
 	"crit_damage": ["% crit damage", 0.1],
 }
 const PERCENT := ["attack_damage", "attack_cooldown", "crit_chance", "crit_damage"]
+## Every stat is either a prefix or a suffix, and always uses the same words.
+## An item has at most PER_SIDE of each. The order here is the order in a name.
+##
+## Prefixes (body and skill) -> [first word, second word]:
+## "Master King's Ring". One prefix uses the first word.
+const PREFIXES := {
+	"parry_window": ["Master", "Duelist's"],
+	"crit_chance": ["Keen", "Hawk's"],
+	"crit_damage": ["Cruel", "Executioner's"],
+	"block_charges": ["Stalwart", "Sentinel's"],
+	"max_health": ["Royal", "King's"],
+	"max_stamina": ["Tireless", "Ox's"],
+	"stamina_regen": ["Vigorous", "Druid's"],
+}
+## Suffixes (movement and attack) -> [adjective, noun]:
+## "of Swift Assault". One suffix uses the noun: "of Assault".
+const SUFFIXES := {
+	"move_speed": ["Swift", "Stride"],
+	"flight_speed": ["Soaring", "Gales"],
+	"flight_cost": ["Weightless", "Feathers"],
+	"dash_distance": ["Lunging", "Reach"],
+	"dash_cooldown": ["Nimble", "Evasion"],
+	"attack_cooldown": ["Furious", "Frenzy"],
+	"attack_damage": ["Brutal", "Assault"],
+}
+const PER_SIDE := 2
 const BLOCK_CHARGE_RARITY := 3  # a whole charge is strong: Epic and up only
 const SPREAD := 0.25            # a roll is this much above or below its size
 
@@ -48,8 +74,11 @@ static func roll() -> Dictionary:
 		pool.erase("block_charges")
 	pool.shuffle()
 	var bonuses := {}
-	for id: String in pool.slice(0, RARITIES[rarity].lines):
-		bonuses[id] = _amount(id, rarity, randf_range(1.0 - SPREAD, 1.0 + SPREAD))
+	for id: String in pool:
+		if bonuses.size() >= RARITIES[rarity].lines:
+			break
+		if _has_room(bonuses, id):
+			bonuses[id] = _amount(id, rarity, randf_range(1.0 - SPREAD, 1.0 + SPREAD))
 	return {"slot": KINDS.keys().pick_random(), "rarity": rarity, "bonuses": bonuses}
 
 
@@ -63,6 +92,30 @@ static func _roll_rarity() -> int:
 		if pick < 0:
 			return i
 	return 0
+
+
+## Whether an item with these bonuses can still take this stat.
+static func _has_room(bonuses: Dictionary, id: String) -> bool:
+	var side: Dictionary = PREFIXES if id in PREFIXES else SUFFIXES
+	return _on_side(bonuses, side).size() < PER_SIDE
+
+
+## The item's stats from one side, in naming order.
+static func _on_side(bonuses: Dictionary, side: Dictionary) -> Array:
+	return side.keys().filter(func(id: String) -> bool: return id in bonuses)
+
+
+## Stat id -> the word it puts in this item's name.
+static func _words(bonuses: Dictionary) -> Dictionary:
+	var words := {}
+	var prefixes := _on_side(bonuses, PREFIXES)
+	for i in prefixes.size():
+		words[prefixes[i]] = PREFIXES[prefixes[i]][i]
+	var suffixes := _on_side(bonuses, SUFFIXES)
+	for i in suffixes.size():
+		# The last suffix is the noun, any before it the adjective.
+		words[suffixes[i]] = SUFFIXES[suffixes[i]][1 if i == suffixes.size() - 1 else 0]
+	return words
 
 
 static func _amount(id: String, rarity: int, spread: float) -> float:
@@ -91,6 +144,8 @@ static func checked(value: Variant) -> Dictionary:
 			continue
 		if id == "block_charges" and rarity < BLOCK_CHARGE_RARITY:
 			continue
+		if not _has_room(kept, id):
+			continue
 		var low := _amount(id, rarity, 1.0 - SPREAD)
 		var high := _amount(id, rarity, 1.0 + SPREAD)
 		kept[id] = clampf(bonuses[id], minf(low, high), maxf(low, high))
@@ -98,22 +153,31 @@ static func checked(value: Variant) -> Dictionary:
 
 
 static func title(item: Dictionary) -> String:
-	return "%s %s" % [RARITIES[item.rarity].name, KINDS[item.slot]]
+	var words := _words(item.bonuses)
+	var before := PackedStringArray()
+	var after := PackedStringArray()
+	for id: String in words:
+		(before if id in PREFIXES else after).append(words[id])
+	before.append(KINDS[item.slot])
+	if not after.is_empty():
+		before.append("of " + " ".join(after))
+	return " ".join(before)
 
 
 static func colour(item: Dictionary) -> Color:
 	return RARITIES[item.rarity].colour
 
 
-## One line per bonus, e.g. "+16 HP" or "-4.5% attack cooldown".
+## One line per bonus with the word it comes from, e.g. "+16 HP (Royal)".
 static func describe(item: Dictionary) -> String:
 	var lines := PackedStringArray()
-	for id: String in item.bonuses:
+	var words := _words(item.bonuses)
+	for id: String in words:
 		var amount: float = item.bonuses[id] * (100.0 if id in PERCENT else 1.0)
 		var number := String.num(absf(amount), 2 if absf(amount) < 1.0 else 1).trim_suffix(".0")
 		var label: String = BONUSES[id][0]
 		var gap := "" if label.begins_with("%") else " "
-		lines.append(("-" if amount < 0.0 else "+") + number + gap + label)
+		lines.append(("-" if amount < 0.0 else "+") + number + gap + label + " (%s)" % words[id])
 	return "\n".join(lines)
 
 

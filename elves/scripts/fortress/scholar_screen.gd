@@ -195,8 +195,7 @@ func _fill_gear() -> void:
 		var colour := Color.WHITE
 		for i: int in fits:
 			var item := profile.stash[i]
-			var summary := Loot.describe(item).replace("\n", ", ")
-			picker.add_icon_item(Loot.icon(item), "%s: %s" % [Loot.title(item), summary], i + 1)
+			picker.add_icon_item(Loot.icon(item), Loot.title(item), i + 1)
 			picker.set_item_tooltip(picker.item_count - 1, Loot.describe(item))
 			if profile.gear.get(slot, -1) == i:
 				picker.select(picker.item_count - 1)
