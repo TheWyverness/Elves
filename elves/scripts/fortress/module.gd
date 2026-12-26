@@ -6,7 +6,7 @@ extends Resource
 @export var display_name := ""
 @export_multiline var description := ""
 @export var colour := Color.WHITE
-## Gold needed to reach level 2, then level 3, and so on.
+## Crystals needed to reach level 2, then level 3, and so on.
 @export var upgrade_costs := PackedInt32Array([100, 250])
 
 

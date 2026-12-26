@@ -1,9 +1,10 @@
 extends CanvasLayer
-## Everything drawn over the game: crosshair, health, stamina, abilities,
+## Everything drawn over the game: crosshair, health, stamina, block charges, abilities,
 ## announcements and the Continue button.
 
 const Player := preload("res://scripts/player.gd")
 const Fighter := preload("res://scripts/fighter.gd")
+const Combat := preload("res://scripts/combat.gd")
 
 const BAR_SIZE := Vector2(340, 16)
 const ICON_SIZE := 56.0
@@ -97,11 +98,13 @@ func _draw_hud() -> void:
 		_canvas.draw_string(ThemeDB.fallback_font, Vector2(left, screen.y - 90),
 				"You are down", HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, 24)
 
-	_bar(Vector2(left, screen.y - 56), player.health / Player.MAX_HEALTH,
+	_bar(Vector2(left, screen.y - 56), player.health / player.stats.max_health,
 			Color(0.8, 0.2, 0.2), dark)
 	# The empty part of the stamina bar turns red on "no stamina".
-	_bar(Vector2(left, screen.y - 34), player.stamina / Player.MAX_STAMINA,
+	_bar(Vector2(left, screen.y - 34), player.stamina / player.stats.max_stamina,
 			Color(0.95, 0.75, 0.2), Color(0.8, 0.1, 0.1, 0.85) if _flash > 0.0 else dark)
+
+	_charges(Vector2(left, screen.y - 72))
 
 	# Abilities sit on the left, apart from F and dash.
 	for slot in player.caster.slots.size():
@@ -115,11 +118,25 @@ func _draw_hud() -> void:
 	_icon(weapon, "Blade" if player.weapons.using_blade else "Bow", "F")
 	var dash := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
 	_icon(dash, "Dash", "RMB")
-	_sweep(dash, player.dash_cooldown_left / Player.DASH_COOLDOWN)
+	_sweep(dash, player.dash_cooldown_left / player.stats.dash_cooldown)
+
+
+## One pip per block charge above the health bar; the next one fills as it returns.
+func _charges(at: Vector2) -> void:
+	var guard := player.guard
+	var width := (BAR_SIZE.x - 4.0 * (guard.max_charges - 1)) / guard.max_charges
+	for i in guard.max_charges:
+		var pip := Rect2(at + Vector2(i * (width + 4.0), 0), Vector2(width, 10))
+		_canvas.draw_rect(pip, Color(0, 0, 0, 0.55))
+		if i < guard.charges:
+			_canvas.draw_rect(pip, Combat.BLUE)
+		elif i == guard.charges:
+			pip.size.x *= guard.recharge
+			_canvas.draw_rect(pip, Color(Combat.BLUE, 0.45))
 
 
 func _named_bar(at: Vector2, fighter: Fighter, title: String, colour: Color) -> void:
-	_bar(at, fighter.health / fighter.MAX_HEALTH, colour, Color(0, 0, 0, 0.55))
+	_bar(at, fighter.health / fighter.stats.max_health, colour, Color(0, 0, 0, 0.55))
 	_canvas.draw_string(ThemeDB.fallback_font, at + Vector2(0, 36), title,
 			HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, 16)
 

@@ -3,22 +3,25 @@ extends RefCounted
 ## send it to guests and everyone builds the same match.
 
 const Caster := preload("res://scripts/caster.gd")
+const Stats := preload("res://scripts/stats.gd")
 
 const AI := -1
 const COOP_OPPONENTS := 2
 const MODE_NAMES := {"duel": "Duel", "training": "Training", "coop": "Co-op", "versus": "Versus"}
 
 
-## loadouts holds the ability numbers of each person, the host's first.
-static func setup(mode: String, loadouts: Array, match_id := 0) -> Dictionary:
+## loadouts holds the ability numbers of each person and heroes their stats, the
+## host's first. The computer fights with base stats.
+static func setup(mode: String, loadouts: Array, heroes: Array, match_id := 0) -> Dictionary:
 	var fighters := []
 	for peer in loadouts.size():
 		# In versus the guest is the other side; otherwise people stick together.
 		var team := peer % 2 if mode == "versus" else 0
-		fighters.append({"team": team, "peer": peer, "loadout": loadouts[peer]})
+		fighters.append({"team": team, "peer": peer, "loadout": loadouts[peer],
+				"stats": heroes[peer]})
 	if mode == "duel" or mode == "coop":
 		for i in (COOP_OPPONENTS if mode == "coop" else 1):
-			fighters.append({"team": 1, "peer": AI, "loadout": []})
+			fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute()})
 	return {"mode": mode, "id": match_id, "fighters": fighters}
 
 

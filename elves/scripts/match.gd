@@ -115,6 +115,7 @@ func _add_fighters() -> void:
 				player = person
 			fighter = person
 		fighter.team = entry.team
+		fighter.stats = entry.stats
 		fighter.peer = entry.peer
 		fighter.index = fighters.size()
 		fighter.puppet = session != null and not session.is_host

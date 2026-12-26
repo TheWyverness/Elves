@@ -8,6 +8,7 @@ const Match := preload("res://scripts/match.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Roster := preload("res://scripts/roster.gd")
 const Session := preload("res://scripts/net/session.gd")
+const Stats := preload("res://scripts/stats.gd")
 
 const GAME_SPEED := 0.8
 
@@ -19,6 +20,7 @@ var _session: Session      # null unless playing, or waiting to play, online
 var _hosted_mode := ""     # host: "coop" or "versus"
 var _guest := 0            # host: the friend's number once she has said hello
 var _guest_loadout := []
+var _guest_stats := {}
 var _matches := 0          # host: numbers each online match
 
 
@@ -53,7 +55,8 @@ func show_lobby() -> void:
 ## A match against the computer, or training.
 func start(training: bool) -> void:
 	_leave_online()
-	_begin(Roster.setup("training" if training else "duel", [Array(profile.loadout)]))
+	_begin(Roster.setup("training" if training else "duel", [Array(profile.loadout)],
+			[profile.stats()]))
 
 
 ## Asks for a share code and waits for a friend to use it.
@@ -78,7 +81,8 @@ func _new_session() -> void:
 				% Roster.MODE_NAMES[_hosted_mode], share_code, true))
 	_session.joined.connect(func() -> void:
 		_lobby.set_online("Found the game. Waiting for the host...", "", true)
-		_session.send(["hello", Session.VERSION, Array(profile.loadout)]))
+		_session.send(["hello", Session.VERSION, Array(profile.loadout),
+				profile.upgrades, profile.gear]))
 	_session.peer_left.connect(_on_peer_left)
 	_session.received.connect(_on_message)
 	_session.closed.connect(_on_closed)
@@ -97,13 +101,16 @@ func _leave_online() -> void:
 func _on_message(from: int, message: Array) -> void:
 	match message[0]:
 		"hello":
-			if not _session.is_host or _guest != 0 or message.size() != 3:
+			if not _session.is_host or _guest != 0 or message.size() < 2:
 				return
-			if not message[1] is int or message[1] != Session.VERSION:
+			if not message[1] is int or message[1] != Session.VERSION \
+					or message.size() != 5:
 				_session.send(["refuse", "You and the host have different versions."], from)
 				return
 			_guest = from
 			_guest_loadout = Roster.checked_loadout(message[2])
+			_guest_stats = Stats.compute(Stats.checked_upgrades(message[3]),
+					Stats.checked_gear(message[4]))
 			_start_online()
 		"start":
 			if not _session.is_host and message.size() == 2 and message[1] is Dictionary:
@@ -120,7 +127,8 @@ func _on_message(from: int, message: Array) -> void:
 func _start_online() -> void:
 	_matches += 1
 	var config := Roster.setup(_hosted_mode,
-			[Array(profile.loadout), _guest_loadout], _matches)
+			[Array(profile.loadout), _guest_loadout],
+			[profile.stats(), _guest_stats], _matches)
 	_session.send(["start", config])
 	_begin(config)
 
@@ -166,7 +174,7 @@ func _clear_match() -> void:
 
 
 func _reward() -> void:
-	profile.gold += Profile.DUEL_REWARD
+	profile.crystals += Profile.DUEL_REWARD
 	profile.save()
 
 

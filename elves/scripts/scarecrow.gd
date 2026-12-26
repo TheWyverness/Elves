@@ -42,10 +42,14 @@ func _ready() -> void:
 		_box(Vector3(0.18, 0.22, 0.14), straw, Vector3(0.64 * side, 1.28, 0))
 
 
-func take_hit(damage: float, _attacker: Node3D, _from_direction: Vector3,
+func take_hit(damage: float, attacker: Node3D, _from_direction: Vector3,
 		_projectile: bool, _push: float) -> Combat.Result:
-	damage_taken += damage
-	Combat.popup(get_parent(), position, str(roundi(damage)), Combat.ORANGE)
+	var rolled := Combat.roll_damage(damage, attacker)
+	damage_taken += rolled[0]
+	if rolled[1]:
+		Combat.popup(get_parent(), position, "%d!" % roundi(rolled[0]), Combat.CRIT)
+	else:
+		Combat.popup(get_parent(), position, str(roundi(rolled[0])), Combat.ORANGE)
 
 	if _wobble:
 		_wobble.kill()

@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Full-screen character setup: character, abilities, weapons and gear.
+## Full-screen character setup: character, abilities, weapons, gear and stats.
 ## Every choice is saved as soon as it is made.
 
 signal closed
@@ -10,6 +10,7 @@ const CharacterModel := preload("res://scripts/character_model.gd")
 const Equipment := preload("res://scripts/fortress/equipment.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const Profile := preload("res://scripts/profile.gd")
+const Stats := preload("res://scripts/stats.gd")
 
 const BACK := Color(0.09, 0.07, 0.12)
 const PANEL := Color(0.14, 0.11, 0.2)
@@ -20,6 +21,8 @@ var module: Module
 var _level: Label
 var _upgrade: Button
 var _abilities: Array[OptionButton] = []
+var _crystals: Label
+var _stat_rows := {}  # stat id -> [value label, upgrade button]
 
 
 func _ready() -> void:
@@ -43,6 +46,7 @@ func _ready() -> void:
 	var title := _label(header, module.display_name, 34)
 	title.add_theme_color_override("font_color", module.colour)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_crystals = _label(header, "")
 	_level = _label(header, "")
 	_upgrade = _button(header, "", func() -> void: upgrade_requested.emit())
 	_button(header, "Done", func() -> void: closed.emit()).grab_focus()
@@ -57,6 +61,7 @@ func _ready() -> void:
 	_label(middle, "Weapons", 22)
 	_weapon_rows(middle)
 	_gear_rows(_column(columns, "Gear"))
+	_stats_rows(_column(columns, "Stats"))
 	refresh()
 
 
@@ -66,14 +71,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		closed.emit()
 
 
-## Updates the level and upgrade button.
+## Updates the Crystals, stats, level and upgrade buttons.
 func refresh() -> void:
+	_crystals.text = "Crystals: %d" % profile.crystals
+	var stats := profile.stats()
+	for id: String in _stat_rows:
+		var rank: int = profile.upgrades.get(id, 0)
+		var cost := Stats.cost(rank)
+		_stat_rows[id][0].text = Stats.text(id, stats[id])
+		var button: Button = _stat_rows[id][1]
+		button.text = "Max" if cost == 0 else "+ %d" % cost
+		button.disabled = cost == 0 or profile.crystals < cost
+		button.tooltip_text = "Rank %d of %d. Costs Crystals." % [rank, Stats.MAX_RANK]
 	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
 	var cost := profile.upgrade_cost(module)
 	_upgrade.visible = cost > 0
-	_upgrade.text = "Upgrade for %d gold" % cost
-	_upgrade.disabled = profile.gold < cost
-	_upgrade.tooltip_text = "You have %d gold. Upgrades change the building." % profile.gold
+	_upgrade.text = "Upgrade for %d Crystals" % cost
+	_upgrade.disabled = profile.crystals < cost
+	_upgrade.tooltip_text = "Upgrades change the building."
 
 
 func _character_column(column: VBoxContainer) -> void:
@@ -157,7 +172,32 @@ func _gear_rows(column: VBoxContainer) -> void:
 		picker.select(items.find(profile.gear.get(slot, "")))
 		picker.item_selected.connect(func(index: int) -> void:
 			profile.gear[slot] = items[index]
-			profile.save())
+			profile.save()
+			refresh())  # gear changes stats
+
+
+## Every gameplay stat, each with a button to buy its next rank.
+func _stats_rows(column: VBoxContainer) -> void:
+	column.get_parent().size_flags_stretch_ratio = 1.5
+	var scroll := ScrollContainer.new()  # for short windows
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("v_separation", 2)
+	scroll.add_child(grid)
+	for id: String in Stats.DEFS:
+		_label(grid, Stats.DEFS[id].label, 14).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var value := _label(grid, "", 14)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var button := _button(grid, "", func() -> void:
+			if profile.buy_upgrade(id):
+				refresh())
+		button.custom_minimum_size = Vector2(58, 26)
+		button.add_theme_font_size_override("font_size", 13)
+		_stat_rows[id] = [value, button]
 
 
 func _column(parent: Node, heading: String) -> VBoxContainer:

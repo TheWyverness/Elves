@@ -25,6 +25,8 @@ var wielder: CharacterBody3D
 var model: Node3D
 var blade_windup := 0.12  # the AI will use 0.35 so it can be read
 var using_blade := true
+var damage_multiplier := 1.0    # from the wielder's stats
+var cooldown_multiplier := 1.0
 
 var _cooldown := 0.0
 var _swap_left := 0.0
@@ -60,12 +62,12 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool
 		started = true
 		# Adding to the leftover keeps the rhythm exact while the button is held.
 		if using_blade:
-			_cooldown += BLADE_INTERVAL
+			_cooldown += BLADE_INTERVAL * cooldown_multiplier
 			_swing_time = 0.0
 			_already_hit.clear()
 			Sound.play("swing")
 		else:
-			_cooldown += BOW_INTERVAL
+			_cooldown += BOW_INTERVAL * cooldown_multiplier
 			_shoot(aim_point)
 			Sound.play("shot")
 
@@ -95,7 +97,7 @@ func _cut(yaw: float) -> void:
 			continue
 		_already_hit.append(target)
 		var from := wielder.global_position - target.global_position
-		target.take_hit(BLADE_DAMAGE, wielder, from, false, BASIC_KNOCKBACK)
+		target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK)
 		if not is_swinging():
 			return  # parried, which stunned the wielder
 
@@ -104,7 +106,7 @@ func _shoot(aim_point: Vector3) -> void:
 	var from := Combat.muzzle(wielder)
 	var arrow := Arrow.new()
 	arrow.shooter = wielder
-	arrow.damage = BOW_DAMAGE
+	arrow.damage = BOW_DAMAGE * damage_multiplier
 	arrow.speed = ARROW_SPEED
 	arrow.push = BASIC_KNOCKBACK
 	arrow.max_range = BOW_RANGE

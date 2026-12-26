@@ -10,6 +10,7 @@ const ScholarScreen := preload("res://scripts/fortress/scholar_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
 const Profile := preload("res://scripts/profile.gd")
+const Weapons := preload("res://scripts/weapons.gd")
 const Sound := preload("res://scripts/sound.gd")
 
 const MODULES: Array[Module] = [
@@ -27,7 +28,7 @@ var online_busy := false
 
 var _view: FortressView
 var _signs := {}  # Module -> Button
-var _gold: Label
+var _crystals: Label
 var _panel: PanelContainer
 var _content: VBoxContainer
 var _open: Module
@@ -43,11 +44,11 @@ func _ready() -> void:
 	_ui = CanvasLayer.new()
 	add_child(_ui)
 
-	_gold = Label.new()
-	_gold.position = Vector2(20, 14)
-	_gold.add_theme_font_size_override("font_size", 24)
-	_gold.add_theme_color_override("font_color", Color(1, 0.84, 0.4))
-	_ui.add_child(_gold)
+	_crystals = Label.new()
+	_crystals.position = Vector2(20, 14)
+	_crystals.add_theme_font_size_override("font_size", 24)
+	_crystals.add_theme_color_override("font_color", Color(1, 0.84, 0.4))
+	_ui.add_child(_crystals)
 
 	for module in MODULES:
 		_view.build(module, profile.level(module))
@@ -107,7 +108,7 @@ func set_online(status: String, share_code := "", busy := false) -> void:
 
 
 func _refresh_signs() -> void:
-	_gold.text = "Gold: %d" % profile.gold
+	_crystals.text = "Crystals: %d" % profile.crystals
 	for module: Module in _signs:
 		_signs[module].text = "%s  (level %d)" % [module.display_name, profile.level(module)]
 		_signs[module].reset_size()
@@ -138,10 +139,10 @@ func _show_module(module: Module) -> void:
 	if cost == 0:
 		_label("Fully upgraded.")
 	else:
-		var upgrade := _button("Upgrade for %d gold" % cost, _upgrade.bind(module))
-		upgrade.disabled = profile.gold < cost
+		var upgrade := _button("Upgrade for %d Crystals" % cost, _upgrade.bind(module))
+		upgrade.disabled = profile.crystals < cost
 		if upgrade.disabled:
-			_label("Win duels to earn %d more gold." % (cost - profile.gold), 13)
+			_label("Win duels to earn %d more Crystals." % (cost - profile.crystals), 13)
 		_label("Upgrades change the building. New services are still to come.", 13)
 	_button("Close", _close)
 
@@ -157,8 +158,11 @@ func _upgrade(module: Module) -> void:
 
 
 func _blacksmith_page() -> void:
-	_label("Blade: 11 damage, every 0.55 s")
-	_label("Bow: 9 damage, every 0.7 s")
+	var stats := profile.stats()
+	for weapon: Array in [["Blade", Weapons.BLADE_DAMAGE, Weapons.BLADE_INTERVAL],
+			["Bow", Weapons.BOW_DAMAGE, Weapons.BOW_INTERVAL]]:
+		_label("%s: %.1f damage, every %.2f s" % [weapon[0],
+				weapon[1] * stats.attack_damage, weapon[2] * stats.attack_cooldown])
 	_label("Forging is not available yet.", 13)
 
 
@@ -184,13 +188,13 @@ func _close_scholar() -> void:
 
 
 func _vault_page() -> void:
-	_label("Gold held: %d" % profile.gold)
+	_label("Crystals held: %d" % profile.crystals)
 	_label("Your stash is empty.")
 
 
 func _map_page() -> void:
 	_button("Duelling ground: fight a duel", func() -> void: chosen.emit(false))
-	_label("Win to earn %d gold." % Profile.DUEL_REWARD, 13)
+	_label("Win to earn %d Crystals." % Profile.DUEL_REWARD, 13)
 	_button("Training yard: practise", func() -> void: chosen.emit(true))
 	_button("Dungeons: not yet discovered", Callable()).disabled = true
 	_online_section()

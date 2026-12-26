@@ -6,6 +6,6 @@
 script = ExtResource("1")
 id = "vaultkeeper"
 display_name = "Vaultkeeper"
-description = "Guards your gold and your stash."
+description = "Guards your Crystals and your stash."
 colour = Color(1, 0.82, 0.3, 1)
 upgrade_costs = PackedInt32Array(100, 250)

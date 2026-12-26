@@ -4,6 +4,11 @@ A 3D, close third-person, skill-based 1v1 duel in a medieval high fantasy settin
 
 This records the browser prototype’s rules as the target for the Godot version. Distances are in world units (1 unit ≈ 1 m in Godot). Times and speeds are in game time, and the prototype runs at 0.8× real speed (`Engine.time_scale = 0.8` in Godot).
 
+## Design pillars
+- **Skill decides fights.** Aim, timing, movement and reading the opponent matter more than gear.
+- **No XP grinding and no character levels.** (Fortress buildings have levels; characters do not.)
+- **No attribute stats.** There is lots of gear to come, and its bonuses change gameplay stats directly.
+
 ## Controls
 
 | Input | Action |
@@ -21,24 +26,49 @@ This records the browser prototype’s rules as the target for the Godot version
 ## Camera
 Behind the right shoulder: pivot 2 up and 0.8 right, 4.5 back, field of view 65. Crosshair in the centre.
 
-## Health, stamina and movement
-- Health 100. Stamina 100.
-- Stamina regenerates at 7 per second, including while blocking, but not while jumping or flying.
-- Run speed 7. Multipliers: blocking 0.4, slowed 0.5, casting 0.6, flying 1.4.
+## Hero stats
+Every hero has these gameplay stats. Each can be improved on its own, by gear or by spending Crystals. Each has 5 upgrade ranks, costing 50, 75, 100, 125 and 150 Crystals. Gear bonuses add on top of ranks. The numbers live in `scripts/stats.gd`; gear bonuses in `scripts/fortress/equipment.gd`.
+
+| Stat | Base | Per rank |
+|---|---|---|
+| HP total | 100 | +8 |
+| Stamina total | 100 | +8 |
+| Stamina regeneration rate | 7 /s | +0.5 |
+| Dash distance | 5.04 | +0.25 |
+| Dash cooldown | 1.5 s | −0.08 |
+| Basic attack damage | 100% (blade 11, bow 9) | +4% |
+| Basic attack cooldown | 100% (blade 0.55 s, bow 0.7 s) | −3% |
+| Block charges | 4 | +1 |
+| Parry window | 0.22 s | +0.01 |
+| Movement speed | 7 | +0.2 |
+| Flight speed | 9.8 | +0.3 |
+| Flight stamina cost | 16 /s | −1 |
+| Critical hit chance | 5% | +3% |
+| Critical hit damage | 150% | +10% |
+
+The stats are shown, and ranks bought, on the Scholar's character screen. The AI uses base stats.
+
+- **Critical hits** apply to all damage a hero deals, basic attacks and abilities. Blocked and parried hits never crit. A crit shows in red with "!".
+- **HP does not regenerate in battle.** The Mend ability is the one way to heal.
+
+## Stamina and movement
+- Stamina is spent on jumping, flying and dashing. It regenerates at the regeneration rate, but not while jumping or flying.
+- Movement multipliers: blocking 0.4, slowed 0.5, casting 0.6. They apply to both running and flying.
 - Jump: 10 stamina, launch speed 26, gravity 135.
-- Flight: 16 stamina per second. Ends on release or empty stamina.
-- Dash: 25 stamina, 1.5 s cooldown, speed 28 for 0.18 s. No invincibility. Leaves wind streaks and dust.
+- Flight: uses the flight speed and stamina cost. Ends on release or empty stamina.
+- Dash: 25 stamina, lasts 0.18 s, covers the dash distance, then cools down. No invincibility. Leaves wind streaks and dust.
 - Dash, block, attacks and abilities all work in the air.
 
 ## Block and parry
-- Block covers the front half and stops all damage.
-- A blocked hit costs stamina equal to its damage. Holding the shield costs nothing.
-- If stamina runs out, the guard breaks and the blocker is stunned for 1 s (that hit is still blocked).
+- Block covers the front half and stops all damage. It does not use stamina.
+- Each blocked hit costs 1 block charge, whatever its damage. Holding the shield costs nothing.
+- Charges come back one every 4 s, up to the hero's maximum.
+- Spending the last charge breaks the guard and stuns the blocker for 1 s (that hit is still blocked). The shield cannot be raised with no charges.
 - The shield can be raised again 0.35 s after lowering it.
-- Parry: a hit landing within 0.22 s of raising the shield. Restores 25 stamina, stuns a melee attacker for 1.1 s, or reflects a projectile at 1.3× speed.
+- Parry: a hit landing within the parry window after raising the shield. Costs no charge, stuns a melee attacker for 1.1 s, or reflects a projectile at 1.3× speed.
 
 ## Basic attacks
-| Weapon | Damage | Interval | Reach |
+| Weapon | Base damage | Base cooldown | Reach |
 |---|---|---|---|
 | Blade | 11 | 0.55 s | Range 2.8, 132° arc, 0.12 s wind-up, live for 0.18 s |
 | Bow | 9 | 0.7 s | Arrow speed 38, range 40, radius 0.12 |
@@ -67,22 +97,25 @@ Any character can put any ability in any slot.
 - Sounds: swing, shot, hit, block, parry, dash, jump “yip”, wingbeats, abilities, victory and defeat.
 
 ## Interface
-Opponent health at the top. Own health and stamina at the bottom. Ability bar with Q E R grouped apart from F and dash. Cooldowns show as a vertical sweep, with no numbers.
+Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F and dash. Cooldowns show as a vertical sweep, with no numbers.
 
 ## Arena
 Circle of radius 22, mirrored for fairness: two hills (height 2.2, radius 8), broken walls, crates, boulders and trees, ringed by rocks and trees.
 
+## Crystals
+The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
+
 ## Fortress (lobby)
-The player's base between battles. Click a building or its sign; Esc closes it. Four modules, each with 3 levels (100 then 250 gold):
+The player's base between battles. Click a building or its sign; Esc closes it. Four modules, each with 3 levels (100 then 250 Crystals):
 
 | Module | Now | Later |
 |---|---|---|
 | Blacksmith | Shows weapon numbers | Forging and weapon upgrades |
-| Scholar | Full-screen character setup (below) | Unlocking and improving abilities |
-| Vaultkeeper | Shows gold, empty stash | Items |
+| Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
+| Vaultkeeper | Shows Crystals, empty stash | Items |
 | World map | Enters Duel and Training | Dungeons and other battles |
 
-Upgrades currently change only the look. A new profile has 100 gold and each duel won gives 50. Progress is saved in `user://fortress.cfg`.
+Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
 ### Scholar: character setup
 A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
@@ -90,7 +123,8 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Character:** Wyverness, the only one so far.
 - **Abilities:** Q, E and R. Any character can use any ability.
 - **Weapons:** one melee (Sword) and one ranged (Bow).
-- **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. One plain item per slot, with no stats or look yet.
+- **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. One plain item per slot, with no bonuses or look yet.
+- **Stats:** all gameplay stats, each with a button to buy its next rank.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.
@@ -99,14 +133,14 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 ## Multiplayer
 Two players, joined by a five-character share code from the World map. These rules are a first pass.
 
-- **Co-op:** both players against two AI opponents. A fallen player stays down; the match ends when a whole side is down. Each player earns 50 gold for a win.
-- **Versus:** one player against the other. No gold.
+- **Co-op:** both players against two AI opponents. A fallen player stays down; the match ends when a whole side is down. Each player earns 50 Crystals for a win.
+- **Versus:** one player against the other. No Crystals.
 - No friendly fire: attacks and shots pass through team mates.
 - You always see yourself in blue, a team mate in teal and enemies in red.
 - Online there is no hit freeze and Esc does not pause.
 - The host can offer a rematch.
 
-The host's game runs the rules. A guest sends only her controls and draws what the host reports. A small relay (`scripts/net/relay.gd`) gives out codes and passes messages between the two.
+The host's game runs the rules. A guest sends her loadout, upgrades and gear when joining, then only her controls, and draws what the host reports. A small relay (`scripts/net/relay.gd`) gives out codes and passes messages between the two.
 
 ```
 godot --headless --path elves --script res://scripts/net/relay_main.gd -- 9080

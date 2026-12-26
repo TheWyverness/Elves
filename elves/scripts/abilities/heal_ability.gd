@@ -7,7 +7,7 @@ const Effects := preload("res://scripts/ability_effects.gd")
 
 
 func is_useful(caster: Node3D, _distance: float) -> bool:
-	return caster.health <= caster.MAX_HEALTH - amount
+	return caster.health <= caster.stats.max_health - amount
 
 
 func use(caster: Node3D, _aim_point: Vector3) -> void:

@@ -10,6 +10,16 @@ const ORANGE := Color(1.0, 0.65, 0.15)  # a hit
 const BLUE := Color(0.4, 0.65, 1.0)     # a block
 const WHITE := Color(1.0, 1.0, 1.0)     # a parry
 const YELLOW := Color(1.0, 0.9, 0.3)    # stuns and warnings
+const CRIT := Color(1.0, 0.3, 0.2)      # a critical hit
+
+
+## The damage an unblocked hit does, rolling the attacker's critical chance.
+## Returns [damage, whether it was critical].
+static func roll_damage(damage: float, attacker: Node3D) -> Array:
+	var stats: Variant = attacker.get("stats") if attacker else null
+	if stats != null and randf() < stats.crit_chance:
+		return [damage * stats.crit_damage, true]
+	return [damage, false]
 
 
 ## Floating text in the world.

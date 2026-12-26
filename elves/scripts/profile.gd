@@ -1,13 +1,16 @@
 extends RefCounted
-## What carries over between sessions: gold, building levels and character setup.
+## What carries over between sessions: Crystals, building levels, stat upgrades
+## and character setup.
 
 const Module := preload("res://scripts/fortress/module.gd")
 const Equipment := preload("res://scripts/fortress/equipment.gd")
+const Stats := preload("res://scripts/stats.gd")
 
 const PATH := "user://fortress.cfg"
 const DUEL_REWARD := 50
 
-var gold := 100  # enough for one upgrade straight away
+var crystals := 100  # enough for one upgrade straight away
+var upgrades := {}  # stat id -> rank bought
 var levels := {}  # module id -> level, missing means 1
 var loadout: Array[int] = [0, 1, 2]  # which abilities are on Q, E and R
 var character := "wyverness"
@@ -27,17 +30,33 @@ func upgrade_cost(module: Module) -> int:
 
 func upgrade(module: Module) -> bool:
 	var cost := upgrade_cost(module)
-	if cost == 0 or gold < cost:
+	if cost == 0 or crystals < cost:
 		return false
-	gold -= cost
+	crystals -= cost
 	levels[module.id] = level(module) + 1
+	save()
+	return true
+
+
+func stats() -> Dictionary:
+	return Stats.compute(upgrades, gear)
+
+
+func buy_upgrade(id: String) -> bool:
+	var rank: int = upgrades.get(id, 0)
+	var cost := Stats.cost(rank)
+	if cost == 0 or crystals < cost:
+		return false
+	crystals -= cost
+	upgrades[id] = rank + 1
 	save()
 	return true
 
 
 func save() -> void:
 	var file := ConfigFile.new()
-	file.set_value("fortress", "gold", gold)
+	file.set_value("fortress", "crystals", crystals)
+	file.set_value("fortress", "upgrades", upgrades)
 	file.set_value("fortress", "levels", levels)
 	file.set_value("fortress", "loadout", loadout)
 	file.set_value("fortress", "character", character)
@@ -51,7 +70,10 @@ func load_saved() -> void:
 	var file := ConfigFile.new()
 	if file.load(PATH) != OK:
 		return  # first visit
-	gold = file.get_value("fortress", "gold", gold)
+	# Saves from before Crystals kept the same amount as gold.
+	crystals = file.get_value("fortress", "crystals",
+			file.get_value("fortress", "gold", crystals))
+	upgrades = Stats.checked_upgrades(file.get_value("fortress", "upgrades", {}))
 	levels = file.get_value("fortress", "levels", levels)
 	server = file.get_value("online", "server", server)
 	var saved: Array = file.get_value("fortress", "loadout", loadout)

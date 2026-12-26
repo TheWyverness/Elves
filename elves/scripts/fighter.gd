@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## The rules every duellist follows: moving, jumping, flying, dashing, stamina,
-## health, the shield and stuns. The player and the AI only differ in _think(),
+## health, the shield and stuns. The numbers that differ between heroes are in
+## stats. The player and the AI only differ in _think(),
 ## where they say what they want to do.
 
 signal struck(result: Combat.Result)
@@ -16,27 +17,18 @@ const Arena := preload("res://scripts/arena.gd")
 const DashEffects := preload("res://scripts/dash_effects.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Replicator := preload("res://scripts/net/replicator.gd")
+const Stats := preload("res://scripts/stats.gd")
 
-const MAX_HEALTH := 100.0
-const MAX_STAMINA := 100.0
-const STAMINA_REGEN := 7.0  # per second
-
-const RUN_SPEED := 7.0
 const BLOCK_SPEED_MULTIPLIER := 0.4
 const SLOW_MULTIPLIER := 0.5
 const CASTING_SPEED_MULTIPLIER := 0.6
-const FLIGHT_SPEED_MULTIPLIER := 1.4
 const GRAVITY := 135.0
 
 const JUMP_COST := 10.0
 const JUMP_SPEED := 26.0
-const FLIGHT_DRAIN := 16.0  # stamina per second
 const DASH_COST := 25.0
-const DASH_COOLDOWN := 1.5
-const DASH_SPEED := 28.0
 const DASH_DURATION := 0.18
 
-const PARRY_STAMINA := 25.0
 const PARRY_STUN := 1.1
 const GUARD_BREAK_STUN := 1.0
 const KNOCKBACK_TIME := 0.12
@@ -50,8 +42,9 @@ var puppet := false    # on a guest: only shows what the host says
 var body_radius := 0.4
 var body_height := 1.8
 var armour_colour := Color.GRAY
-var health := MAX_HEALTH
-var stamina := MAX_STAMINA
+var stats := Stats.compute()  # replace before adding her to the scene
+var health := 0.0
+var stamina := 0.0
 var stun_left := 0.0
 var slow_left := 0.0
 var dash_cooldown_left := 0.0
@@ -91,6 +84,12 @@ func _ready() -> void:
 	floor_snap_length = 0.5  # stay glued to the ground when running downhill
 	floor_max_angle = deg_to_rad(50.0)
 
+	health = stats.max_health
+	stamina = stats.max_stamina
+	guard.max_charges = stats.block_charges
+	guard.charges = stats.block_charges
+	guard.parry_window = stats.parry_window
+
 	var shape := CapsuleShape3D.new()
 	shape.radius = body_radius
 	shape.height = body_height
@@ -108,6 +107,8 @@ func _ready() -> void:
 	weapons = Weapons.new()
 	weapons.wielder = self
 	weapons.model = _model
+	weapons.damage_multiplier = stats.attack_damage
+	weapons.cooldown_multiplier = stats.attack_cooldown
 	add_child(weapons)
 
 
@@ -151,7 +152,7 @@ func _physics_process(delta: float) -> void:
 	_move(delta)
 
 	if not _in_jump:
-		stamina = minf(stamina + STAMINA_REGEN * delta, MAX_STAMINA)
+		stamina = minf(stamina + stats.stamina_regen * delta, stats.max_stamina)
 
 	# The shield and attacks cannot be used together.
 	if guard.raised:
@@ -183,7 +184,7 @@ func _update_flight(delta: float) -> void:
 	if not _flying:
 		_wingbeat_left = 0.0
 		return
-	stamina = maxf(stamina - FLIGHT_DRAIN * delta, 0.0)
+	stamina = maxf(stamina - stats.flight_cost * delta, 0.0)
 	if stamina == 0.0:
 		_flying = false
 	_wingbeat_left -= delta
@@ -199,7 +200,7 @@ func _dash() -> void:
 	_dash_direction = move_direction.normalized() if move_direction != Vector3.ZERO \
 			else Vector3.FORWARD.rotated(Vector3.UP, facing_yaw)
 	_dash_time_left = DASH_DURATION
-	dash_cooldown_left = DASH_COOLDOWN
+	dash_cooldown_left = stats.dash_cooldown
 	Sound.play("dash")
 
 	var effects := DashEffects.new()
@@ -217,11 +218,11 @@ func _move(delta: float) -> void:
 
 	if dashing:
 		# The last tick is shortened so the dash lasts exactly DASH_DURATION.
-		var speed := DASH_SPEED * minf(_dash_time_left / delta, 1.0)
+		var speed: float = stats.dash_distance / DASH_DURATION * minf(_dash_time_left / delta, 1.0)
 		velocity = _dash_direction * speed  # flat: height is held in the air
 		_dash_time_left -= delta
 	else:
-		var speed := RUN_SPEED * (FLIGHT_SPEED_MULTIPLIER if _flying else 1.0)
+		var speed: float = stats.flight_speed if _flying else stats.move_speed
 		if guard.raised:
 			speed *= BLOCK_SPEED_MULTIPLIER
 		if is_casting():
@@ -298,7 +299,7 @@ func slow(duration: float) -> void:
 
 
 func heal(amount: float) -> void:
-	health = minf(health + amount, MAX_HEALTH)
+	health = minf(health + amount, stats.max_health)
 	_say("Healed", Color(0.4, 1.0, 0.5))
 
 
@@ -310,7 +311,6 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		return Combat.Result.HIT
 	if guard.raised and _is_in_front(from_direction):
 		if guard.can_parry():
-			stamina = minf(stamina + PARRY_STAMINA, MAX_STAMINA)
 			_say("Parry", Combat.WHITE)
 			if projectile:
 				_say("Reflected", Combat.WHITE, 0.4)
@@ -319,8 +319,7 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 			struck.emit(Combat.Result.PARRIED)
 			return Combat.Result.PARRIED
 
-		stamina = maxf(stamina - damage, 0.0)
-		if stamina == 0.0:
+		if guard.spend_charge():
 			_say("Guard broken", Combat.YELLOW)
 			stun(GUARD_BREAK_STUN, false)
 		else:
@@ -328,8 +327,12 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		struck.emit(Combat.Result.BLOCKED)
 		return Combat.Result.BLOCKED
 
-	health = maxf(health - damage, 0.0)
-	_say(str(roundi(damage)), Combat.ORANGE)
+	var rolled := Combat.roll_damage(damage, attacker)
+	health = maxf(health - rolled[0], 0.0)
+	if rolled[1]:
+		_say("%d!" % roundi(rolled[0]), Combat.CRIT)
+	else:
+		_say(str(roundi(rolled[0])), Combat.ORANGE)
 	var away := -Vector3(from_direction.x, 0.0, from_direction.z).normalized()
 	_knock_velocity = away * (push / KNOCKBACK_TIME)
 	_knock_left = KNOCKBACK_TIME
@@ -398,7 +401,7 @@ func net_state() -> Array:
 	return [position, facing_yaw, health, stamina, stun_left, dash_cooldown_left, _flying,
 			guard.raised, guard.can_parry(), caster.winding_up.colour if caster.winding_up
 			else Color.TRANSPARENT, weapons.using_blade, _model.swing_angle(),
-			_model.trail_shown(), cooldowns]
+			_model.trail_shown(), cooldowns, guard.charges, guard.recharge]
 
 
 func apply_state(state: Array) -> void:
@@ -420,6 +423,8 @@ func apply_state(state: Array) -> void:
 	_model.set_swing(state[11], state[12])
 	for i in mini(caster.slots.size(), state[13].size()):
 		caster.set_cooldown_fraction(caster.slots[i], state[13][i])
+	guard.charges = state[14]
+	guard.recharge = state[15]
 
 
 func _process(delta: float) -> void:
