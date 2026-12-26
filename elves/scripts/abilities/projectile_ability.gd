@@ -15,6 +15,10 @@ func is_aimed() -> bool:
 	return true
 
 
+func show_preview(preview: Node3D, caster: Node3D, _yaw: float, aim_point: Vector3) -> void:
+	preview.show_path(caster, self, aim_point)
+
+
 func is_useful(_caster: Node3D, distance: float) -> bool:
 	return distance > 3.2 and distance < max_range
 

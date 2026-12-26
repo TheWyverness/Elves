@@ -11,6 +11,18 @@ const Effects := preload("res://scripts/ability_effects.gd")
 @export var max_height_gap := 3.0
 
 
+func is_held() -> bool:
+	return true
+
+
+func show_preview(preview: Node3D, caster: Node3D, yaw: float, _aim_point: Vector3) -> void:
+	var found := Combat.targets_in_arc(caster, yaw, radius, TAU, max_height_gap)
+	# A guest does not know who is in the air, so she counts everyone in range.
+	var lands := found.any(func(target: Node3D) -> bool:
+		return caster.puppet or not (target.has_method("is_airborne") and target.is_airborne()))
+	preview.show_area(caster, yaw, radius, TAU, colour, lands)
+
+
 func is_useful(_caster: Node3D, distance: float) -> bool:
 	return distance < radius
 

@@ -7,15 +7,13 @@ signal join_requested(share_code: String)
 signal cancel_requested
 
 const ScholarScreen := preload("res://scripts/fortress/scholar_screen.gd")
+const BlacksmithScreen := preload("res://scripts/fortress/blacksmith_screen.gd")
 const VaultScreen := preload("res://scripts/fortress/vault_screen.gd")
 const WorldMapScreen := preload("res://scripts/world/world_map_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
 const Profile := preload("res://scripts/profile.gd")
-const Loot := preload("res://scripts/fortress/loot.gd")
-const Weapons := preload("res://scripts/weapons.gd")
 const Sound := preload("res://scripts/sound.gd")
-const ItemPopup := preload("res://scripts/fortress/item_popup.gd")
 
 const MODULES: Array[Module] = [
 	preload("res://modules/blacksmith.tres"),
@@ -39,9 +37,9 @@ var _open: Module
 var _ui: CanvasLayer
 var _scholar: ScholarScreen  # null unless open
 var _vault: VaultScreen  # null unless open
+var _blacksmith: BlacksmithScreen  # null unless open
 var _typed_code := ""
 var _map_screen: WorldMapScreen  # null unless open
-var _forge_kind := "sword"  # the item type picked at the Blacksmith
 
 
 func _ready() -> void:
@@ -128,6 +126,9 @@ func _show_module(module: Module) -> void:
 	if module.id == "vaultkeeper":
 		_open_vault(module)
 		return
+	if module.id == "blacksmith":
+		_open_blacksmith(module)
+		return
 	# _open is already the world map only while its side panel is showing.
 	if module.id == "world_map" and _open != module:
 		_open_map(module)
@@ -142,7 +143,6 @@ func _show_module(module: Module) -> void:
 	_label(module.description)
 	_content.add_child(HSeparator.new())
 	match module.id:
-		"blacksmith": _blacksmith_page()
 		"world_map": _map_page()
 	_content.add_child(HSeparator.new())
 
@@ -166,95 +166,8 @@ func _upgrade(module: Module) -> void:
 	Sound.play("mend")
 	_view.build(module, profile.level(module))
 	_refresh_signs()
-	if module.id not in ["scholar", "vaultkeeper"]:
+	if module.id not in ["blacksmith", "scholar", "vaultkeeper"]:
 		_show_module.call_deferred(module)
-
-
-func _blacksmith_page() -> void:
-	var stats := profile.stats()
-	for weapon: Array in [["Blade", Weapons.BLADE_DAMAGE, Weapons.BLADE_INTERVAL],
-			["Bow", Weapons.BOW_DAMAGE, Weapons.BOW_INTERVAL]]:
-		_label("%s: %.1f damage, every %.2f s" % [weapon[0],
-				weapon[1] * stats.attack_damage, weapon[2] * stats.attack_cooldown])
-	_forge_section()
-	_melt_section()
-
-
-func _forge_section() -> void:
-	_content.add_child(HSeparator.new())
-	_label("Forge", 22)
-	_label("%d ingots make one random item of the next rarity." % Profile.FORGE_COST, 13)
-	var picker := OptionButton.new()
-	picker.custom_minimum_size.y = 36
-	for kind: String in Loot.KINDS:
-		picker.add_item(Loot.KINDS[kind])
-		picker.set_item_metadata(-1, kind)
-		if kind == _forge_kind:
-			picker.select(picker.item_count - 1)
-	_content.add_child(picker)
-
-	var buttons: Array[Button] = []
-	for rarity in Loot.RARITIES.size():
-		var held := _label("%s ingots: %d" % [Loot.RARITIES[rarity].name, profile.ingots[rarity]])
-		held.add_theme_color_override("font_color", Loot.RARITIES[rarity].colour)
-		if rarity == Loot.RARITIES.size() - 1:
-			break  # nothing is above the last rarity
-		var button := _button("", _forge.bind(rarity))
-		button.disabled = not profile.can_forge(rarity)
-		buttons.append(button)
-
-	# The buttons name what they will make, so they follow the picker.
-	var name_buttons := func() -> void:
-		for rarity in buttons.size():
-			buttons[rarity].text = "Forge %s %s" % [Loot.RARITIES[rarity + 1].name,
-					Loot.KINDS[_forge_kind]]
-	name_buttons.call()
-	picker.item_selected.connect(func(index: int) -> void:
-		_forge_kind = picker.get_item_metadata(index)
-		name_buttons.call())
-
-
-func _melt_section() -> void:
-	_content.add_child(HSeparator.new())
-	_label("Melt down", 22)
-	_label("An item becomes 1 ingot of its rarity. This cannot be undone. "
-			+ "Unequip an item at the Scholar to melt it.", 13)
-	if profile.stash.is_empty():
-		_label("Your stash is empty.")
-		return
-	# Newest first.
-	for i in range(profile.stash.size() - 1, -1, -1):
-		var is_worn := i in profile.gear.values()
-		_item_labels(profile.stash[i], "  (worn)" if is_worn else "")
-		if not is_worn:
-			_button("Melt into %s ingot" % Loot.RARITIES[profile.stash[i].rarity].name,
-					_melt.bind(i))
-
-
-# Both rebuild the panel afterwards, deferred so the pressed button is done with.
-func _forge(rarity: int) -> void:
-	var item := profile.forge(rarity, _forge_kind)
-	if item.is_empty():
-		return
-	Sound.play("mend")
-	_show_module.call_deferred(_open)
-	var popup := ItemPopup.new()
-	popup.item = item
-	add_child(popup)
-
-
-func _melt(index: int) -> void:
-	if not profile.melt(index):
-		return
-	Sound.play("block")
-	_show_module.call_deferred(_open)
-
-
-## An item's name in its rarity colour, with its bonuses under it.
-func _item_labels(item: Dictionary, suffix := "") -> void:
-	var name_label := _label(Loot.title(item) + suffix)
-	name_label.add_theme_color_override("font_color", Loot.colour(item))
-	_label(Loot.describe(item), 13)
 
 
 func _open_scholar(module: Module) -> void:
@@ -296,6 +209,27 @@ func _open_vault(module: Module) -> void:
 func _close_vault() -> void:
 	_vault.queue_free()
 	_vault = null
+	_ui.visible = true
+
+
+func _open_blacksmith(module: Module) -> void:
+	if _blacksmith:
+		return
+	_close()
+	_ui.visible = false
+	_blacksmith = BlacksmithScreen.new()
+	_blacksmith.profile = profile
+	_blacksmith.module = module
+	_blacksmith.closed.connect(_close_blacksmith)
+	_blacksmith.upgrade_requested.connect(func() -> void:
+		_upgrade(module)
+		_blacksmith.refresh())
+	add_child(_blacksmith)
+
+
+func _close_blacksmith() -> void:
+	_blacksmith.queue_free()
+	_blacksmith = null
 	_ui.visible = true
 
 

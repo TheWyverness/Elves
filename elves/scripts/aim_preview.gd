@@ -1,10 +1,14 @@
 extends Node3D
-## The path and reticle shown while a spell is held, before it is fired.
+## What is shown while an ability is held: a spell's path and reticle, or the
+## area a melee attack covers.
 
 const Combat := preload("res://scripts/combat.gd")
 
 var _path: MeshInstance3D
 var _reticle: MeshInstance3D
+var _area: MeshInstance3D
+var _area_shape := Vector2.ZERO  # reach and arc the area mesh was built for
+var _area_material: StandardMaterial3D
 var _material := StandardMaterial3D.new()
 
 
@@ -24,6 +28,12 @@ func _ready() -> void:
 	torus.inner_radius = 0.8
 	torus.outer_radius = 1.0
 	_reticle = _add(torus)
+
+	_area = _add(ArrayMesh.new())
+	_area_material = _material.duplicate()
+	_area_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_area_material.no_depth_test = true  # or the hills would hide part of it
+	_area.material_override = _area_material
 	visible = false
 
 
@@ -52,7 +62,39 @@ func show_path(caster: Node3D, spell: Resource, aim_point: Vector3) -> void:
 			turn * Basis.from_scale(Vector3(width, length, width)), from + direction * length / 2.0)
 	_reticle.global_transform = Transform3D(
 			turn * Basis.from_scale(Vector3.ONE * (width + 0.25)), to)
+	_path.visible = true
+	_reticle.visible = true
+	_area.visible = false
 	visible = true
+
+
+## A flat slice around the caster's feet. An arc of TAU is a full circle.
+func show_area(caster: Node3D, yaw: float, reach: float, arc: float, colour: Color,
+		has_target: bool) -> void:
+	if _area_shape != Vector2(reach, arc):
+		_area_shape = Vector2(reach, arc)
+		_area.mesh = _slice(reach, arc)
+	# Brighter when the attack would land on someone.
+	_area_material.albedo_color = Color(colour, 0.45 if has_target else 0.22)
+	_area.global_transform = Transform3D(
+			Basis(Vector3.UP, yaw), caster.global_position + Vector3.UP * 0.1)
+	_path.visible = false
+	_reticle.visible = false
+	_area.visible = true
+	visible = true
+
+
+func _slice(reach: float, arc: float) -> ArrayMesh:
+	const STEPS := 48
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in STEPS:
+		var from := lerpf(-arc / 2.0, arc / 2.0, float(i) / STEPS)
+		var to := lerpf(-arc / 2.0, arc / 2.0, float(i + 1) / STEPS)
+		surface.add_vertex(Vector3.ZERO)
+		surface.add_vertex(Vector3.FORWARD.rotated(Vector3.UP, from) * reach)
+		surface.add_vertex(Vector3.FORWARD.rotated(Vector3.UP, to) * reach)
+	return surface.commit()
 
 
 func _add(mesh: Mesh) -> MeshInstance3D:

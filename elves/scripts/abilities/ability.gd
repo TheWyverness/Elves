@@ -16,6 +16,16 @@ func is_aimed() -> bool:
 	return false
 
 
+## Whether a person holds the key to see where it will land and releases to use it.
+func is_held() -> bool:
+	return is_aimed()
+
+
+## Draws where a held ability will land.
+func show_preview(_preview: Node3D, _caster: Node3D, _yaw: float, _aim_point: Vector3) -> void:
+	pass
+
+
 ## Whether the computer should bother using it from here.
 func is_useful(_caster: Node3D, _distance: float) -> bool:
 	return true

@@ -16,7 +16,7 @@ var abilities: Array[Ability] = []  # for Q, E and R
 var can_cycle := false  # training only: keys 1, 2 and 3 change abilities
 
 var _attack_locked := true  # ignores clicks made on menus
-var _aiming_slot := -1      # which spell is being held, or -1
+var _aiming_slot := -1      # which ability is being held, or -1
 var _preview: AimPreview
 var _seen_jumps := 0
 var _seen_dashes := 0
@@ -52,9 +52,9 @@ func _physics_process(delta: float) -> void:
 	_preview.visible = false
 	if puppet:
 		_move_puppet(delta)
-		# A guest's own fighter: the host decides, but the aim line is drawn here.
+		# A guest's own fighter: the host decides, but the preview is drawn here.
 		if local and _aiming_slot >= 0 and intent.ability_held[_aiming_slot]:
-			_preview.show_path(self, caster.slots[_aiming_slot], intent.aim)
+			caster.slots[_aiming_slot].show_preview(_preview, self, intent.yaw, intent.aim)
 		return
 	if local:
 		read_local_input()
@@ -122,7 +122,7 @@ func _use_abilities() -> void:
 				_aiming_slot = -1
 				caster.cycle(slot)
 
-	# The shield cancels a held spell.
+	# The shield cancels a held ability.
 	if wants_block:
 		_aiming_slot = -1
 		return
@@ -134,7 +134,7 @@ func _use_abilities() -> void:
 		if not caster.is_ready(ability):
 			continue
 		weapons.cancel()
-		if ability.is_aimed():
+		if ability.is_held():
 			_aiming_slot = slot
 		else:
 			_aiming_slot = -1
@@ -145,7 +145,7 @@ func _use_abilities() -> void:
 	var held := caster.slots[_aiming_slot]
 	if intent.ability_held[_aiming_slot]:
 		if local:
-			_preview.show_path(self, held, aim_point)
+			held.show_preview(_preview, self, facing_yaw, aim_point)
 	else:
 		_aiming_slot = -1
 		caster.cast(self, held, aim_point)

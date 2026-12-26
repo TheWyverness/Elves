@@ -74,11 +74,16 @@ func equip(slot: String, index: int) -> void:
 func discard(index: int) -> void:
 	if index in gear.values():
 		return
+	_remove(index)
+	save()
+
+
+## Takes an item out of the stash, keeping the worn slots pointing at their items.
+func _remove(index: int) -> void:
 	stash.remove_at(index)
 	for slot: String in gear:
 		if gear[slot] > index:
 			gear[slot] -= 1
-	save()
 
 
 ## Turns an item that is not being worn into one ingot of its rarity.
@@ -88,6 +93,24 @@ func melt(index: int) -> bool:
 	ingots[stash[index].rarity] += 1
 	discard(index)  # also saves
 	return true
+
+
+## Where in the stash the unworn items of this rarity are.
+func unworn(rarity: int) -> Array:
+	return range(stash.size()).filter(func(i: int) -> bool:
+		return stash[i].rarity == rarity and not i in gear.values())
+
+
+## Melts every unworn item of this rarity. Returns how many were melted.
+func melt_all(rarity: int) -> int:
+	var found := unworn(rarity)
+	found.reverse()  # from the end, so the indices still to do do not shift
+	for index: int in found:
+		_remove(index)
+	if not found.is_empty():
+		ingots[rarity] += found.size()
+		save()
+	return found.size()
 
 
 ## Whether there are enough ingots of this rarity, and a rarity above it.

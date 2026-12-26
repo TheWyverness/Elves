@@ -82,12 +82,14 @@ Any character can put any ability in any slot.
 |---|---|---|---|
 | Firebolt | 5 s | 22 damage, speed 24, range 24, radius 0.35 | 0.3 s |
 | Frost lance | 7 s | 14 damage, speed 34, range 30, radius 0.22, slows for 2.5 s | 0.25 s |
-| Cleave | 6 s | 26 damage, range 3.8, 180° arc | 0.4 s |
+| Cleave | 6 s | 26 damage split evenly among the enemies hit, range 3.8, 180° arc | 0.4 s |
 | Ground slam | 9 s | 20 damage, radius 4.5, stuns 0.7 s, misses airborne targets | 0.55 s |
 | Mend | 14 s | Heals 22 | 0.6 s |
 
 - The player’s abilities cast instantly.
 - Firebolt and Frost lance: hold the key to show a 3D damage path and reticle, release to fire. Block cancels.
+- Cleave and Ground slam: hold the key to show the area of effect, release to strike. Block cancels.
+- Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 
 ## Hit feedback
@@ -148,7 +150,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 
 | Module | Now | Later |
 |---|---|---|
-| Blacksmith | Shows weapon numbers, melts and forges gear (below) | Weapon upgrades |
+| Blacksmith | Full screen: weapon numbers, melting and forging (below) | Weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
@@ -157,6 +159,8 @@ Upgrades currently change only the look. A new profile has 100 Crystals. Progres
 
 ### Blacksmith: gear crafting
 - **Melt:** any weapon or gear that is not equipped becomes 1 ingot of its own rarity.
+- **Melt All Unequipped Common Items:** one button melts every Common that is not worn into Common ingots.
+- A 2D full screen. Done or Esc returns to the fortress.
 - **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
 - Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
 - Melting and forging cost no Crystals and need no building level. Ingots are saved with the profile.
