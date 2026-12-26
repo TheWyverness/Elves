@@ -150,7 +150,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 |---|---|---|
 | Blacksmith | Shows weapon numbers, melts and forges gear (below) | Weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
-| Vaultkeeper | Shows Crystals and the stash, discards items | Trading |
+| Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
@@ -160,6 +160,13 @@ Upgrades currently change only the look. A new profile has 100 Crystals. Progres
 - **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
 - Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
 - Melting and forging cost no Crystals and need no building level. Ingots are saved with the profile.
+
+### Vaultkeeper: the stash
+A 2D full screen. Done or Esc returns to the fortress.
+
+- Items are listed by rarity, Legendary first, then alphabetically by name within a rarity.
+- **Filter by effect:** All effects, Attack (damage, cooldown), Block and parry (charges, window), Critical hits (chance, damage), Dash (distance, cooldown), Flight (speed, cost), HP, Move speed or Stamina (total, regeneration). An item with several bonuses shows under each filter that applies.
+- Items that are not worn can be discarded.
 
 ### Scholar: character setup
 A 2D full screen. Done or Esc returns to the fortress. Choices save at once.

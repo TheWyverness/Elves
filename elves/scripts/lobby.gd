@@ -7,6 +7,7 @@ signal join_requested(share_code: String)
 signal cancel_requested
 
 const ScholarScreen := preload("res://scripts/fortress/scholar_screen.gd")
+const VaultScreen := preload("res://scripts/fortress/vault_screen.gd")
 const WorldMapScreen := preload("res://scripts/world/world_map_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
@@ -37,6 +38,7 @@ var _content: VBoxContainer
 var _open: Module
 var _ui: CanvasLayer
 var _scholar: ScholarScreen  # null unless open
+var _vault: VaultScreen  # null unless open
 var _typed_code := ""
 var _map_screen: WorldMapScreen  # null unless open
 var _forge_kind := "sword"  # the item type picked at the Blacksmith
@@ -123,6 +125,9 @@ func _show_module(module: Module) -> void:
 	if module.id == "scholar":
 		_open_scholar(module)
 		return
+	if module.id == "vaultkeeper":
+		_open_vault(module)
+		return
 	# _open is already the world map only while its side panel is showing.
 	if module.id == "world_map" and _open != module:
 		_open_map(module)
@@ -138,7 +143,6 @@ func _show_module(module: Module) -> void:
 	_content.add_child(HSeparator.new())
 	match module.id:
 		"blacksmith": _blacksmith_page()
-		"vaultkeeper": _vault_page()
 		"world_map": _map_page()
 	_content.add_child(HSeparator.new())
 
@@ -162,7 +166,7 @@ func _upgrade(module: Module) -> void:
 	Sound.play("mend")
 	_view.build(module, profile.level(module))
 	_refresh_signs()
-	if module.id != "scholar":
+	if module.id not in ["scholar", "vaultkeeper"]:
 		_show_module.call_deferred(module)
 
 
@@ -274,20 +278,25 @@ func _close_scholar() -> void:
 	_ui.visible = true
 
 
-func _vault_page() -> void:
-	_label("Crystals held: %d" % profile.crystals)
-	if profile.stash.is_empty():
-		_label("Your stash is empty. Win a fight to find loot.")
+func _open_vault(module: Module) -> void:
+	if _vault:
 		return
-	_label("Stash: %d items. Wear them at the Scholar." % profile.stash.size())
-	# Newest first.
-	for i in range(profile.stash.size() - 1, -1, -1):
-		var is_worn := i in profile.gear.values()
-		_item_labels(profile.stash[i], "  (worn)" if is_worn else "")
-		if not is_worn:
-			_button("Discard", func() -> void:
-				profile.discard(i)
-				_show_module.call_deferred(_open))
+	_close()
+	_ui.visible = false
+	_vault = VaultScreen.new()
+	_vault.profile = profile
+	_vault.module = module
+	_vault.closed.connect(_close_vault)
+	_vault.upgrade_requested.connect(func() -> void:
+		_upgrade(module)
+		_vault.refresh())
+	add_child(_vault)
+
+
+func _close_vault() -> void:
+	_vault.queue_free()
+	_vault = null
+	_ui.visible = true
 
 
 func _open_map(module: Module) -> void:
