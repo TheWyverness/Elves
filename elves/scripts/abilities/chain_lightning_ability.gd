@@ -35,7 +35,7 @@ func use(caster: Node3D, _aim_point: Vector3) -> void:
 		Effects.bolt(caster, from, from + ahead * 4.0, colour)
 		return
 	var momentum: bool = caster.has_momentum()
-	var amount := damage
+	var amount: float = damage * caster.ability_power
 	var source: Node3D = caster
 	var struck: Array[Node3D] = []
 	while target and struck.size() < max_targets:

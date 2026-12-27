@@ -65,6 +65,7 @@ const SUFFIXES := {
 const PER_SIDE := 2
 const BLOCK_CHARGE_RARITY := 3  # a whole charge is strong: Epic and up only
 const SPREAD := 0.25            # a roll is this much above or below its size
+const BONUS_DROP_PER_TIER := 0.02  # chance of another item, per defeated tier
 
 
 ## A new random item. A drop leaves both choices to chance; the Blacksmith
@@ -97,6 +98,13 @@ static func _roll_rarity() -> int:
 		if pick < 0:
 			return i
 	return 0
+
+
+## How many items a win drops: one for sure, then more for the minion tiers
+## beaten. Each full 100% is a sure extra item and the rest is a chance of one.
+static func drop_count(defeated_tiers: int) -> int:
+	var extra := defeated_tiers * BONUS_DROP_PER_TIER
+	return 1 + floori(extra) + int(randf() < fmod(extra, 1.0))
 
 
 ## Whether an item with these bonuses can still take this stat.

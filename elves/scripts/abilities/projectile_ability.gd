@@ -28,7 +28,7 @@ func use(caster: Node3D, aim_point: Vector3) -> void:
 	var spell := Arrow.new()
 	spell.shooter = caster
 	spell.momentum = caster.has_momentum()
-	spell.damage = damage
+	spell.damage = damage * caster.ability_power
 	spell.speed = speed
 	spell.max_range = max_range
 	spell.radius = radius

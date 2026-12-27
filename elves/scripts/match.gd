@@ -151,6 +151,7 @@ func _add_fighters() -> void:
 		if entry.has("minion"):
 			var minion := Minion.new()
 			minion.ranged = entry.minion == "ranged"
+			minion.tier = entry.tier
 			fighter = minion
 		elif entry.peer == -1:
 			fighter = AiFighter.new()
@@ -237,9 +238,21 @@ func _wait(seconds: float) -> void:
 	timer.queue_free()
 
 
-## Names the item this computer's player just found.
-func show_loot(item: Dictionary) -> void:
+## The tiers of all beaten minions added up: Common 1 to Legendary 5.
+func defeated_tiers() -> int:
+	var total := 0
+	for fighter in fighters:
+		if fighter is Minion and fighter.down and fighter.team != player.team:
+			total += fighter.tier + 1
+	return total
+
+
+## Names the items this computer's player just found, the sure drop first.
+func show_loot(items: Array[Dictionary]) -> void:
+	var item := items[0]
 	var text := "%s\n%s" % [Loot.title(item), Loot.describe(item)]
+	for extra in items.slice(1):
+		text += "\nBonus: %s" % Loot.title(extra)
 	if not spoils.items.is_empty() or not spoils.ingots.is_empty():
 		text += "\nFrom chests: %d item(s), %d ingot(s)" % [spoils.items.size(), spoils.ingots.size()]
 	_hud.show_loot(text, Loot.colour(item))

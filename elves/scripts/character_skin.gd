@@ -7,7 +7,8 @@ const CLIPS := "res://assets/placeholder/anims.glb"
 const HAIR := Color(0.12, 0.07, 0.12)
 const HORN := Color(0.85, 0.8, 0.68)
 
-var tint := Color.WHITE  # team colour
+var tint := Color.WHITE  # team colour, or a minion's tier colour
+var solid := false       # paint the armour flat instead of tinting the skin
 var posed := false       # kneeling, bowing or limp: no more walking
 var flying := false      # set by the model; the legs hang still in flight
 
@@ -96,7 +97,31 @@ func _dress(mesh: MeshInstance3D) -> void:
 		material.vertex_color_use_as_albedo = true
 		material.vertex_color_is_srgb = true
 		dressed.surface_set_material(i, material)
+		if solid:
+			_plate(dressed, arrays, flags)
 	mesh.mesh = dressed
+
+
+## Adds the armoured triangles again as a flat shell just above the skin.
+func _plate(mesh: ArrayMesh, arrays: Array, flags: int) -> void:
+	var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var covered := PackedInt32Array()
+	for start in range(0, indices.size(), 3):
+		var corners := indices.slice(start, start + 3)
+		if Array(corners).all(func(at: int) -> bool: return colours[at] == tint):
+			covered.append_array(corners)
+	if covered.is_empty():
+		return
+	var shell := arrays.duplicate()
+	shell[Mesh.ARRAY_INDEX] = covered
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shell, [], {}, flags)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.6
+	material.grow = true
+	material.grow_amount = 0.006
+	mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 
 
 ## at is measured from the feet, with +Z the way the body's mesh faces.

@@ -46,6 +46,8 @@ var peer := -1         # which computer steers her: 0 host, 1+ guest, -1 AI
 var puppet := false    # on a guest: only shows what the host says
 
 var is_minion := false
+var ability_power := 1.0   # multiplies what her abilities do; less for minions
+var solid_armour := false  # armour painted in a flat colour (minion tiers)
 var body_radius := 0.4
 var body_height := 1.8
 var armour_colour := Color.GRAY
@@ -123,6 +125,7 @@ func _ready() -> void:
 	_model = CharacterModel.new()
 	_model.hero = stats.hero
 	_model.armour_colour = armour_colour
+	_model.solid_armour = solid_armour
 	add_child(_model)
 	_model.rotation.y = facing_yaw
 	_goal = position

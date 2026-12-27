@@ -190,6 +190,8 @@ The one in-game currency. It buys stat ranks and building upgrades. It is gained
 ## Loot
 Each win against the computer (Duel or Co-op) drops one item per player, of a random type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet), with random different stats. Weapons share the rarities, stats and naming of gear. Their bonuses count whichever weapon is in hand. Versus and Training drop nothing.
 
+Beaten minions add a chance of **bonus items**: 2% per tier point (Common 1, Uncommon 2, Rare 3, Epic 4, Legendary 5), added over the whole battle. Past 100% one bonus item is sure and the rest is the chance of another. Enemy heroes add nothing. Bonus items roll rarity like any drop.
+
 | Rarity | Colour | Drop chance | Stats | Size of each |
 |---|---|---|---|---|
 | Common | White | 55% | 1 | 1× |
@@ -263,7 +265,22 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Per hero:** weapons, gear and stat ranks belong to the chosen character. An item can only be on one hero; picking one the other hero wears moves it.
 
 ## World map and minions
-Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 45% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), melee or ranged. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+
+### Minion tiers
+Each minion rolls a tier when the battle is made, with the loot drop chances (chests aside). Armour and wings take the tier's rarity colour in place of the enemy red. The multipliers apply to the Common numbers above, incubus or not.
+
+| Tier | Chance | HP | Damage | Attack cooldown | Speed | Dash (cooldown) | Abilities | Ability damage |
+|---|---|---|---|---|---|---|---|---|
+| Common | 55% | 1× | 1× | 1× | 1× | No | 0 | - |
+| Uncommon | 27% | 1.35× | 1.15× | 0.93× | 1.05× | No | 0 | - |
+| Rare | 12% | 1.8× | 1.35× | 0.85× | 1.1× | 4 s | 1 | 50% |
+| Epic | 5% | 2.5× | 1.6× | 0.77× | 1.15× | 3 s | 2 | 65% |
+| Legendary | 1% | 3.5× | 2× | 0.68× | 1.25× | 2.2 s | 3 | 80% |
+
+- Abilities are random and different, and use the AI's wind-up warning. Ability damage is a share of a hero's; stuns, slows and knockback are unchanged.
+- Dash follows the hero rules (stamina, momentum, 6 damage on contact). A minion dashes out of the way of shots (25% / 40% / 55% by tier), a melee one to close in from 4 to 9 away, a ranged one to get away from under 4.
+- A minion with a ready ability that needs close range walks in to use it.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.

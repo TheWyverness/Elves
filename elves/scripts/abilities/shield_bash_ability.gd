@@ -30,7 +30,7 @@ func use(caster: Node3D, _aim_point: Vector3) -> void:
 	var momentum: bool = caster.has_momentum()
 	for target in Combat.targets_in_arc(caster, caster.facing_yaw, reach, arc):
 		var from: Vector3 = caster.global_position - target.global_position
-		var result: Combat.Result = target.take_hit(damage, caster, from, false, knockback,
+		var result: Combat.Result = target.take_hit(damage * caster.ability_power, caster, from, false, knockback,
 				false, momentum, Combat.Blow.SLAM)
 		if result == Combat.Result.HIT:
 			target.stun(stun_time)

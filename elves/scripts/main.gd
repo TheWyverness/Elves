@@ -183,9 +183,12 @@ func _reward() -> void:
 		profile.stash.append(found)
 	for rarity: int in _match.spoils.ingots:
 		profile.ingots[rarity] += 1
-	var item := Loot.roll()
-	profile.add_item(item)  # also saves
-	_match.show_loot(item)
+	var items: Array[Dictionary] = []
+	for i in Loot.drop_count(_match.defeated_tiers()):
+		var item := Loot.roll()
+		profile.add_item(item)  # also saves
+		items.append(item)
+	_match.show_loot(items)
 
 
 func _unhandled_input(event: InputEvent) -> void:

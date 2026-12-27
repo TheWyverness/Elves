@@ -28,7 +28,7 @@ func use(caster: Node3D, _aim_point: Vector3) -> void:
 	Effects.fan(caster, reach, arc, colour)
 	var targets := Combat.targets_in_arc(caster, caster.facing_yaw, reach, arc)
 	# Shared out before anyone is hit. A blocker still takes up her share.
-	var share := damage / maxi(targets.size(), 1)
+	var share: float = damage * caster.ability_power / maxi(targets.size(), 1)
 	var momentum: bool = caster.has_momentum()
 	for target in targets:
 		var from: Vector3 = caster.global_position - target.global_position

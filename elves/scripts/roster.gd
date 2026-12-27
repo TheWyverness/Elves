@@ -5,6 +5,7 @@ extends RefCounted
 const Caster := preload("res://scripts/caster.gd")
 const Stats := preload("res://scripts/stats.gd")
 const Arena := preload("res://scripts/arena.gd")
+const Loot := preload("res://scripts/fortress/loot.gd")
 
 const AI := -1
 const COOP_OPPONENTS := 2
@@ -45,6 +46,7 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary) -> Dicti
 		for enemy: Dictionary in enemies:
 			var stats := _ai_stats()
 			if enemy.has("minion"):
+				enemy["tier"] = Loot.roll().rarity  # as rare as a dropped item
 				stats = Stats.compute({}, {},
 						"elsavier" if enemy.minion == "incubus" else Stats.DEFAULT_HERO)
 			enemy.merge({"team": 1, "peer": AI, "loadout": [], "stats": stats})

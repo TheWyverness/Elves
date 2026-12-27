@@ -33,7 +33,7 @@ func _physics_process(delta: float) -> void:
 	for target in Combat.targets_in_arc(caster, caster.facing_yaw, ability.reach, arc):
 		var from: Vector3 = caster.global_position - target.global_position
 		# Remote: parrying a flame blocks it but does not stun the caster.
-		target.take_hit(ability.damage, caster, from, false, ability.knockback, false,
+		target.take_hit(ability.damage * caster.ability_power, caster, from, false, ability.knockback, false,
 				momentum, Combat.Blow.BLAST, true)
 	if _burnt >= ability.burns:
 		queue_free()

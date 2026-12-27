@@ -5,6 +5,7 @@ extends Node3D
 const CharacterSkin := preload("res://scripts/character_skin.gd")
 
 var armour_colour := Color(0.15, 0.35, 0.85)
+var solid_armour := false  # a flat colour, so that pale ones do not look bare
 var hero := "wyverness"  # set before adding to the scene
 var flying := false  # set by the player; makes the wings beat
 
@@ -112,6 +113,7 @@ func _wear_skin(male: bool) -> void:
 		shape.visible = false
 	_skin = CharacterSkin.new()
 	_skin.tint = armour_colour
+	_skin.solid = solid_armour
 	if male:
 		_skin.scale = Vector3(1.12, 1.05, 1.12)
 	add_child(_skin)
@@ -358,7 +360,7 @@ func _add_wing(side: float) -> void:
 			surface.add_vertex(Vector3(local.x * side, local.y, local.z))
 	surface.generate_normals()
 
-	var membrane := _material(armour_colour.darkened(0.45))
+	var membrane := _material(armour_colour.darkened(0.2 if solid_armour else 0.45))
 	membrane.cull_mode = BaseMaterial3D.CULL_DISABLED  # visible from both sides
 	var wing := MeshInstance3D.new()
 	wing.mesh = surface.commit()

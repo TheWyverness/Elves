@@ -36,7 +36,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		# The shield must face the archer.
 		var from: Vector3 = caster.global_position - target.global_position
-		target.take_hit(ability.damage, caster, from, false, ability.knockback, false,
+		target.take_hit(ability.damage * caster.ability_power, caster, from, false, ability.knockback, false,
 				momentum, Combat.Blow.PIERCE, true)
 	if ticks <= 0:
 		queue_free()
