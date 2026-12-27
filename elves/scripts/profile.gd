@@ -1,6 +1,7 @@
 extends RefCounted
 ## What carries over between sessions: Crystals, building levels, stat upgrades,
-## character setup, gear and ingots.
+## character setup, gear and ingots. Upgrades and gear belong to one hero each;
+## Crystals, the stash and ingots are shared.
 
 const Module := preload("res://scripts/fortress/module.gd")
 const Equipment := preload("res://scripts/fortress/equipment.gd")
@@ -12,14 +13,21 @@ const DUEL_REWARD := 50
 const FORGE_COST := 4  # ingots of one rarity for an item of the next
 
 var crystals := 100  # enough for one upgrade straight away
-var upgrades := {}  # stat id -> rank bought
+var upgrades := _per_hero()  # hero id -> {stat id -> rank bought}
 var levels := {}  # module id -> level, missing means 1
 var loadout: Array[int] = [0, 1, 2]  # which abilities are on Q, E and R
 var character := "wyverness"
 var stash: Array[Dictionary] = []  # every item owned, worn or not
-var gear := {}  # weapon or gear slot id -> index into stash, missing means empty
+var gear := _per_hero()  # hero id -> {slot id -> index into stash}, missing means empty
 var ingots: Array[int] = [0, 0, 0, 0, 0]  # how many of each rarity, as in loot.gd
 var server := "ws://127.0.0.1:9080"  # the share-code relay
+
+
+static func _per_hero() -> Dictionary:
+	var result := {}
+	for hero: String in Stats.HEROES:
+		result[hero] = {}
+	return result
 
 
 func level(module: Module) -> int:
@@ -41,16 +49,25 @@ func upgrade(module: Module) -> bool:
 	return true
 
 
-func stats() -> Dictionary:
-	return Stats.compute(upgrades, worn(), character)
+## The stats of a hero, or of the chosen one if none is named.
+func stats(hero := character) -> Dictionary:
+	return Stats.compute(upgrades[hero], worn(hero), hero)
 
 
-## The items being worn: slot id -> item.
-func worn() -> Dictionary:
+## The items a hero is wearing: slot id -> item.
+func worn(hero := character) -> Dictionary:
 	var items := {}
-	for slot: String in gear:
-		items[slot] = stash[gear[slot]]
+	for slot: String in gear[hero]:
+		items[slot] = stash[gear[hero][slot]]
 	return items
+
+
+## Which hero is wearing this stash item, or "" if nobody is.
+func wearer(index: int) -> String:
+	for hero: String in gear:
+		if index in gear[hero].values():
+			return hero
+	return ""
 
 
 func add_item(item: Dictionary) -> void:
@@ -58,21 +75,23 @@ func add_item(item: Dictionary) -> void:
 	save()
 
 
-## Wears an item from the stash, or empties the slot if index is -1.
-func equip(slot: String, index: int) -> void:
-	for other: String in gear.keys():
-		if gear[other] == index:
-			gear.erase(other)  # one ring cannot be on both hands
+## Puts a stash item on a hero, or empties the slot if index is -1. There is only
+## one of each item, so it comes off whoever (and wherever) had it before.
+func equip(slot: String, index: int, hero := character) -> void:
 	if index < 0:
-		gear.erase(slot)
+		gear[hero].erase(slot)
 	else:
-		gear[slot] = index
+		for who: String in gear:
+			for other: String in gear[who].keys():
+				if gear[who][other] == index:
+					gear[who].erase(other)
+		gear[hero][slot] = index
 	save()
 
 
-## Throws away an item that is not being worn.
+## Throws away an item that nobody is wearing.
 func discard(index: int) -> void:
-	if index in gear.values():
+	if wearer(index) != "":
 		return
 	_remove(index)
 	save()
@@ -81,14 +100,15 @@ func discard(index: int) -> void:
 ## Takes an item out of the stash, keeping the worn slots pointing at their items.
 func _remove(index: int) -> void:
 	stash.remove_at(index)
-	for slot: String in gear:
-		if gear[slot] > index:
-			gear[slot] -= 1
+	for hero: String in gear:
+		for slot: String in gear[hero]:
+			if gear[hero][slot] > index:
+				gear[hero][slot] -= 1
 
 
 ## Turns an item that is not being worn into one ingot of its rarity.
 func melt(index: int) -> bool:
-	if index < 0 or index >= stash.size() or index in gear.values():
+	if index < 0 or index >= stash.size() or wearer(index) != "":
 		return false
 	ingots[stash[index].rarity] += 1
 	discard(index)  # also saves
@@ -98,7 +118,7 @@ func melt(index: int) -> bool:
 ## Where in the stash the unworn items of this rarity are.
 func unworn(rarity: int) -> Array:
 	return range(stash.size()).filter(func(i: int) -> bool:
-		return stash[i].rarity == rarity and not i in gear.values())
+		return stash[i].rarity == rarity and wearer(i) == "")
 
 
 ## Melts every unworn item of this rarity. Returns how many were melted.
@@ -129,13 +149,14 @@ func forge(rarity: int, kind: String) -> Dictionary:
 	return item
 
 
-func buy_upgrade(id: String) -> bool:
-	var rank: int = upgrades.get(id, 0)
-	var cost := Stats.cost(id, rank, character)
-	if Stats.at_limit(id, stats()[id]) or cost == 0 or crystals < cost:
+## Buys the next rank of a stat for one hero.
+func buy_upgrade(id: String, hero := character) -> bool:
+	var rank: int = upgrades[hero].get(id, 0)
+	var cost := Stats.cost(id, rank, hero)
+	if Stats.at_limit(id, stats(hero)[id]) or cost == 0 or crystals < cost:
 		return false
 	crystals -= cost
-	upgrades[id] = rank + 1
+	upgrades[hero][id] = rank + 1
 	save()
 	return true
 
@@ -143,11 +164,11 @@ func buy_upgrade(id: String) -> bool:
 func save() -> void:
 	var file := ConfigFile.new()
 	file.set_value("fortress", "crystals", crystals)
-	file.set_value("fortress", "upgrades", upgrades)
+	file.set_value("fortress", "hero_upgrades", upgrades)
 	file.set_value("fortress", "levels", levels)
 	file.set_value("fortress", "loadout", loadout)
 	file.set_value("fortress", "character", character)
-	file.set_value("fortress", "gear", gear)
+	file.set_value("fortress", "hero_gear", gear)
 	file.set_value("fortress", "stash", stash)
 	file.set_value("fortress", "ingots", ingots)
 	file.set_value("online", "server", server)
@@ -161,7 +182,7 @@ func load_saved() -> void:
 	# Saves from before Crystals kept the same amount as gold.
 	crystals = file.get_value("fortress", "crystals",
 			file.get_value("fortress", "gold", crystals))
-	upgrades = Stats.checked_upgrades(file.get_value("fortress", "upgrades", {}))
+	_load_upgrades(file)
 	levels = file.get_value("fortress", "levels", levels)
 	server = file.get_value("online", "server", server)
 	var saved: Array = file.get_value("fortress", "loadout", loadout)
@@ -169,6 +190,17 @@ func load_saved() -> void:
 		loadout.assign(saved)
 	_load_equipment(file)
 	_load_ingots(file)
+
+
+## Saves from before each hero had their own ranks held one set for both, so
+## both heroes start with it and neither gets weaker.
+func _load_upgrades(file: ConfigFile) -> void:
+	var saved: Variant = file.get_value("fortress", "hero_upgrades", {})
+	var shared: Variant = file.get_value("fortress", "upgrades", {})
+	for hero: String in Stats.HEROES:
+		var ranks: Variant = saved.get(hero, {}) if file.has_section_key("fortress", "hero_upgrades") \
+				and saved is Dictionary else shared
+		upgrades[hero] = Stats.checked_upgrades(ranks)
 
 
 ## Saves from before crafting have no ingots.
@@ -187,8 +219,6 @@ func _load_equipment(file: ConfigFile) -> void:
 	if who in Equipment.CHARACTERS:
 		character = who
 	stash.clear()
-	gear.clear()
-	var saved_gear: Dictionary = file.get_value("fortress", "gear", {})
 	var saved_stash: Array = file.get_value("fortress", "stash", [])
 	var moved := {}  # index in the file -> index in the stash
 	for i in saved_stash.size():
@@ -196,8 +226,19 @@ func _load_equipment(file: ConfigFile) -> void:
 		if not item.is_empty():
 			moved[i] = stash.size()
 			stash.append(item)
-	for slot: String in Equipment.GEAR:
-		var saved: Variant = saved_gear.get(slot)  # older saves held item names
-		if saved is int and saved in moved \
-				and stash[moved[saved]].slot == Equipment.GEAR[slot][1]:
-			gear[slot] = moved[saved]
+	# Older saves had one set of gear: it goes to the hero who was chosen, as an
+	# item cannot be on two heroes.
+	var saved_gear: Variant = file.get_value("fortress", "hero_gear",
+			{character: file.get_value("fortress", "gear", {})})
+	gear = _per_hero()
+	if not saved_gear is Dictionary:
+		return
+	for hero: String in gear:
+		var slots: Variant = saved_gear.get(hero, {})
+		if not slots is Dictionary:
+			continue
+		for slot: String in Equipment.GEAR:
+			var saved: Variant = slots.get(slot)  # very old saves held item names
+			if saved is int and saved in moved and wearer(moved[saved]) == "" \
+					and stash[moved[saved]].slot == Equipment.GEAR[slot][1]:
+				gear[hero][slot] = moved[saved]

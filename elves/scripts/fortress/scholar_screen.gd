@@ -80,7 +80,7 @@ func refresh() -> void:
 	_crystals.text = "Crystals: %d" % profile.crystals
 	var stats := profile.stats()
 	for id: String in _stat_rows:
-		var rank: int = profile.upgrades.get(id, 0)
+		var rank: int = profile.upgrades[profile.character].get(id, 0)
 		var cost := Stats.cost(id, rank, profile.character)
 		if Stats.at_limit(id, stats[id]):
 			cost = 0
@@ -88,7 +88,9 @@ func refresh() -> void:
 		var button: Button = _stat_rows[id][1]
 		button.text = "Max" if cost == 0 else "+ %d" % cost
 		button.disabled = cost == 0 or profile.crystals < cost
-		button.tooltip_text = "Rank %d of %d. Costs Crystals." % [rank, Stats.max_rank(id, profile.character)]
+		button.tooltip_text = "%s: rank %d of %d. Costs Crystals." % [
+				Equipment.CHARACTERS[profile.character], rank,
+				Stats.max_rank(id, profile.character)]
 	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
 	var cost := profile.upgrade_cost(module)
 	_upgrade.visible = cost > 0
@@ -108,7 +110,8 @@ func _character_column(column: VBoxContainer) -> void:
 		profile.character = picker.get_item_metadata(index)
 		profile.save()
 		_show_model()
-		refresh())  # base stats differ between heroes
+		_fill_gear()  # each hero has their own gear
+		refresh())    # and their own stats
 	column.add_child(picker)
 
 	# The same model that fights, in a little world of its own.
@@ -176,7 +179,7 @@ func _gear_rows(column: VBoxContainer) -> void:
 	for slot: String in Equipment.GEAR:
 		if not slot in Equipment.WEAPON_SLOTS:
 			_item_row(column, slot)
-	_label(column, "Hover over an item to see its bonuses.", 13)
+	_label(column, "Hover over an item to see its bonuses.\nPicking another hero's item moves it.", 13)
 	_fill_gear()  # the weapon rows too, which were made first
 
 
@@ -209,11 +212,18 @@ func _fill_gear() -> void:
 		var colour := Color.WHITE
 		for i: int in fits:
 			var item := profile.stash[i]
-			picker.add_icon_item(Loot.icon(item), Loot.title(item), i + 1)
-			picker.set_item_tooltip(picker.item_count - 1, Loot.describe(item))
-			if profile.gear.get(slot, -1) == i:
+			var text := Loot.title(item)
+			var help := Loot.describe(item)
+			var who := profile.wearer(i)
+			if who != "":
+				var worn_on: String = "Worn on " + Equipment.CHARACTERS[who]
+				text += " (%s)" % worn_on
+				help += "\n" + worn_on
+			picker.add_icon_item(Loot.icon(item), text, i + 1)
+			picker.set_item_tooltip(picker.item_count - 1, help)
+			if profile.gear[profile.character].get(slot, -1) == i:
 				picker.select(picker.item_count - 1)
-				tooltip = Loot.title(item) + "\n" + Loot.describe(item)
+				tooltip = Loot.title(item) + "\n" + help
 				colour = Loot.colour(item)
 		picker.clip_text = true
 		picker.tooltip_text = tooltip

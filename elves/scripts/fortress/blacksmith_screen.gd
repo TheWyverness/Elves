@@ -5,6 +5,7 @@ extends CanvasLayer
 signal closed
 signal upgrade_requested
 
+const Equipment := preload("res://scripts/fortress/equipment.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const Profile := preload("res://scripts/profile.gd")
@@ -101,11 +102,13 @@ func _column(parent: Node, width: float) -> VBoxContainer:
 
 
 func _build_forge(column: VBoxContainer) -> void:
-	var stats := profile.stats()
-	for weapon: Array in [["Blade", Weapons.BLADE_DAMAGE, Weapons.BLADE_INTERVAL],
-			["Bow", Weapons.BOW_DAMAGE, Weapons.BOW_INTERVAL]]:
-		_label(column, "%s: %.1f damage, every %.2f s" % [weapon[0],
-				weapon[1] * stats.attack_damage, weapon[2] * stats.attack_cooldown])
+	for hero: String in Equipment.CHARACTERS:
+		var stats := profile.stats(hero)
+		_label(column, Equipment.CHARACTERS[hero], 18)
+		for weapon: Array in [["Blade", Weapons.BLADE_DAMAGE, Weapons.BLADE_INTERVAL],
+				["Bow", Weapons.BOW_DAMAGE, Weapons.BOW_INTERVAL]]:
+			_label(column, "%s: %.1f damage, every %.2f s" % [weapon[0],
+					weapon[1] * stats.attack_damage, weapon[2] * stats.attack_cooldown])
 	column.add_child(HSeparator.new())
 	_label(column, "Forge", 22)
 	_label(column, "%d ingots make one random item of the next rarity." % Profile.FORGE_COST, 13)
@@ -196,8 +199,9 @@ func _card(index: int) -> void:
 	var bonuses := _label(column, Loot.describe(item), 13)
 	bonuses.size_flags_vertical = Control.SIZE_EXPAND_FILL  # lines up the buttons
 
-	if index in profile.gear.values():
-		var worn := _label(column, "Worn", 14)
+	var who := profile.wearer(index)
+	if who != "":
+		var worn := _label(column, "Worn on " + Equipment.CHARACTERS[who], 14)
 		worn.custom_minimum_size.y = 40
 		worn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	else:

@@ -5,6 +5,7 @@ extends CanvasLayer
 signal closed
 signal upgrade_requested
 
+const Equipment := preload("res://scripts/fortress/equipment.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const Profile := preload("res://scripts/profile.gd")
@@ -178,8 +179,9 @@ func _card(index: int) -> void:
 	var bonuses := _label(column, Loot.describe(item), 13)
 	bonuses.size_flags_vertical = Control.SIZE_EXPAND_FILL  # lines up the buttons
 
-	if index in profile.gear.values():
-		var worn := _label(column, "Worn", 14)
+	var who := profile.wearer(index)
+	if who != "":
+		var worn := _label(column, "Worn on " + Equipment.CHARACTERS[who], 14)
 		worn.custom_minimum_size.y = 40
 		worn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	else:

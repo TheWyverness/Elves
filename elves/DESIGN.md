@@ -54,7 +54,7 @@ The stats are shown, and ranks bought, on the Scholar's character screen. The AI
 - **HP does not regenerate in battle.** The Mend ability is the one way to heal.
 
 ## Heroes
-The table above is Wyverness. Elsavier is tougher and less agile. Bought ranks and gear are shared and add on top of either hero's base.
+The table above is Wyverness. Elsavier is tougher and less agile. Each hero has their own bought ranks and worn gear, added on top of that hero's base. Crystals, the stash and ingots are shared.
 
 | Base stat | Wyverness | Elsavier |
 |---|---|---|
@@ -230,7 +230,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
 ### Blacksmith: gear crafting
-- **Melt:** any weapon or gear that is not equipped becomes 1 ingot of its own rarity.
+- **Melt:** any weapon or gear that no hero has equipped becomes 1 ingot of its own rarity.
 - **Melt All Unequipped Common Items:** one button melts every Common that is not worn into Common ingots.
 - A 2D full screen. Done or Esc returns to the fortress.
 - **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
@@ -242,7 +242,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 
 - Items are listed by rarity, Legendary first, then alphabetically by name within a rarity.
 - **Filter by effect:** All effects, Attack (damage, cooldown), Block and parry (charges, window), Critical hits (chance, damage), Dash (distance, cooldown), Flight (speed, cost), HP, Move speed or Stamina (total, regeneration). An item with several bonuses shows under each filter that applies.
-- Items that are not worn can be discarded.
+- A worn item says who wears it ("Worn on Wyverness"). Items that nobody wears can be discarded.
 
 ### Scholar: character setup
 A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
@@ -252,6 +252,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Weapons:** one melee (Sword) and one ranged (Bow). Each slot takes items from the stash. An empty slot is the basic weapon, with no bonuses.
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
+- **Per hero:** weapons, gear and stat ranks belong to the chosen character. An item can only be on one hero; picking one the other hero wears moves it.
 
 ## World map and minions
 Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 40% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.

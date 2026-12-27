@@ -86,7 +86,7 @@ func _new_session() -> void:
 	_session.joined.connect(func() -> void:
 		_lobby.set_online("Found the game. Waiting for the host...", "", true)
 		_session.send(["hello", Session.VERSION, Array(profile.loadout),
-				profile.upgrades, profile.worn(), profile.character]))
+				profile.upgrades[profile.character], profile.worn(), profile.character]))
 	_session.peer_left.connect(_on_peer_left)
 	_session.received.connect(_on_message)
 	_session.closed.connect(_on_closed)
