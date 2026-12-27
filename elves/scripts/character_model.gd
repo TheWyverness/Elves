@@ -2,10 +2,13 @@ extends Node3D
 ## Placeholder succubus (Wyverness) or incubus (Elsavier) built from simple
 ## shapes. Models face -Z (Godot's forward).
 
+const CharacterSkin := preload("res://scripts/character_skin.gd")
+
 var armour_colour := Color(0.15, 0.35, 0.85)
 var hero := "wyverness"  # set before adding to the scene
 var flying := false  # set by the player; makes the wings beat
 
+var _skin: CharacterSkin  # null without the placeholder art
 var _wings: Array[Node3D] = []
 var _flap_time := 0.0
 var _sword_pivot: Node3D
@@ -84,6 +87,9 @@ func _ready() -> void:
 		_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05), Vector3.ZERO, body)
 		_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0), body)
 
+	if CharacterSkin.available():
+		_wear_skin(male)
+
 	_add_wing(-1.0)
 	_add_wing(1.0)
 	_add_sword()
@@ -99,6 +105,18 @@ func _ready() -> void:
 	show_weapon(true)
 
 
+## Hides the shapes built so far (the wings and weapons come after) and puts the
+## animated body in their place.
+func _wear_skin(male: bool) -> void:
+	for shape: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		shape.visible = false
+	_skin = CharacterSkin.new()
+	_skin.tint = armour_colour
+	if male:
+		_skin.scale = Vector3(1.12, 1.05, 1.12)
+	add_child(_skin)
+
+
 func show_weapon(blade: bool) -> void:
 	_sword_pivot.visible = blade
 	_bow.visible = not blade
@@ -107,6 +125,8 @@ func show_weapon(blade: bool) -> void:
 
 ## angle turns the sword around the body: negative is to her right.
 func set_swing(angle: float, show_trail: bool) -> void:
+	if _skin and angle != 0.0 and is_zero_approx(_sword_pivot.rotation.y):
+		_skin.once("Sword_Attack", 0.45)
 	_sword_pivot.rotation.y = angle
 	_trail.visible = show_trail
 
@@ -138,6 +158,8 @@ func set_casting(colour: Color) -> void:
 
 ## A quick rock backwards when hit.
 func jolt() -> void:
+	if _skin:
+		_skin.once("Hit_Chest", 0.3)
 	if _jolt:
 		_jolt.kill()
 	_upper.rotation.x = 0.3
@@ -147,6 +169,8 @@ func jolt() -> void:
 
 func bow() -> void:
 	_put_away()
+	if _skin:
+		_skin.bow()
 	_jolt = create_tween()
 	_jolt.tween_property(_upper, "rotation:x", -0.8, 0.8).set_trans(Tween.TRANS_SINE)
 
@@ -154,6 +178,8 @@ func bow() -> void:
 ## Down on one knee, head lowered.
 func kneel() -> void:
 	_put_away()
+	if _skin:
+		_skin.kneel()
 	_jolt = create_tween().set_parallel()
 	_jolt.tween_property(_upper, "position:y", 0.45, 0.6)
 	_jolt.tween_property(_upper, "rotation:x", -0.45, 0.6)
@@ -170,6 +196,9 @@ func kneel() -> void:
 func go_limp() -> Array:
 	_put_away()
 	_upper.rotation = Vector3.ZERO
+	if _skin:  # falls stiffly with the upper body, for now
+		_skin.freeze()
+		_skin.reparent(_upper)
 	for extra: Node3D in [_trail, _shield, _stun_ring, _orb]:
 		extra.visible = false
 	set_process(false)
@@ -303,6 +332,7 @@ func _add_trail() -> void:
 
 func _add_wing(side: float) -> void:
 	var shoulder := Vector3(0.1, 1.35, 0.24)
+	var inset := Vector3(0, 0, -0.1) if _skin else Vector3.ZERO  # a slimmer back
 	var points: Array[Vector3] = [
 		shoulder,
 		Vector3(0.55, 1.75, 0.42),
@@ -316,7 +346,7 @@ func _add_wing(side: float) -> void:
 	var pivot := Node3D.new()
 	if hero == "elsavier":
 		pivot.scale = Vector3.ONE * 1.25  # bigger wings
-	pivot.position = Vector3(shoulder.x * side, shoulder.y, shoulder.z)
+	pivot.position = Vector3(shoulder.x * side, shoulder.y, shoulder.z) + inset
 	_body().add_child(pivot)
 	_wings.append(pivot)
 
