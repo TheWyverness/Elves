@@ -228,7 +228,7 @@ As in Diablo, each bonus is a prefix or a suffix and adds a word to the name. An
 Example: **Master King's Ring of Swift Assault** is parry window, HP, move speed and attack damage.
 
 ## Fortress (lobby)
-The player's base between battles. Click a building or its sign; Esc closes it. Four modules, each with 3 levels (100 then 250 Crystals):
+The player's base between battles. Click a building or its sign; Esc closes it. Five modules, each with 3 levels (100 then 250 Crystals):
 
 | Module | Now | Later |
 |---|---|---|
@@ -236,6 +236,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
+| Monster Forge | Full screen: creating minions and naming them and their covens (below) | Upgrading minions; taking them into battle |
 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
@@ -263,6 +264,15 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
 - **Per hero:** weapons, gear and stat ranks belong to the chosen character. An item can only be on one hero; picking one the other hero wears moves it.
+
+### Monster Forge: minions and covens
+A 2D full screen. Done or Esc returns to the fortress.
+
+- **Create:** 10 Common ingots make 1 Common minion, a Succubus (always female) or an Incubus (always male). Only Commons can be created. It costs no Crystals and needs no building level.
+- **Names:** each minion gets a random name, which the player can change at any time.
+- **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven has no size limit yet.
+- Minions and covens are saved with the profile, shared between the heroes.
+- **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions do not fight for the player yet.
 
 ## World map and minions
 Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), melee or ranged. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.

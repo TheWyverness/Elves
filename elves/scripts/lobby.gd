@@ -9,6 +9,7 @@ signal cancel_requested
 const ScholarScreen := preload("res://scripts/fortress/scholar_screen.gd")
 const BlacksmithScreen := preload("res://scripts/fortress/blacksmith_screen.gd")
 const VaultScreen := preload("res://scripts/fortress/vault_screen.gd")
+const MonsterForgeScreen := preload("res://scripts/fortress/monster_forge_screen.gd")
 const WorldMapScreen := preload("res://scripts/world/world_map_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
@@ -19,6 +20,7 @@ const MODULES: Array[Module] = [
 	preload("res://modules/blacksmith.tres"),
 	preload("res://modules/scholar.tres"),
 	preload("res://modules/vaultkeeper.tres"),
+	preload("res://modules/monster_forge.tres"),
 	preload("res://modules/world_map.tres"),
 ]
 
@@ -38,6 +40,7 @@ var _ui: CanvasLayer
 var _scholar: ScholarScreen  # null unless open
 var _vault: VaultScreen  # null unless open
 var _blacksmith: BlacksmithScreen  # null unless open
+var _monster_forge: MonsterForgeScreen  # null unless open
 var _typed_code := ""
 var _map_screen: WorldMapScreen  # null unless open
 
@@ -129,6 +132,9 @@ func _show_module(module: Module) -> void:
 	if module.id == "blacksmith":
 		_open_blacksmith(module)
 		return
+	if module.id == "monster_forge":
+		_open_monster_forge(module)
+		return
 	# _open is already the world map only while its side panel is showing.
 	if module.id == "world_map" and _open != module:
 		_open_map(module)
@@ -166,7 +172,7 @@ func _upgrade(module: Module) -> void:
 	Sound.play("mend")
 	_view.build(module, profile.level(module))
 	_refresh_signs()
-	if module.id not in ["blacksmith", "scholar", "vaultkeeper"]:
+	if module.id not in ["blacksmith", "scholar", "vaultkeeper", "monster_forge"]:
 		_show_module.call_deferred(module)
 
 
@@ -230,6 +236,27 @@ func _open_blacksmith(module: Module) -> void:
 func _close_blacksmith() -> void:
 	_blacksmith.queue_free()
 	_blacksmith = null
+	_ui.visible = true
+
+
+func _open_monster_forge(module: Module) -> void:
+	if _monster_forge:
+		return
+	_close()
+	_ui.visible = false
+	_monster_forge = MonsterForgeScreen.new()
+	_monster_forge.profile = profile
+	_monster_forge.module = module
+	_monster_forge.closed.connect(_close_monster_forge)
+	_monster_forge.upgrade_requested.connect(func() -> void:
+		_upgrade(module)
+		_monster_forge.refresh())
+	add_child(_monster_forge)
+
+
+func _close_monster_forge() -> void:
+	_monster_forge.queue_free()
+	_monster_forge = null
 	_ui.visible = true
 
 

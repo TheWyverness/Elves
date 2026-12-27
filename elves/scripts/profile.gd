@@ -1,16 +1,18 @@
 extends RefCounted
 ## What carries over between sessions: Crystals, building levels, stat upgrades,
-## character setup, gear and ingots. Upgrades and gear belong to one hero each;
-## Crystals, the stash and ingots are shared.
+## character setup, gear, ingots and minions. Upgrades and gear belong to one
+## hero each; Crystals, the stash, ingots and covens are shared.
 
 const Module := preload("res://scripts/fortress/module.gd")
 const Equipment := preload("res://scripts/fortress/equipment.gd")
 const Stats := preload("res://scripts/stats.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
+const Covens := preload("res://scripts/fortress/covens.gd")
 
 const PATH := "user://fortress.cfg"
 const DUEL_REWARD := 50
 const FORGE_COST := 4  # ingots of one rarity for an item of the next
+const MINION_COST := 10  # Common ingots for one Common minion
 const OLD_MEND := 4    # where the removed Mend ability was in Caster.ALL
 
 var crystals := 100  # enough for one upgrade straight away
@@ -21,6 +23,7 @@ var character := "wyverness"
 var stash: Array[Dictionary] = []  # every item owned, worn or not
 var gear := _per_hero()  # hero id -> {slot id -> index into stash}, missing means empty
 var ingots: Array[int] = [0, 0, 0, 0, 0]  # how many of each rarity, as in loot.gd
+var covens: Array[Dictionary] = []  # the minions, as in covens.gd
 var server := "ws://127.0.0.1:9080"  # the share-code relay
 
 
@@ -150,6 +153,56 @@ func forge(rarity: int, kind: String) -> Dictionary:
 	return item
 
 
+## Where in covens the coven of this kind is, or -1 if there is none yet.
+func coven_of(kind: String) -> int:
+	for i in covens.size():
+		if covens[i].kind == kind:
+			return i
+	return -1
+
+
+## Whether there are enough Common ingots and a coven for the new minion.
+func can_create_minion(kind: String) -> bool:
+	return kind in Covens.KINDS and ingots[0] >= MINION_COST \
+			and (coven_of(kind) >= 0 or covens.size() < Covens.MAX_COVENS)
+
+
+## Spends Common ingots on a Common minion, who joins the coven of its kind. The
+## first of a kind founds that coven. Returns the minion, or {} if it cannot be
+## made.
+func create_minion(kind: String) -> Dictionary:
+	if not can_create_minion(kind):
+		return {}
+	var at := coven_of(kind)
+	if at < 0:
+		var titles := covens.map(func(c: Dictionary) -> String: return c.name)
+		var members: Array[Dictionary] = []
+		covens.append({"kind": kind, "name": Covens.coven_name(titles), "minions": members})
+		at = covens.size() - 1
+	var taken: Array = covens[at].minions.map(func(m: Dictionary) -> String: return m.name)
+	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0}
+	covens[at].minions.append(minion)
+	ingots[0] -= MINION_COST
+	save()
+	return minion
+
+
+## A blank name is ignored, so the old one stays.
+func rename_coven(coven: int, text: String) -> void:
+	_rename(covens[coven], text)
+
+
+func rename_minion(coven: int, index: int, text: String) -> void:
+	_rename(covens[coven].minions[index], text)
+
+
+func _rename(named: Dictionary, text: String) -> void:
+	var cleaned := Covens.clean_name(text)
+	if cleaned != "" and cleaned != named.name:
+		named.name = cleaned
+		save()
+
+
 ## Buys the next rank of a stat for one hero.
 func buy_upgrade(id: String, hero := character) -> bool:
 	var rank: int = upgrades[hero].get(id, 0)
@@ -173,6 +226,7 @@ func save() -> void:
 	file.set_value("fortress", "hero_gear", gear)
 	file.set_value("fortress", "stash", stash)
 	file.set_value("fortress", "ingots", ingots)
+	file.set_value("fortress", "covens", covens)
 	file.set_value("online", "server", server)
 	file.save(PATH)
 
@@ -194,6 +248,7 @@ func load_saved() -> void:
 		loadout.assign(saved)
 	_load_equipment(file)
 	_load_ingots(file)
+	covens = Covens.checked(file.get_value("fortress", "covens", []))
 
 
 ## Saves from before Mend was removed number the abilities after it one higher.

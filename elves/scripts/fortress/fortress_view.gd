@@ -11,8 +11,10 @@ const SPOTS := {
 	"scholar": Vector3(-1.5, 0, -7.5),
 	"vaultkeeper": Vector3(7.5, 0, -2),
 	"world_map": Vector3(-0.5, 0, 2.5),
+	"monster_forge": Vector3(8.0, 0, 6.5),
 }
-const LABEL_HEIGHTS := {"blacksmith": 5.0, "scholar": 7.4, "vaultkeeper": 5.0, "world_map": 2.8}
+const LABEL_HEIGHTS := {"blacksmith": 5.0, "scholar": 7.4, "vaultkeeper": 5.0, "world_map": 2.8,
+		"monster_forge": 4.4}
 
 var _buildings := {}  # id -> Node3D
 var _stone := _material(Color(0.42, 0.4, 0.44))
@@ -54,6 +56,7 @@ func build(module: Module, level: int) -> void:
 		"scholar": _scholar(root, level)
 		"vaultkeeper": _vault(root, level)
 		"world_map": _map_table(root, level)
+		"monster_forge": _monster_forge(root, level)
 	_add_click_area(root, id)
 	var light := OmniLight3D.new()
 	light.light_color = module.colour
@@ -102,6 +105,20 @@ func _map_table(root: Node3D, level: int) -> void:
 	for i in level + 2:
 		_cylinder(root, 0.0, 0.18, 0.5, Vector3(marks[i].x, 1.45, marks[i].y),
 				_glow(Color(0.35, 0.7, 1)))
+
+
+## A summoning circle around a cauldron, with more horned stones per level.
+func _monster_forge(root: Node3D, level: int) -> void:
+	_cylinder(root, 2.3, 2.5, 0.3, Vector3(0, 0.15, 0), _dark)
+	_cylinder(root, 1.7, 1.7, 0.06, Vector3(0, 0.33, 0), _glow(Color(0.55, 0.05, 0.2)))
+	_cylinder(root, 1.1, 0.8, 1.1, Vector3(0, 0.9, 0), _material(Color(0.12, 0.1, 0.13), 0.7))
+	_cylinder(root, 0.95, 0.95, 0.08, Vector3(0, 1.48, 0), _glow(Color(1, 0.25, 0.5)))
+	var spots: Array[Vector2] = [Vector2(-1.7, -0.9), Vector2(1.7, -0.9), Vector2(-1.9, 0.8),
+			Vector2(1.9, 0.8), Vector2(-0.7, -1.9), Vector2(0.7, -1.9)]
+	for i in level * 2:
+		var at := Vector3(spots[i].x, 0, spots[i].y)
+		_cylinder(root, 0.22, 0.34, 2.0, at + Vector3(0, 1.3, 0), _stone)
+		_cylinder(root, 0.0, 0.22, 0.8, at + Vector3(0, 2.7, 0), _roof)
 
 
 func _add_walls() -> void:
