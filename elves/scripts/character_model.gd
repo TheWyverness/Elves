@@ -367,6 +367,8 @@ func _add_wing(side: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _skin:
+		_skin.flying = flying
 	_flap_time = _flap_time + delta if flying else 0.0
 	var angle := sin(_flap_time * 16.0) * 0.6
 	for i in _wings.size():

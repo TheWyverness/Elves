@@ -9,6 +9,7 @@ const HORN := Color(0.85, 0.8, 0.68)
 
 var tint := Color.WHITE  # team colour
 var posed := false       # kneeling, bowing or limp: no more walking
+var flying := false      # set by the model; the legs hang still in flight
 
 var _player: AnimationPlayer
 var _last_at := Vector3.ZERO
@@ -121,7 +122,9 @@ func _process(delta: float) -> void:
 	if posed or _busy > 0.0:
 		return
 	var flat := Vector3(moved.x, 0, moved.z)
-	if absf(moved.y) > 1.5:
+	if flying:  # hovering or crossing the ground, no steps either way
+		_player.play("Idle", 0.2)
+	elif absf(moved.y) > 1.5:
 		_player.play("Jog_Fwd", 0.15, 0.15)  # legs nearly still in the air
 	elif flat.length() > 0.5 and flat.length() < 40.0:
 		var ahead := flat.dot(-global_basis.z.normalized()) > -0.5

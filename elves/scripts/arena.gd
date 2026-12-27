@@ -10,31 +10,54 @@ const CEILING_HEIGHT := 14.0    # above anything the camera can reach
 const PASSAGE := 2.2            # least gap between two pieces of cover
 const HERO_SPOTS: Array[Vector2] = [Vector2(0, 14), Vector2(2.5, 14), Vector2(-2.5, 14)]
 
+## CC0 art from Poly Haven (see assets/environment/CREDITS.txt). Without that
+## folder everything falls back to the flat colours below.
+const TEXTURES := "res://assets/environment/textures/%s_%s_1k.jpg"
+const SKIES := "res://assets/environment/sky/%s_2k.hdr"
+
 ## ground, stone, rock, trim and plant are colours. cover lists what may be
 ## generated. Indoor biomes get walls, a ceiling and their own light.
 const BIOMES := {
 	"meadow": {"indoor": false, "hills": 2.2, "cover": ["wall", "crates", "boulder", "tree"],
 		"ground": Color(0.27, 0.42, 0.2), "stone": Color(0.48, 0.47, 0.45),
 		"rock": Color(0.36, 0.35, 0.36), "trim": Color(0.5, 0.33, 0.17),
-		"plant": Color(0.14, 0.3, 0.16)},
+		"plant": Color(0.14, 0.3, 0.16),
+		"sky": "kloofendal_48d_partly_cloudy_puresky", "sky_turn": -1.0, "fill": 0.45, "sun": 0.9,
+		"ground_art": ["leafy_grass", 3.0, Color(0.95, 1.0, 0.85)],
+		"stone_art": ["castle_wall_varriation", 3.0, Color.WHITE],
+		"rock_art": ["gray_rocks", 3.0, Color(0.9, 0.9, 0.9)]},
 	"desert": {"indoor": false, "hills": 2.4, "cover": ["wall", "boulder", "cactus", "pillar"],
 		"ground": Color(0.66, 0.52, 0.31), "stone": Color(0.72, 0.52, 0.32),
 		"rock": Color(0.6, 0.4, 0.27), "trim": Color(0.5, 0.33, 0.17),
-		"plant": Color(0.25, 0.45, 0.24)},
+		"plant": Color(0.25, 0.45, 0.24),
+		"sky": "qwantani_afternoon_puresky", "sky_turn": 1.0, "fill": 0.5, "sun": 0.8,
+		"ground_art": ["sand_01", 3.5, Color(1.0, 0.9, 0.72)],
+		"stone_art": ["castle_wall_varriation", 3.0, Color(1.0, 0.82, 0.62)],
+		"rock_art": ["cliff_side", 4.0, Color.WHITE]},
 	"snow": {"indoor": false, "hills": 2.4, "cover": ["wall", "boulder", "tree", "spike"],
 		"ground": Color(0.7, 0.75, 0.83), "stone": Color(0.45, 0.5, 0.58),
 		"rock": Color(0.55, 0.62, 0.72), "trim": Color(0.55, 0.78, 0.95),
-		"plant": Color(0.3, 0.47, 0.45)},
+		"plant": Color(0.3, 0.47, 0.45),
+		"sky": "snow_field_puresky", "sky_turn": -4.0, "fill": 0.55, "sun": 0.45,
+		"ground_art": ["snow_02", 3.5, Color(0.92, 0.95, 1.0)],
+		"stone_art": ["castle_wall_varriation", 3.0, Color(0.78, 0.86, 1.0)],
+		"rock_art": ["gray_rocks", 3.0, Color(0.85, 0.93, 1.0)]},
 	"dungeon": {"indoor": true, "hills": 0.0, "cover": ["wall", "crates", "pillar"],
 		"ground": Color(0.24, 0.23, 0.25), "stone": Color(0.4, 0.38, 0.4),
 		"rock": Color(0.2, 0.19, 0.22), "trim": Color(0.38, 0.25, 0.14),
 		"plant": Color(0.2, 0.3, 0.2), "light": Color(1.0, 0.6, 0.25),
-		"ambient": Color(0.5, 0.48, 0.6)},
+		"ambient": Color(0.5, 0.48, 0.6),
+		"ground_art": ["cobblestone_floor_08", 3.0, Color(0.65, 0.63, 0.68)],
+		"stone_art": ["castle_wall_varriation", 3.0, Color(0.75, 0.72, 0.78)],
+		"rock_art": ["dark_rock", 3.0, Color.WHITE]},
 	"lava": {"indoor": true, "hills": 1.6, "cover": ["boulder", "spike", "pillar"],
 		"ground": Color(0.17, 0.12, 0.11), "stone": Color(0.27, 0.2, 0.2),
 		"rock": Color(0.2, 0.13, 0.12), "trim": Color(0.1, 0.07, 0.11),
 		"plant": Color(0.2, 0.2, 0.2), "light": Color(1.0, 0.35, 0.08),
-		"ambient": Color(0.7, 0.42, 0.35)},
+		"ambient": Color(0.7, 0.42, 0.35),
+		"ground_art": ["burned_ground_01", 4.0, Color(0.8, 0.68, 0.64)],
+		"stone_art": ["dark_rock", 3.0, Color(1.3, 1.0, 0.95)],
+		"rock_art": ["dark_rock", 3.0, Color(1.0, 0.8, 0.75)]},
 }
 
 # Set these before adding the arena to the scene.
@@ -61,6 +84,8 @@ var _stone: StandardMaterial3D
 var _rock: StandardMaterial3D
 var _trim: StandardMaterial3D
 var _plant: StandardMaterial3D
+var _wood: StandardMaterial3D
+var _bark: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -83,9 +108,11 @@ func _ready() -> void:
 func _prepare() -> void:
 	_look = BIOMES.get(biome, BIOMES.meadow)
 	_random.seed = layout_seed
-	_ground = _material(_look.ground)
-	_stone = _material(_look.stone)
-	_rock = _material(_look.rock)
+	_ground = _textured(_look.ground_art, _look.ground)
+	_stone = _textured(_look.stone_art, _look.stone)
+	_rock = _textured(_look.rock_art, _look.rock)
+	_wood = _textured(["weathered_planks", 1.4, Color.WHITE], _look.trim)
+	_bark = _textured(["pine_bark", 1.5, Color.WHITE], Color(0.28, 0.18, 0.11))
 	_trim = _material(_look.trim)
 	_plant = _material(_look.plant)
 
@@ -140,12 +167,25 @@ func _add_environment() -> void:
 		sun.light_energy = 0.45
 	else:
 		var sky := Sky.new()
-		sky.sky_material = ProceduralSkyMaterial.new()
+		var panorama := SKIES % _look.sky
+		if ResourceLoader.exists(panorama):
+			var material := PanoramaSkyMaterial.new()
+			material.panorama = load(panorama)
+			sky.sky_material = material
+			# Turn the sky until its sun lines up with the light and shadows.
+			environment.sky_rotation.y = deg_to_rad(_look.sky_turn)
+			environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+			environment.tonemap_white = 4.0
+			# The HDR sky holds its own sun, so take less fill light from it.
+			environment.ambient_light_energy = _look.fill
+			sun.light_energy = _look.sun
+		else:
+			sky.sky_material = ProceduralSkyMaterial.new()
+			if biome == "snow":
+				sun.light_energy = 0.7  # or the snow glares
 		environment.background_mode = Environment.BG_SKY
 		environment.sky = sky
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-		if biome == "snow":
-			sun.light_energy = 0.7  # or the snow glares
 	_environment = environment
 	var world := WorldEnvironment.new()
 	world.environment = environment
@@ -171,6 +211,17 @@ func _add_ground() -> void:
 	surface.generate_normals()
 	var mesh := surface.commit()
 	_add_body(mesh, mesh.create_trimesh_shape(), _ground, Transform3D.IDENTITY)
+
+	# Carry the ground on to the horizon, under the hills, so the sky never
+	# shows below it. For show only.
+	if not _look.indoor:
+		var beyond := PlaneMesh.new()
+		beyond.size = Vector2(800, 800)
+		_add_body(beyond, null, _ground, Transform3D(Basis.IDENTITY, Vector3(0, -0.05, 0)), false)
+		_environment.fog_enabled = true
+		_environment.fog_density = 0.004
+		_environment.fog_aerial_perspective = 1.0  # fade into the sky's colours
+		_environment.fog_sky_affect = 0.0
 
 	# A ring marking the edge of the fighting area
 	var ring := TorusMesh.new()
@@ -330,7 +381,7 @@ func _wall(centre: Vector2, degrees: float, heights: Array) -> void:
 
 func _crate(at: Vector2, lift: float, size: float, degrees: float) -> void:
 	var dimensions := Vector3.ONE * size
-	_add_pair(_box_mesh(dimensions), _box_shape(dimensions), _trim,
+	_add_pair(_box_mesh(dimensions), _box_shape(dimensions), _wood,
 			at, lift + size / 2.0, degrees)
 
 
@@ -351,7 +402,7 @@ func _tree(at: Vector2, size: float, solid: bool) -> void:
 	var trunk_shape: Shape3D = null
 	if solid:
 		trunk_shape = trunk.create_convex_shape()
-	_add_pair(trunk, trunk_shape, _material(Color(0.28, 0.18, 0.11)), at, 1.4 * size, 0.0)
+	_add_pair(trunk, trunk_shape, _bark, at, 1.4 * size, 0.0)
 
 	var crown := CylinderMesh.new()
 	crown.top_radius = 0.0
@@ -443,6 +494,23 @@ static func _material(colour: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = colour
 	material.roughness = 0.9
+	return material
+
+
+## art is [texture name, metres per repeat, tint]. The texture is projected
+## from world space, so meshes of any size match and need no UVs of their own.
+static func _textured(art: Array, fallback: Color) -> StandardMaterial3D:
+	if not ResourceLoader.exists(TEXTURES % [art[0], "diff"]):
+		return _material(fallback)
+	var material := _material(art[2])
+	material.albedo_texture = load(TEXTURES % [art[0], "diff"])
+	material.normal_enabled = true
+	material.normal_texture = load(TEXTURES % [art[0], "nor_gl"])
+	material.roughness = 1.0
+	material.roughness_texture = load(TEXTURES % [art[0], "rough"])
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE / float(art[1])
 	return material
 
 

@@ -132,7 +132,7 @@ Any character can put any ability in any slot.
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 
-All characters' legs walk, run and backpedal with their movement, and tuck in the air.
+All characters' legs walk, run and backpedal with their movement, and tuck in the air. In flight they hang still.
 
 ## Hit feedback
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
@@ -175,6 +175,8 @@ Circle of radius 22, generated for each match from a biome and a seed (`scripts/
 | Lava cavern | Indoors, low hills | Boulders, obsidian spikes, pillars | Ember mine |
 
 The Duelling ground, Co-op and Versus pick a biome at random. Lava is scenery and does no damage.
+
+Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has a photographed sky (CC0, `assets/environment/CREDITS.txt`). Without that folder the flat colours and the plain sky come back.
 
 ## Crystals
 The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
