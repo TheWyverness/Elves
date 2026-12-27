@@ -141,6 +141,7 @@ func _add_fighters() -> void:
 
 	var sizes := {}  # team -> how many heroes
 	var minions := 0
+	var allies := 0  # minions on the player's side
 	for entry: Dictionary in config.fighters:
 		if not entry.has("minion"):
 			sizes[entry.team] = sizes.get(entry.team, 0) + 1
@@ -152,6 +153,8 @@ func _add_fighters() -> void:
 			var minion := Minion.new()
 			minion.ranged = entry.minion == "ranged"
 			minion.tier = entry.tier
+			if entry.team == 0:
+				minion.leader = player  # listed first, so already made
 			fighter = minion
 		elif entry.peer == -1:
 			fighter = AiFighter.new()
@@ -175,7 +178,11 @@ func _add_fighters() -> void:
 		placed[entry.team] = place + 1
 		var across: float = (place - (sizes.get(entry.team, 1) - 1) / 2.0) * SPAWN_SPACING
 		fighter.position = Vector3(across * side, 0, SPAWN_DISTANCE * side)
-		if entry.has("minion") and not entry.has("group"):  # rows of six in front of their side
+		if entry.has("minion") and entry.team == 0:
+			var at := _ally_spot(allies)
+			allies += 1
+			fighter.position = Vector3(at.x, 0, at.y)
+		elif entry.has("minion") and not entry.has("group"):  # rows of six in front of their side
 			var at := _minion_spot(minions)
 			minions += 1
 			fighter.position = Vector3(at.x, 0, at.y)
@@ -198,17 +205,27 @@ func _minion_spot(number: int) -> Vector2:
 	return Vector2((number % 6 - 2.5) * 2.4, -11.0 + 2.5 * floorf(number / 6.0))
 
 
+## The player's minions stand in rows of ten just ahead of her.
+func _ally_spot(number: int) -> Vector2:
+	return Vector2((number % 10 - 4.5) * 1.8, 11.0 - 2.2 * floorf(number / 10.0))
+
+
 ## Where cover must not be generated. Hero spawns are always kept clear.
 func _spots_to_keep_clear() -> Array[Vector2]:
 	var spots: Array[Vector2] = []
 	if training:
 		spots.append_array(SCARECROW_SPOTS)
+	var allies := 0
+	for entry: Dictionary in config.fighters:
+		if entry.has("minion") and entry.team == 0:
+			spots.append(_ally_spot(allies))
+			allies += 1
 	if config.get("kind", "") == "defense":
 		spots.append_array(Defense.gates())
 		return spots  # waves come through the gates, not the starting rows
 	var minions := 0
 	for entry: Dictionary in config.fighters:
-		if entry.has("minion"):
+		if entry.has("minion") and entry.team != 0:
 			spots.append(_minion_spot(minions))
 			minions += 1
 	return spots
@@ -273,7 +290,9 @@ func show_struck(result: Combat.Result, target: Node3D) -> void:
 	Feedback.sparks(self, target.global_position + Vector3.UP * 1.2, colour)
 	if session == null or session.is_host:
 		Sound.play(sound)
-	_camera_rig.shake(1.0 if target == player else 0.5)
+	# Blows on the player's own minions would keep the camera shaking.
+	if not (target is Minion and target.team == player.team):
+		_camera_rig.shake(1.0 if target == player else 0.5)
 	# Freezing would stall the game for everyone else, so only offline.
 	if session == null and not fighters.any(func(f: Fighter) -> bool: return f.is_minion):
 		_freeze(0.1 if result == Combat.Result.PARRIED else 0.05)
@@ -294,9 +313,11 @@ func _on_died(fallen: Fighter) -> void:
 		return
 	fallen.fall()
 	Replicator.record(["down", fallen.index])
-	for fighter in fighters:
-		if fighter.team == fallen.team and not fighter.down:
-			return  # her side fights on
+	# In a world map battle the player's minions do not fight on without her.
+	if not (config.mode == "battle" and fallen == player):
+		for fighter in fighters:
+			if fighter.team == fallen.team and not fighter.down:
+				return  # her side fights on
 	var winning_team := 1 - fallen.team
 	Replicator.record(["end", winning_team, fallen.index])
 	end(winning_team, fallen)

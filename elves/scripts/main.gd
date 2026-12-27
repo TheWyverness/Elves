@@ -60,7 +60,9 @@ func start(place_id: String) -> void:
 	if place_id == "training":
 		_begin(Roster.setup("training", [Array(profile.loadout)], [profile.stats()]))
 	else:
-		_begin(Roster.battle(Locations.find(place_id), Array(profile.loadout), profile.stats()))
+		var covens: Array = profile.covens if profile.bring_covens else []
+		_begin(Roster.battle(Locations.find(place_id), Array(profile.loadout), profile.stats(),
+				covens))
 
 
 ## Asks for a share code and waits for a friend to use it.

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/resurrection_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Resurrection"
+colour = Color(1, 0.92, 0.6, 1)
+cooldown = 60.0
+sound = "mend"
+ai_usable = false

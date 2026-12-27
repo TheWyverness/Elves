@@ -6,10 +6,14 @@ signal friends_requested
 signal closed
 
 const Locations := preload("res://scripts/world/locations.gd")
+const Profile := preload("res://scripts/profile.gd")
 const COLOURS := {"camp": Color(0.75, 0.55, 0.3), "village": Color(0.45, 0.65, 0.3),
 		"city": Color(0.3, 0.5, 0.85), "ruin": Color(0.55, 0.55, 0.55), "dungeon": Color(0.55, 0.2, 0.55)}
 
+var profile: Profile  # set before adding to the scene
+
 var _map: Control
+var _bring: CheckButton
 var _info: Label
 var _fight: Button
 var _selected := ""
@@ -43,6 +47,14 @@ func _ready() -> void:
 	_info.text = "Choose a place."
 	_info.add_theme_font_size_override("font_size", 20)
 	bar.add_child(_info)
+	_bring = CheckButton.new()
+	_bring.text = "Bring minion covens (%d)" % profile.minion_count()
+	_bring.button_pressed = profile.bring_covens
+	_bring.toggled.connect(func(on: bool) -> void:
+		profile.bring_covens = on
+		profile.save())
+	_bring.visible = false
+	bar.add_child(_bring)
 	_fight = _button(bar, "Fight!", func() -> void: chosen.emit(_selected))
 	_fight.visible = false
 
@@ -85,6 +97,7 @@ func _select(place: Dictionary) -> void:
 			text = "Exploration, %d camps: %s" % [groups.size(), text]
 	_info.text = "%s: %s" % [place.name, text]
 	_fight.visible = true
+	_bring.visible = place.id != "training" and profile.minion_count() > 0
 
 
 func _draw_map() -> void:

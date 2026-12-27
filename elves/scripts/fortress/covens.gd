@@ -9,6 +9,7 @@ extends RefCounted
 const Loot := preload("res://scripts/fortress/loot.gd")
 
 const MAX_COVENS := 2
+const MAX_MINIONS := 10  # in each coven
 const NAME_LENGTH := 32  # the longest minion or coven name
 
 const KINDS := {

@@ -36,6 +36,11 @@ const CLOSE_RANGE := 2.0
 
 var ranged := false
 var tier := 0  # set before adding to the scene
+var leader: Node3D  # the player, for her own minions; set before adding to the scene
+var ragdoll: Ragdoll  # her body, while she is down
+var _ring: MeshInstance3D  # marks the player's own minions
+
+const FOLLOW_DISTANCE := 4.0  # how near her own minions stay with no foe about
 
 
 func _ready() -> void:
@@ -56,12 +61,14 @@ func _ready() -> void:
 	stats.healing_charges = 0.0  # only heroes can heal
 	super()
 	caster.slots.clear()  # the computer hero's three, replaced by her tier's
-	var pool := Caster.ALL.duplicate()
+	var pool := Caster.ai_pool()
 	pool.shuffle()
 	for i: int in rank.abilities:
 		caster.slots.append(pool[i])
 	_ability_wait = randf_range(1.5, 4.0)
 	_model.scale = Vector3.ONE * SCALE
+	if leader:
+		_add_ally_ring()
 	if ranged:
 		weapons.swap()
 	_shot_wait = randf_range(0.5, 2.0)
@@ -69,10 +76,72 @@ func _ready() -> void:
 
 ## Thrown down by whatever beat her, instead of kneeling.
 func _collapse() -> void:
-	var ragdoll := Ragdoll.new()
+	ragdoll = Ragdoll.new()
 	get_parent().add_child(ragdoll)
 	ragdoll.take(_model, last_blow, velocity)
 	set_physics_process(false)  # nothing left to steer
+	add_to_group("fallen_minions")
+	if _ring:
+		_ring.visible = false
+
+
+## Where her body lies.
+func body_position() -> Vector3:
+	return ragdoll.centre() if ragdoll else global_position
+
+
+## Raises her where her body lies, at full health. The ragdoll took the old
+## model apart, so she gets a new one.
+func revive() -> void:
+	if not down:
+		return
+	var at := body_position()
+	var query := PhysicsRayQueryParameters3D.create(
+			at + Vector3.UP * 0.5, at + Vector3.DOWN * 6.0, 1)
+	var floor_hit := get_world_3d().direct_space_state.intersect_ray(query)
+	at.y = floor_hit.position.y if not floor_hit.is_empty() else Arena.height_at(at.x, at.z)
+
+	remove_from_group("fallen_minions")
+	ragdoll.queue_free()
+	ragdoll = null
+	_model.queue_free()
+	_build_model()
+	_model.scale = Vector3.ONE * SCALE
+	weapons.model = _model
+	_model.show_weapon(weapons.using_blade)
+	if _ring:
+		_ring.visible = true
+	target = null
+	position = at
+	_stay_inside_arena()
+	restore()
+
+
+## A ring at her feet, as her armour shows her tier and not her side.
+func _add_ally_ring() -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.34
+	torus.outer_radius = 0.44
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.25, 0.55, 1.0)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ring = MeshInstance3D.new()
+	_ring.mesh = torus
+	_ring.material_override = material
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.position.y = 0.05
+	add_child(_ring)
+
+
+## With no foe to fight, her own minions keep near the player.
+func _follow() -> void:
+	if not leader:
+		return
+	var to := leader.global_position - global_position
+	to.y = 0.0
+	if to.length() > FOLLOW_DISTANCE:
+		facing_yaw = atan2(-to.x, -to.z)
+		move_direction = _steer(to.normalized())
 
 
 func _think(delta: float) -> void:
@@ -81,6 +150,7 @@ func _think(delta: float) -> void:
 		return
 	_pick_target()
 	if target == null:
+		_follow()
 		return
 	var offset := target.global_position - global_position
 	var distance := Vector2(offset.x, offset.z).length()

@@ -13,6 +13,7 @@ const ALL: Array[Ability] = [
 	preload("res://abilities/inferno.tres"),
 	preload("res://abilities/shield_bash.tres"),
 	preload("res://abilities/chain_lightning.tres"),
+	preload("res://abilities/resurrection.tres"),  # new ones go last: saves hold numbers
 ]
 
 var slots: Array[Ability] = []
@@ -20,6 +21,11 @@ var winding_up: Ability  # null unless a wind-up is in progress
 
 var _cooldowns := {}  # Ability -> seconds left
 var _windup_left := 0.0
+
+
+## The abilities the computer's fighters choose from.
+static func ai_pool() -> Array:
+	return ALL.filter(func(a: Ability) -> bool: return a.ai_usable)
 
 
 func is_ready(ability: Ability) -> bool:

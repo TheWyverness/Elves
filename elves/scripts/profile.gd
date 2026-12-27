@@ -24,6 +24,7 @@ var stash: Array[Dictionary] = []  # every item owned, worn or not
 var gear := _per_hero()  # hero id -> {slot id -> index into stash}, missing means empty
 var ingots: Array[int] = [0, 0, 0, 0, 0]  # how many of each rarity, as in loot.gd
 var covens: Array[Dictionary] = []  # the minions, as in covens.gd
+var bring_covens := false  # take the minions into world map battles
 var server := "ws://127.0.0.1:9080"  # the share-code relay
 
 
@@ -161,10 +162,21 @@ func coven_of(kind: String) -> int:
 	return -1
 
 
-## Whether there are enough Common ingots and a coven for the new minion.
+## Whether there are enough Common ingots and room in a coven for the new minion.
 func can_create_minion(kind: String) -> bool:
-	return kind in Covens.KINDS and ingots[0] >= MINION_COST \
-			and (coven_of(kind) >= 0 or covens.size() < Covens.MAX_COVENS)
+	if not kind in Covens.KINDS or ingots[0] < MINION_COST:
+		return false
+	var at := coven_of(kind)
+	if at < 0:
+		return covens.size() < Covens.MAX_COVENS
+	return covens[at].minions.size() < Covens.MAX_MINIONS
+
+
+func minion_count() -> int:
+	var total := 0
+	for coven in covens:
+		total += mini(coven.minions.size(), Covens.MAX_MINIONS)
+	return total
 
 
 ## Spends Common ingots on a Common minion, who joins the coven of its kind. The
@@ -227,6 +239,7 @@ func save() -> void:
 	file.set_value("fortress", "stash", stash)
 	file.set_value("fortress", "ingots", ingots)
 	file.set_value("fortress", "covens", covens)
+	file.set_value("fortress", "bring_covens", bring_covens)
 	file.set_value("online", "server", server)
 	file.save(PATH)
 
@@ -249,6 +262,7 @@ func load_saved() -> void:
 	_load_equipment(file)
 	_load_ingots(file)
 	covens = Covens.checked(file.get_value("fortress", "covens", []))
+	bring_covens = file.get_value("fortress", "bring_covens", false) == true
 
 
 ## Saves from before Mend was removed number the abilities after it one higher.

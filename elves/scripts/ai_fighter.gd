@@ -42,7 +42,7 @@ var _saw_swing := false
 func _ready() -> void:
 	super()
 	weapons.blade_windup = BLADE_WINDUP
-	var pool := Caster.ALL.duplicate()
+	var pool := Caster.ai_pool()
 	pool.shuffle()
 	for i in 3:
 		caster.slots.append(pool[i])
@@ -146,7 +146,8 @@ func _pick_target() -> void:
 	if target:
 		best = global_position.distance_to(target.global_position) - SWITCH_MARGIN
 	for other: Node3D in get_tree().get_nodes_in_group("hittable"):
-		if other is Fighter and other.team != team:
+		# The player's minions leave a camp alone until it has noticed her.
+		if other is Fighter and other.team != team and not other.unaware:
 			var distance := global_position.distance_to(other.global_position)
 			if distance < best:
 				target = other

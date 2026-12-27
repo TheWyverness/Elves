@@ -6,6 +6,7 @@ const Caster := preload("res://scripts/caster.gd")
 const Stats := preload("res://scripts/stats.gd")
 const Arena := preload("res://scripts/arena.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
+const Covens := preload("res://scripts/fortress/covens.gd")
 
 const AI := -1
 const COOP_OPPONENTS := 2
@@ -30,9 +31,12 @@ static func setup(mode: String, loadouts: Array, heroes: Array, match_id := 0) -
 
 
 ## One person against a map location's hero and/or minions. Offline only.
-## Enemies in a wave or camp carry its number as "group".
-static func battle(place: Dictionary, loadout: Array, hero: Dictionary) -> Dictionary:
+## Enemies in a wave or camp carry its number as "group". The minions of any
+## covens given fight on the person's side.
+static func battle(place: Dictionary, loadout: Array, hero: Dictionary,
+		covens: Array = []) -> Dictionary:
 	var fighters := [{"team": 0, "peer": 0, "loadout": loadout, "stats": hero}]
+	fighters.append_array(_coven_fighters(covens))
 	var kind: String = place.get("battle", "arena")
 	var groups: Array = place.get("groups", [place])
 	for number in groups.size():
@@ -56,6 +60,21 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary) -> Dicti
 	var biome: String = place.get("biome", "")
 	return {"mode": "battle", "kind": kind, "groups": groups.size(), "id": 0,
 			"fighters": fighters, "biome": biome if biome else _random_biome(), "seed": randi()}
+
+
+## Succubi take turns at blade and bow; incubi only fight with the blade.
+static func _coven_fighters(covens: Array) -> Array:
+	var result := []
+	for coven: Dictionary in covens:
+		var members: Array = coven.minions.slice(0, Covens.MAX_MINIONS)
+		for i in members.size():
+			var form := "incubus"
+			if coven.kind == "succubus":
+				form = "melee" if i % 2 == 0 else "ranged"
+			result.append({"team": 0, "peer": AI, "loadout": [], "minion": form,
+					"tier": members[i].tier, "stats": Stats.compute({}, {},
+					"elsavier" if form == "incubus" else Stats.DEFAULT_HERO)})
+	return result
 
 
 ## A computer hero is any of the heroes, with base stats.

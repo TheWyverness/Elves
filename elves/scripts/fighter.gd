@@ -122,12 +122,7 @@ func _ready() -> void:
 	collider.position.y = body_height / 2.0
 	add_child(collider)
 
-	_model = CharacterModel.new()
-	_model.hero = stats.hero
-	_model.armour_colour = armour_colour
-	_model.solid_armour = solid_armour
-	add_child(_model)
-	_model.rotation.y = facing_yaw
+	_build_model()
 	_goal = position
 
 	weapons = Weapons.new()
@@ -136,6 +131,41 @@ func _ready() -> void:
 	weapons.damage_multiplier = stats.attack_damage
 	weapons.cooldown_multiplier = stats.attack_cooldown
 	add_child(weapons)
+
+
+func _build_model() -> void:
+	_model = CharacterModel.new()
+	_model.hero = stats.hero
+	_model.armour_colour = armour_colour
+	_model.solid_armour = solid_armour
+	add_child(_model)
+	_model.rotation.y = facing_yaw
+
+
+## Puts a fallen fighter back on her feet as fresh as at the start. The caller
+## has already given her a whole model again.
+func restore() -> void:
+	down = false
+	fight_over = false
+	health = stats.max_health
+	stamina = stats.max_stamina
+	guard.charges = guard.max_charges
+	stun_left = 0.0
+	slow_left = 0.0
+	dash_cooldown_left = 0.0
+	velocity = Vector3.ZERO
+	last_blow = {}
+	_dash_time_left = 0.0
+	_dash_momentum_left = 0.0
+	_fall_momentum_left = 0.0
+	_stick_left = 0.0
+	_knock_left = 0.0
+	_in_jump = false
+	_flying = false
+	add_to_group("hittable")
+	collision_layer = 2
+	reset_physics_interpolation()
+	set_physics_process(true)
 
 
 ## Replaced by the player and the AI.

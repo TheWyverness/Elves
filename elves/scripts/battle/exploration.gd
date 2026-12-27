@@ -29,6 +29,18 @@ func setup() -> void:
 	player.facing_yaw = atan2(wilds.start.x, wilds.start.y)  # towards the middle
 
 	var entries: Array = match_node.config.fighters
+	# The player's minions start in rows behind her.
+	var inward: Vector2 = -wilds.start.normalized()
+	var allies := 0
+	for i in entries.size():
+		if not entries[i].has("minion") or entries[i].team != 0:
+			continue
+		var minion: Fighter = match_node.fighters[i]
+		_move(minion, wilds.start - inward * (2.0 + 1.5 * floorf(allies / 5.0))
+				+ inward.orthogonal() * (allies % 5 - 2) * 1.5)
+		minion.facing_yaw = player.facing_yaw
+		allies += 1
+
 	for i in entries.size():
 		if not entries[i].has("group"):
 			continue

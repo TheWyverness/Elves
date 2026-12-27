@@ -266,6 +266,7 @@ func _open_map(module: Module) -> void:
 	_close()
 	_ui.visible = false
 	_map_screen = WorldMapScreen.new()
+	_map_screen.profile = profile
 	_map_screen.chosen.connect(func(id: String) -> void: chosen.emit(id))
 	_map_screen.closed.connect(_close_map)
 	_map_screen.friends_requested.connect(func() -> void:

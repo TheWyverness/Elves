@@ -20,6 +20,14 @@ const BLOWS := {
 }
 
 
+var _torso: RigidBody3D
+
+
+## Where the body has come to lie.
+func centre() -> Vector3:
+	return _torso.global_position
+
+
 ## Moves the model's limbs onto rigid bodies and throws them. blow is what
 ## fighter.gd noted about the last hit; carried is how fast she was moving.
 func take(model: Node3D, blow: Dictionary, carried: Vector3) -> void:
@@ -46,6 +54,7 @@ func take(model: Node3D, blow: Dictionary, carried: Vector3) -> void:
 		_hip(bodies[0], bodies[1 + side], joints_at[1 + side], facing)
 		_knee(bodies[1 + side], bodies[3 + side], joints_at[3 + side], facing)
 
+	_torso = bodies[0]
 	_throw(bodies, blow, carried, facing)
 
 

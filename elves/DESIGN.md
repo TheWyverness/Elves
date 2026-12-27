@@ -53,7 +53,7 @@ Every hero has these gameplay stats. Each can be improved on its own, by gear or
 The stats are shown, and ranks bought, on the Scholar's character screen. The AI uses base stats.
 
 - **Critical hits** apply to basic attacks only, blade and bow. Abilities never crit. Blocked and parried hits never crit. A crit shows in red with "!".
-- **There is no health regeneration and there are no healing abilities.** The only healing is the Healing Charge.
+- **There is no health regeneration and there are no healing abilities.** The only healing is the Healing Charge. (Resurrection brings back fallen minions; it heals no one still standing.)
 - **Healing Charges:** pressing C spends one and restores 25% of max HP at once. A spent charge is gone for the rest of the battle, waves included. Only a Healing Rune gives one back. None is spent at full health. Minions have none. A computer hero uses one at half health or less, at least 6 s apart.
 
 ## Heroes
@@ -125,6 +125,7 @@ Any character can put any ability in any slot.
 | Inferno | 10 s | 60° cone, range 5, 3 burns of 8 over 1 s; follows the aim | 0.45 s |
 | Shield bash | 9 s | 12 damage, range 2.4, 100° arc, stuns 0.9 s, large knockback | 0.3 s |
 | Chain lightning | 8 s | 18 damage, range 13, 40° aim cone, leaps up to 6 to 3 more (×0.7 each) | 0.35 s |
+| Resurrection | 60 s | Raises every fallen allied minion in a circle of radius 5, up to 18 away, at full health | Not used by the AI |
 
 - Each Arrow rain volley and Inferno burn is a separate hit, so each one blocked costs a charge.
 - Parrying Arrow rain, Inferno or Chain lightning stops that hit but does not stun the caster.
@@ -132,6 +133,7 @@ Any character can put any ability in any slot.
 
 - The player’s abilities cast instantly.
 - Firebolt and Frost lance: hold the key to show a 3D damage path and reticle, release to fire. Block cancels.
+- Resurrection: hold the key to show the circle, release to use. With no fallen minion of yours inside, nothing is cast and no cooldown starts.
 - Cleave, Ground slam, Arrow rain, Inferno, Shield bash and Chain lightning: hold the key to show the area of effect, release to use. Block cancels.
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
@@ -236,7 +238,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
-| Monster Forge | Full screen: creating minions and naming them and their covens (below) | Upgrading minions; taking them into battle |
+| Monster Forge | Full screen: creating minions and naming them and their covens (below) | Upgrading minions; more ways to command them |
 
 Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
@@ -270,9 +272,17 @@ A 2D full screen. Done or Esc returns to the fortress.
 
 - **Create:** 10 Common ingots make 1 Common minion, a Succubus (always female) or an Incubus (always male). Only Commons can be created. It costs no Crystals and needs no building level.
 - **Names:** each minion gets a random name, which the player can change at any time.
-- **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven has no size limit yet.
+- **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven holds at most 10 minions.
 - Minions and covens are saved with the profile, shared between the heroes.
-- **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions do not fight for the player yet.
+- **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions fight for the player when brought (below).
+
+### Bringing covens into battle
+- On the world map, **Bring minion covens** sits beside Fight! once a place is chosen (not for Training). It is off at first and the choice is saved.
+- All minions of both covens come, at their own tier. Succubi alternate blade and bow; incubi use the blade. A blue ring at the feet marks your own.
+- They fight the nearest enemy and otherwise follow you. In exploration they leave a camp alone until it has noticed you.
+- If your hero falls, the battle is lost, even with minions standing.
+- A minion that falls in battle is not lost from her coven.
+- Co-op and Versus do not bring minions.
 
 ## World map and minions
 Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), melee or ranged. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.

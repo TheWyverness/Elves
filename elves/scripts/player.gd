@@ -168,7 +168,10 @@ func _use_abilities() -> void:
 			held.show_preview(_preview, self, facing_yaw, aim_point)
 	else:
 		_aiming_slot = -1
-		caster.cast(self, held, aim_point)
+		if held.can_use(self, aim_point):
+			caster.cast(self, held, aim_point)
+		else:
+			_say("No fallen minions there", Combat.YELLOW)
 
 
 func net_state() -> Array:

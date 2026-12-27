@@ -9,6 +9,8 @@ extends Resource
 @export var sound := ""
 ## How far an unblocked hit knocks the target back.
 @export var knockback := 1.4
+## Whether computer heroes and minions may be given it.
+@export var ai_usable := true
 
 
 ## Aimed abilities are held to show their path and released to fire.
@@ -19,6 +21,12 @@ func is_aimed() -> bool:
 ## Whether a person holds the key to see where it will land and releases to use it.
 func is_held() -> bool:
 	return is_aimed()
+
+
+## Whether it would do anything if released now. If not, a person keeps it and
+## its cooldown.
+func can_use(_caster: Node3D, _aim_point: Vector3) -> bool:
+	return true
 
 
 ## Draws where a held ability will land.

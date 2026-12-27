@@ -107,6 +107,9 @@ func _update() -> void:
 	_held.text = "Common ingots: %d" % profile.ingots[0]
 	for kind: String in _create_buttons:
 		_create_buttons[kind].disabled = not profile.can_create_minion(kind)
+		var at := profile.coven_of(kind)
+		var full: bool = at >= 0 and profile.covens[at].minions.size() >= Covens.MAX_MINIONS
+		_create_buttons[kind].tooltip_text = "This coven is full." if full else ""
 	for slot in _slots.get_children():
 		_slots.remove_child(slot)
 		slot.queue_free()
@@ -142,7 +145,10 @@ func _slot(index: int) -> void:
 	title.add_theme_font_size_override("font_size", 22)
 	title.tooltip_text = "Click to rename the coven."
 	var count: int = coven.minions.size()
-	_label(column, "%d %s" % [count, kind.name if count == 1 else kind.plural], 14)
+	var size_text := "%d of %d %s" % [count, Covens.MAX_MINIONS, kind.plural]
+	if count >= Covens.MAX_MINIONS:
+		size_text += " (full)"
+	_label(column, size_text, 14)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
