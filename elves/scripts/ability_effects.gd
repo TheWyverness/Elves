@@ -18,6 +18,49 @@ static func ring(caster: Node3D, radius: float, colour: Color) -> void:
 	Replicator.record(["ring", caster.position, radius, colour])
 
 
+## A ring at any spot on the ground, such as where arrows are about to land.
+static func ring_at(context: Node3D, at: Vector3, radius: float, colour: Color) -> void:
+	show_ring(context.get_parent(), at, radius, colour)
+	Replicator.record(["ring", at, radius, colour])
+
+
+## A volley of streaks falling inside a circle.
+static func rain(context: Node3D, at: Vector3, radius: float, colour: Color) -> void:
+	show_rain(context.get_parent(), at, radius, colour)
+	Replicator.record(["rain", at, radius, colour])
+
+
+## A jagged line of lightning between two points.
+static func bolt(context: Node3D, from: Vector3, to: Vector3, colour: Color) -> void:
+	show_bolt(context.get_parent(), from, to, colour)
+	Replicator.record(["bolt", from, to, colour])
+
+
+static func show_rain(parent: Node, at: Vector3, radius: float, colour: Color) -> void:
+	for i in 18:
+		var box := BoxMesh.new()
+		box.size = Vector3(0.05, 1.0, 0.05)
+		var spot := Vector2.from_angle(randf() * TAU) * radius * sqrt(randf())
+		var arrow := _spawn(parent, at + Vector3(spot.x, randf_range(3.0, 6.0), spot.y), box, colour)
+		arrow.create_tween().tween_property(arrow, "position:y", at.y + 0.5, LIFETIME * 0.7)
+
+
+static func show_bolt(parent: Node, from: Vector3, to: Vector3, colour: Color) -> void:
+	const PIECES := 6
+	var last := from
+	for i in PIECES:
+		var next := from.lerp(to, float(i + 1) / PIECES)
+		if i < PIECES - 1:
+			next += Vector3(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3), randf_range(-0.3, 0.3))
+		var box := BoxMesh.new()
+		box.size = Vector3(0.09, 0.09, maxf(last.distance_to(next), 0.01))
+		var piece := _spawn(parent, (last + next) / 2.0, box, colour)
+		if last.distance_to(next) > 0.01:
+			var up := Vector3.RIGHT if absf(last.direction_to(next).y) > 0.99 else Vector3.UP
+			piece.basis = Basis.looking_at(last.direction_to(next), up)
+		last = next
+
+
 static func show_fan(parent: Node, at: Vector3, yaw: float, reach: float, arc: float,
 		colour: Color) -> void:
 	const STEPS := 24

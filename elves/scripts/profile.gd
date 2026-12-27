@@ -42,7 +42,7 @@ func upgrade(module: Module) -> bool:
 
 
 func stats() -> Dictionary:
-	return Stats.compute(upgrades, worn())
+	return Stats.compute(upgrades, worn(), character)
 
 
 ## The items being worn: slot id -> item.
@@ -131,7 +131,7 @@ func forge(rarity: int, kind: String) -> Dictionary:
 
 func buy_upgrade(id: String) -> bool:
 	var rank: int = upgrades.get(id, 0)
-	var cost := Stats.cost(id, rank)
+	var cost := Stats.cost(id, rank, character)
 	if Stats.at_limit(id, stats()[id]) or cost == 0 or crystals < cost:
 		return false
 	crystals -= cost

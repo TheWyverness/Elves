@@ -30,6 +30,7 @@ const DASH_COST := 25.0
 const DASH_DURATION := 0.18
 const DASH_DAMAGE := 6.0       # to an enemy she dashes into; can be blocked or parried
 const DASH_STICK_TIME := 0.6   # how long a landed dash keeps the two of them close
+const DASH_HIT_MARGIN := 0.6   # extra width each side of the path that still catches an enemy
 
 const PARRY_STUN := 1.1
 const GUARD_BREAK_STUN := 1.0
@@ -91,6 +92,9 @@ var _goal := Vector3.ZERO  # puppet: where the host last put her
 
 
 func _ready() -> void:
+	var hero: Dictionary = Stats.HEROES[stats.hero]
+	body_radius *= hero.radius
+	body_height *= hero.height
 	add_to_group("hittable")
 	collision_layer = 2  # characters
 	collision_mask = 1 | 2
@@ -112,6 +116,7 @@ func _ready() -> void:
 	add_child(collider)
 
 	_model = CharacterModel.new()
+	_model.hero = stats.hero
 	_model.armour_colour = armour_colour
 	add_child(_model)
 	_model.rotation.y = facing_yaw
@@ -187,7 +192,8 @@ func _jump() -> void:
 	velocity.y = JUMP_SPEED
 	_in_jump = true
 	_can_hover = true
-	Sound.play("yip", 1.0 if armour_colour.b > armour_colour.r else 0.85)
+	var pitch: float = Stats.HEROES[stats.hero].pitch
+	Sound.play("yip", pitch * (1.0 if armour_colour.b > armour_colour.r else 0.85))
 
 
 ## Holding jump from take-off turns the top of the jump into a hover.
@@ -232,9 +238,11 @@ func _dash() -> void:
 	Replicator.record(["dash", position, _dash_direction, effects.on_ground])
 
 
-## How far she can go this way before bumping into that character. INF if the
-## other is not in the way, which includes being above or below her.
-func _room_to(other: Node3D, direction: Vector3) -> float:
+## How far this fighter can go this way before bumping into that character. INF
+## if the other is not in the way, which includes being above or below.
+## margin catches a character who is beside the path rather than in it. A dash
+## then stops level with them; a head-on stop is still at body contact.
+func _room_to(other: Node3D, direction: Vector3, margin := 0.0) -> float:
 	var offset := other.global_position - global_position
 	if offset.y >= body_height or -offset.y >= other.body_height:
 		return INF
@@ -244,8 +252,10 @@ func _room_to(other: Node3D, direction: Vector3) -> float:
 		return INF  # behind her, or moving away
 	var reach: float = body_radius + other.body_radius
 	var side_squared := flat.length_squared() - along * along
+	if side_squared >= (reach + margin) * (reach + margin):
+		return INF  # clear of the path
 	if side_squared >= reach * reach:
-		return INF  # clear of her path
+		return along  # a graze: only the wider dash hitbox reaches
 	return maxf(along - sqrt(reach * reach - side_squared), 0.0)
 
 
@@ -279,7 +289,9 @@ func _move(delta: float) -> void:
 		for other: Node3D in get_tree().get_nodes_in_group("hittable"):
 			if other == self:
 				continue
-			var room := _room_to(other, _dash_direction)
+			# Only enemies get the wider hitbox, so team mates do not snag a dash.
+			var margin := DASH_HIT_MARGIN if other.team != team else 0.0
+			var room := _room_to(other, _dash_direction, margin)
 			if room < step:
 				step = room
 				bumped = other
@@ -387,7 +399,7 @@ func heal(amount: float) -> void:
 ## push is how far an unblocked hit knocks her back.
 func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		projectile: bool, push: float, can_crit := false, momentum := false,
-		blow := Combat.Blow.SLASH) -> Combat.Result:
+		blow := Combat.Blow.SLASH, remote := false) -> Combat.Result:
 	if fight_over:
 		return Combat.Result.HIT
 	if guard.raised and _is_in_front(from_direction):
@@ -395,7 +407,7 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 			_say("Parry", Combat.WHITE)
 			if projectile:
 				_say("Reflected", Combat.WHITE, 0.4)
-			elif attacker.has_method("stun"):
+			elif not remote and attacker.has_method("stun"):
 				attacker.stun(PARRY_STUN)
 			struck.emit(Combat.Result.PARRIED)
 			return Combat.Result.PARRIED

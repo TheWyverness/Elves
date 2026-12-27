@@ -1,6 +1,6 @@
 # Duel: combat design
 
-A 3D, close third-person, skill-based 1v1 duel in a medieval high fantasy setting. Controls are inspired by Smite. All characters are currently succubi: adult women with horns, small bat wings, flowing hair, armoured outfits and no tails. Blue is the player, red is the opponent.
+A 3D, close third-person, skill-based 1v1 duel in a medieval high fantasy setting. Controls are inspired by Smite. The heroes are adults with horns, bat wings, armoured outfits and no tails: Wyverness, a succubus, and Elsavier, an incubus. Blue is the player, red is the opponent.
 
 This records the browser prototype’s rules as the target for the Godot version. Distances are in world units (1 unit ≈ 1 m in Godot). Times and speeds are in game time, and the prototype runs at 0.8× real speed (`Engine.time_scale = 0.8` in Godot).
 
@@ -53,6 +53,24 @@ The stats are shown, and ranks bought, on the Scholar's character screen. The AI
 - **Critical hits** apply to basic attacks only, blade and bow. Abilities never crit. Blocked and parried hits never crit. A crit shows in red with "!".
 - **HP does not regenerate in battle.** The Mend ability is the one way to heal.
 
+## Heroes
+The table above is Wyverness. Elsavier is tougher and less agile. Bought ranks and gear are shared and add on top of either hero's base.
+
+| Base stat | Wyverness | Elsavier |
+|---|---|---|
+| HP | 100 | 135 |
+| Attack damage | 100% | 115% |
+| Block charges | 4 | 6 |
+| Stamina | 100 | 80 |
+| Stamina regeneration | 7 /s | 6 /s |
+| Dash distance | 5.04 | 4.2 |
+| Dash cooldown | 1.5 s | 1.9 s |
+| Movement speed | 7 | 6.4 |
+| Flight speed | 9.8 | 8.4 |
+| Flight stamina cost | 16 /s | 20 /s |
+
+His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier to hit. A computer hero is either one, at random.
+
 ## Stamina and movement
 - Stamina is spent on jumping, flying and dashing. It regenerates at the regeneration rate, but not while jumping or flying.
 - Movement multipliers: blocking 0.4, slowed 0.5, casting 0.6. They apply to both running and flying.
@@ -60,6 +78,7 @@ The stats are shown, and ranks bought, on the Scholar's character screen. The AI
 - Flight: uses the flight speed and stamina cost. Ends on release or empty stamina.
 - Dash: 25 stamina, lasts 0.18 s, covers the dash distance, then cools down. No invincibility. Leaves wind streaks and dust.
 - A dash stops on contact with any character, friend or foe. The momentum window after it starts from the stop.
+- The dash hitbox is wider against enemies: it also catches one up to 0.6 to either side of body contact, and the dasher stops level with them.
 - Dashing into an enemy does 6 damage with no knockback. It can be blocked or parried (a parry stuns the dasher). It never crits or gets the combo bonus.
 - A dash that lands unblocked slows the target for 0.6 s, and for that time running at her stops against her body instead of sliding round it.
 - Dash, block, attacks and abilities all work in the air.
@@ -98,10 +117,18 @@ Any character can put any ability in any slot.
 | Cleave | 6 s | 26 damage split evenly among the enemies hit, range 3.8, 180° arc | 0.4 s |
 | Ground slam | 9 s | 20 damage, radius 4.5, stuns 0.7 s, misses airborne targets | 0.55 s |
 | Mend | 14 s | Heals 22 | 0.6 s |
+| Arrow rain | 10 s | 3 volleys of 8 on a circle of radius 3.5, up to 18 away, after 0.6 s | 0.45 s |
+| Inferno | 10 s | 60° cone, range 5, 3 burns of 8 over 1 s; follows the aim | 0.45 s |
+| Shield bash | 9 s | 12 damage, range 2.4, 100° arc, stuns 0.9 s, large knockback | 0.3 s |
+| Chain lightning | 8 s | 18 damage, range 13, 40° aim cone, leaps up to 6 to 3 more (×0.7 each) | 0.35 s |
+
+- Each Arrow rain volley and Inferno burn is a separate hit, so each one blocked costs a charge.
+- Parrying Arrow rain, Inferno or Chain lightning stops that hit but does not stun the caster.
+- Raising the shield or being stunned puts Inferno out. A block or parry ends a lightning chain.
 
 - The player’s abilities cast instantly.
 - Firebolt and Frost lance: hold the key to show a 3D damage path and reticle, release to fire. Block cancels.
-- Cleave and Ground slam: hold the key to show the area of effect, release to strike. Block cancels.
+- Cleave, Ground slam, Arrow rain, Inferno, Shield bash and Chain lightning: hold the key to show the area of effect, release to use. Block cancels.
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 
@@ -220,14 +247,14 @@ A 2D full screen. Done or Esc returns to the fortress.
 ### Scholar: character setup
 A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 
-- **Character:** Wyverness, the only one so far.
+- **Character:** Wyverness or Elsavier.
 - **Abilities:** Q, E and R. Any character can use any ability.
 - **Weapons:** one melee (Sword) and one ranged (Bow). Each slot takes items from the stash. An empty slot is the basic weapon, with no bonuses.
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
 
 ## World map and minions
-Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 40% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.

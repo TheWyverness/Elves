@@ -22,7 +22,7 @@ static func setup(mode: String, loadouts: Array, heroes: Array, match_id := 0) -
 				"stats": heroes[peer]})
 	if mode == "duel" or mode == "coop":
 		for i in (COOP_OPPONENTS if mode == "coop" else 1):
-			fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute()})
+			fighters.append({"team": 1, "peer": AI, "loadout": [], "stats": _ai_stats()})
 	var biome := "meadow" if mode == "training" else _random_biome()
 	return {"mode": mode, "id": match_id, "fighters": fighters,
 			"biome": biome, "seed": randi()}
@@ -39,17 +39,26 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary) -> Dicti
 		var enemies: Array = []
 		if group.get("hero", false):
 			enemies.append({})
-		for minion: String in ["melee", "ranged"]:
+		for minion: String in ["melee", "ranged", "incubus"]:
 			for i: int in group.get(minion, 0):
 				enemies.append({"minion": minion})
 		for enemy: Dictionary in enemies:
-			enemy.merge({"team": 1, "peer": AI, "loadout": [], "stats": Stats.compute()})
+			var stats := _ai_stats()
+			if enemy.has("minion"):
+				stats = Stats.compute({}, {},
+						"elsavier" if enemy.minion == "incubus" else Stats.DEFAULT_HERO)
+			enemy.merge({"team": 1, "peer": AI, "loadout": [], "stats": stats})
 			if kind != "arena":
 				enemy["group"] = number
 			fighters.append(enemy)
 	var biome: String = place.get("biome", "")
 	return {"mode": "battle", "kind": kind, "groups": groups.size(), "id": 0,
 			"fighters": fighters, "biome": biome if biome else _random_biome(), "seed": randi()}
+
+
+## A computer hero is any of the heroes, with base stats.
+static func _ai_stats() -> Dictionary:
+	return Stats.compute({}, {}, Stats.HEROES.keys().pick_random())
 
 
 static func _random_biome() -> String:

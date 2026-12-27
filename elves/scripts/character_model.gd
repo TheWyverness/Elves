@@ -1,7 +1,9 @@
 extends Node3D
-## Placeholder succubus built from simple shapes. She faces -Z (Godot's forward).
+## Placeholder succubus (Wyverness) or incubus (Elsavier) built from simple
+## shapes. Models face -Z (Godot's forward).
 
 var armour_colour := Color(0.15, 0.35, 0.85)
+var hero := "wyverness"  # set before adding to the scene
 var flying := false  # set by the player; makes the wings beat
 
 var _wings: Array[Node3D] = []
@@ -28,14 +30,18 @@ const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
 const HORN := Color(0.85, 0.8, 0.68)
 const LEATHER := Color(0.16, 0.13, 0.15)
+const INCUBUS_SKIN := Color(0.66, 0.43, 0.36)
+const INCUBUS_HAIR := Color(0.06, 0.05, 0.07)
 
 
 func _ready() -> void:
+	var male := hero == "elsavier"
 	var armour := _material(armour_colour, 0.5)
-	var skin := _material(SKIN)
-	var hair := _material(HAIR)
+	var skin := _material(INCUBUS_SKIN if male else SKIN)
+	var hair := _material(INCUBUS_HAIR if male else HAIR)
 	var horn := _material(HORN)
 	var leather := _material(LEATHER)
+	var bulk := 1.3 if male else 1.0  # thicker limbs
 
 	# The upper body turns about the hips.
 	_upper = Node3D.new()
@@ -45,28 +51,38 @@ func _ready() -> void:
 	body.position.y = -0.9  # so parts below can be placed from the ground
 	_upper.add_child(body)
 
-	# Legs and boots, hips and breastplate
+	# Legs and boots, arms and shoulder plates, horns
 	for side: float in [-1.0, 1.0]:
-		var hip := _joint(self, Vector3(0.14 * side, 0.9, 0))
+		var hip := _joint(self, Vector3((0.17 if male else 0.14) * side, 0.9, 0))
 		var knee := _joint(hip, Vector3(0, -0.45, 0))
 		_hips.append(hip)
 		_knees.append(knee)
-		_part(_capsule(0.12, 0.52), leather, Vector3(0, -0.22, 0), Vector3.ZERO, hip)
-		_part(_capsule(0.11, 0.5), leather, Vector3(0, -0.22, 0), Vector3.ZERO, knee)
-		_part(_box(Vector3(0.22, 0.3, 0.3)), armour, Vector3(0, -0.3, -0.03), Vector3.ZERO, knee)
-		# Arms and shoulder plates
-		_part(_capsule(0.085, 0.7), leather, Vector3(0.37 * side, 1.08, 0), Vector3(0, 0, 8 * side), body)
-		_part(_sphere(0.14), armour, Vector3(0.32 * side, 1.39, 0), Vector3.ZERO, body)
-		# Horns
-		_part(_cone(0.06, 0.3), horn, Vector3(0.13 * side, 1.88, 0), Vector3(20, 0, -28 * side), body)
+		_part(_capsule(0.12 * bulk, 0.52), leather, Vector3(0, -0.22, 0), Vector3.ZERO, hip)
+		_part(_capsule(0.11 * bulk, 0.5), leather, Vector3(0, -0.22, 0), Vector3.ZERO, knee)
+		_part(_box(Vector3(0.22 * bulk, 0.3, 0.3)), armour, Vector3(0, -0.3, -0.03), Vector3.ZERO, knee)
+		var shoulder := 0.47 if male else 0.37
+		_part(_capsule(0.085 * bulk, 0.7), leather, Vector3(shoulder * side, 1.08, 0), Vector3(0, 0, 8 * side), body)
+		_part(_sphere(0.2 if male else 0.14), armour, Vector3((shoulder - 0.05) * side, 1.41, 0), Vector3.ZERO, body)
+		if male:  # long horns swept back
+			_part(_cone(0.08, 0.45), horn, Vector3(0.14 * side, 1.88, 0.06), Vector3(55, 0, -22 * side), body)
+		else:
+			_part(_cone(0.06, 0.3), horn, Vector3(0.13 * side, 1.88, 0), Vector3(20, 0, -28 * side), body)
 
-	_part(_box(Vector3(0.46, 0.2, 0.3)), armour, Vector3(0, 0.9, 0), Vector3.ZERO, body)
-	_part(_capsule(0.23, 0.62), armour, Vector3(0, 1.2, 0), Vector3.ZERO, body)
-	_part(_sphere(0.18), skin, Vector3(0, 1.66, 0), Vector3.ZERO, body)
-
-	# Hair: a cap and a long fall down the back
-	_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05), Vector3.ZERO, body)
-	_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0), body)
+	if male:
+		# Narrow hips, a broad breastplate and short hair
+		_part(_box(Vector3(0.5, 0.2, 0.34)), leather, Vector3(0, 0.9, 0), Vector3.ZERO, body)
+		_part(_capsule(0.24, 0.6), armour, Vector3(0, 1.12, 0), Vector3.ZERO, body)
+		_part(_box(Vector3(0.68, 0.36, 0.38)), armour, Vector3(0, 1.3, 0), Vector3.ZERO, body)
+		_part(_sphere(0.18), skin, Vector3(0, 1.68, 0), Vector3.ZERO, body)
+		_part(_sphere(0.19), hair, Vector3(0, 1.73, 0.04), Vector3.ZERO, body)
+		_part(_box(Vector3(0.2, 0.1, 0.12)), hair, Vector3(0, 1.57, -0.11), Vector3.ZERO, body)  # beard
+	else:
+		_part(_box(Vector3(0.46, 0.2, 0.3)), armour, Vector3(0, 0.9, 0), Vector3.ZERO, body)
+		_part(_capsule(0.23, 0.62), armour, Vector3(0, 1.2, 0), Vector3.ZERO, body)
+		_part(_sphere(0.18), skin, Vector3(0, 1.66, 0), Vector3.ZERO, body)
+		# Hair: a cap and a long fall down the back
+		_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05), Vector3.ZERO, body)
+		_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0), body)
 
 	_add_wing(-1.0)
 	_add_wing(1.0)
@@ -298,6 +314,8 @@ func _add_wing(side: float) -> void:
 	]
 	# Each wing hangs from its own pivot at the shoulder, so it can flap.
 	var pivot := Node3D.new()
+	if hero == "elsavier":
+		pivot.scale = Vector3.ONE * 1.25  # bigger wings
 	pivot.position = Vector3(shoulder.x * side, shoulder.y, shoulder.z)
 	_body().add_child(pivot)
 	_wings.append(pivot)

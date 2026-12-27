@@ -84,6 +84,19 @@ func show_area(caster: Node3D, yaw: float, reach: float, arc: float, colour: Col
 	visible = true
 
 
+## A circle on the ground away from the caster.
+func show_spot(at: Vector3, radius: float, colour: Color, has_target: bool) -> void:
+	if _area_shape != Vector2(radius, TAU):
+		_area_shape = Vector2(radius, TAU)
+		_area.mesh = _slice(radius, TAU)
+	_area_material.albedo_color = Color(colour, 0.45 if has_target else 0.22)
+	_area.global_transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.15)
+	_path.visible = false
+	_reticle.visible = false
+	_area.visible = true
+	visible = true
+
+
 func _slice(reach: float, arc: float) -> ArrayMesh:
 	const STEPS := 48
 	var surface := SurfaceTool.new()

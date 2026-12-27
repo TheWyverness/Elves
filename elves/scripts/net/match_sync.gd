@@ -104,6 +104,10 @@ func _play(event: Array) -> void:
 			Effects.show_fan(match_node, event[1], event[2], event[3], event[4], event[5])
 		"ring":
 			Effects.show_ring(match_node, event[1], event[2], event[3])
+		"rain":
+			Effects.show_rain(match_node, event[1], event[2], event[3])
+		"bolt":
+			Effects.show_bolt(match_node, event[1], event[2], event[3])
 		"dash":
 			var effects := DashEffects.new()
 			effects.position = event[1]

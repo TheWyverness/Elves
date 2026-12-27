@@ -25,6 +25,8 @@ var _abilities: Array[OptionButton] = []
 var _crystals: Label
 var _gear_pickers := {}  # slot id -> OptionButton
 var _stat_rows := {}  # stat id -> [value label, upgrade button]
+var _preview_world: SubViewport
+var _preview_model: CharacterModel
 
 
 func _ready() -> void:
@@ -79,14 +81,14 @@ func refresh() -> void:
 	var stats := profile.stats()
 	for id: String in _stat_rows:
 		var rank: int = profile.upgrades.get(id, 0)
-		var cost := Stats.cost(id, rank)
+		var cost := Stats.cost(id, rank, profile.character)
 		if Stats.at_limit(id, stats[id]):
 			cost = 0
 		_stat_rows[id][0].text = Stats.text(id, stats[id])
 		var button: Button = _stat_rows[id][1]
 		button.text = "Max" if cost == 0 else "+ %d" % cost
 		button.disabled = cost == 0 or profile.crystals < cost
-		button.tooltip_text = "Rank %d of %d. Costs Crystals." % [rank, Stats.max_rank(id)]
+		button.tooltip_text = "Rank %d of %d. Costs Crystals." % [rank, Stats.max_rank(id, profile.character)]
 	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
 	var cost := profile.upgrade_cost(module)
 	_upgrade.visible = cost > 0
@@ -104,7 +106,9 @@ func _character_column(column: VBoxContainer) -> void:
 			picker.select(picker.item_count - 1)
 	picker.item_selected.connect(func(index: int) -> void:
 		profile.character = picker.get_item_metadata(index)
-		profile.save())
+		profile.save()
+		_show_model()
+		refresh())  # base stats differ between heroes
 	column.add_child(picker)
 
 	# The same model that fights, in a little world of its own.
@@ -117,9 +121,8 @@ func _character_column(column: VBoxContainer) -> void:
 	view.transparent_bg = true
 	view.msaa_3d = Viewport.MSAA_4X
 	frame.add_child(view)
-	var model := CharacterModel.new()
-	model.rotation.y = PI - 0.35  # turned to face us
-	view.add_child(model)
+	_preview_world = view
+	_show_model()
 	var camera := Camera3D.new()
 	camera.fov = 35.0
 	camera.position = Vector3(0, 1.15, 4.6)
@@ -133,6 +136,15 @@ func _character_column(column: VBoxContainer) -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	view.add_child(world)
+
+
+func _show_model() -> void:
+	if _preview_model:
+		_preview_model.queue_free()
+	_preview_model = CharacterModel.new()
+	_preview_model.hero = profile.character
+	_preview_model.rotation.y = PI - 0.35  # turned to face us
+	_preview_world.add_child(_preview_model)
 
 
 func _ability_rows(column: VBoxContainer) -> void:

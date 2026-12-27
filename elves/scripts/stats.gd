@@ -31,11 +31,39 @@ const DEFS := {
 }
 
 
-## Every stat for these upgrade ranks and worn gear (slot -> item, see loot.gd).
-static func compute(upgrades := {}, gear := {}) -> Dictionary:
-	var values := {}
+const DEFAULT_HERO := "wyverness"
+## Hero id -> name, body size (times the usual capsule), voice pitch and the base
+## stats that differ from DEFS.
+const HEROES := {
+	"wyverness": {"label": "Wyverness", "radius": 1.0, "height": 1.0, "pitch": 1.0,
+			"base": {}},
+	"elsavier": {"label": "Elsavier", "radius": 1.12, "height": 1.05, "pitch": 0.65,
+			"base": {
+				# Tougher...
+				"max_health": 135.0, "attack_damage": 1.15, "block_charges": 6.0,
+				# ...and less agile.
+				"max_stamina": 80.0, "stamina_regen": 6.0, "dash_distance": 4.2,
+				"dash_cooldown": 1.9, "move_speed": 6.4, "flight_speed": 8.4,
+				"flight_cost": 20.0,
+			}},
+}
+
+
+static func base(id: String, hero := DEFAULT_HERO) -> float:
+	return HEROES[hero].base.get(id, DEFS[id].base)
+
+
+## Saves and friends are not trusted to name a real hero.
+static func checked_hero(value: Variant) -> String:
+	return value if value is String and HEROES.has(value) else DEFAULT_HERO
+
+
+## Every stat of a hero for these upgrade ranks and worn gear (slot -> item, see
+## loot.gd). "hero" in the result says which hero they belong to.
+static func compute(upgrades := {}, gear := {}, hero := DEFAULT_HERO) -> Dictionary:
+	var values := {"hero": hero}
 	for id: String in DEFS:
-		values[id] = DEFS[id].base + DEFS[id].step * upgrades.get(id, 0)
+		values[id] = base(id, hero) + DEFS[id].step * upgrades.get(id, 0)
 	for item: Dictionary in gear.values():
 		for id: String in item.bonuses:
 			values[id] += item.bonuses[id]
@@ -51,7 +79,10 @@ static func checked_upgrades(value: Variant) -> Dictionary:
 	if value is Dictionary:
 		for id: String in DEFS:
 			if value.get(id) is int:
-				checked[id] = clampi(value[id], 0, max_rank(id))
+				var most := 0
+				for hero: String in HEROES:
+					most = maxi(most, max_rank(id, hero))
+				checked[id] = clampi(value[id], 0, most)
 	return checked
 
 
@@ -66,12 +97,12 @@ static func checked_gear(value: Variant) -> Dictionary:
 
 
 ## The most ranks worth buying: a stat stops where it reaches its limit.
-static func max_rank(id: String) -> int:
+static func max_rank(id: String, hero := DEFAULT_HERO) -> int:
 	var def: Dictionary = DEFS[id]
 	var limit: float = def.get("max", INF) if def.step > 0.0 else def.min
 	if is_inf(limit) or (def.step > 0.0 and not def.has("max")):
 		return MAX_RANK
-	return mini(ceili((limit - def.base) / def.step - 0.001), MAX_RANK)
+	return mini(ceili((limit - base(id, hero)) / def.step - 0.001), MAX_RANK)
 
 
 ## Whether another rank would change nothing, because gear counts too.
@@ -83,8 +114,8 @@ static func at_limit(id: String, value: float) -> bool:
 
 
 ## The cost of the rank after this one, or 0 if there is none.
-static func cost(id: String, rank: int) -> int:
-	return 0 if rank >= max_rank(id) else FIRST_COST + COST_PER_RANK * rank
+static func cost(id: String, rank: int, hero := DEFAULT_HERO) -> int:
+	return 0 if rank >= max_rank(id, hero) else FIRST_COST + COST_PER_RANK * rank
 
 
 ## A stat as the character screens show it.

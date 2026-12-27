@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/inferno_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Inferno"
+colour = Color(1, 0.3, 0.05, 1)
+cooldown = 10.0
+sound = "inferno"
+ai_windup = 0.45
+knockback = 0.2
+damage = 8.0
+burns = 3
+interval = 0.5
+reach = 5.0
+arc_degrees = 60.0

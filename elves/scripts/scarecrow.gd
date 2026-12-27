@@ -44,7 +44,7 @@ func _ready() -> void:
 
 func take_hit(damage: float, attacker: Node3D, _from_direction: Vector3,
 		_projectile: bool, _push: float, can_crit := false, momentum := false,
-		_blow := Combat.Blow.SLASH) -> Combat.Result:
+		_blow := Combat.Blow.SLASH, _remote := false) -> Combat.Result:
 	var rolled := Combat.roll_damage(damage, attacker, can_crit, momentum)
 	damage_taken += rolled[0]
 	if rolled[1]:

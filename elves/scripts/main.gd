@@ -86,7 +86,7 @@ func _new_session() -> void:
 	_session.joined.connect(func() -> void:
 		_lobby.set_online("Found the game. Waiting for the host...", "", true)
 		_session.send(["hello", Session.VERSION, Array(profile.loadout),
-				profile.upgrades, profile.worn()]))
+				profile.upgrades, profile.worn(), profile.character]))
 	_session.peer_left.connect(_on_peer_left)
 	_session.received.connect(_on_message)
 	_session.closed.connect(_on_closed)
@@ -108,13 +108,13 @@ func _on_message(from: int, message: Array) -> void:
 			if not _session.is_host or _guest != 0 or message.size() < 2:
 				return
 			if not message[1] is int or message[1] != Session.VERSION \
-					or message.size() != 5:
+					or message.size() != 6:
 				_session.send(["refuse", "You and the host have different versions."], from)
 				return
 			_guest = from
 			_guest_loadout = Roster.checked_loadout(message[2])
 			_guest_stats = Stats.compute(Stats.checked_upgrades(message[3]),
-					Stats.checked_gear(message[4]))
+					Stats.checked_gear(message[4]), Stats.checked_hero(message[5]))
 			_start_online()
 		"start":
 			if not _session.is_host and message.size() == 2 and message[1] is Dictionary:

@@ -10,6 +10,10 @@ const ALL: Array[Ability] = [
 	preload("res://abilities/cleave.tres"),
 	preload("res://abilities/ground_slam.tres"),
 	preload("res://abilities/mend.tres"),
+	preload("res://abilities/arrow_rain.tres"),
+	preload("res://abilities/inferno.tres"),
+	preload("res://abilities/shield_bash.tres"),
+	preload("res://abilities/chain_lightning.tres"),
 ]
 
 var slots: Array[Ability] = []
