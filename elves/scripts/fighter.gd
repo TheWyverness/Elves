@@ -32,7 +32,8 @@ const DASH_DAMAGE := 6.0       # to an enemy she dashes into; can be blocked or 
 const DASH_STICK_TIME := 0.6   # how long a landed dash keeps the two of them close
 const DASH_HIT_MARGIN := 0.6   # extra width each side of the path that still catches an enemy
 
-const PARRY_STUN := 1.1
+const PARRY_STUN := 0.7
+const HEALING_FRACTION := 0.25  # of max HP, restored by one Healing Charge
 const GUARD_BREAK_STUN := 1.0
 const KNOCKBACK_TIME := 0.12
 const DASH_MOMENTUM_TIME := 0.35  # after a dash ends
@@ -61,6 +62,8 @@ var down := false      # out of the fight
 var dormant := false   # not in the world yet (a later wave)
 var unaware := false   # has not noticed the player yet (exploration)
 var healing_locked := false  # between waves of a defense
+var healing_charges := 0      # left for this battle, waves included
+var max_healing_charges := 0
 var last_blow := {}    # the unblocked hit she took most recently
 var guard := Guard.new()
 var caster := Caster.new()
@@ -102,6 +105,8 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(50.0)
 
 	health = stats.max_health
+	max_healing_charges = Stats.whole_charges(stats.healing_charges)
+	healing_charges = max_healing_charges
 	stamina = stats.max_stamina
 	guard.max_charges = stats.block_charges
 	guard.charges = stats.block_charges
@@ -388,11 +393,32 @@ func slow(duration: float) -> void:
 	_say("Slowed", Combat.BLUE, 0.4)
 
 
-func heal(amount: float) -> void:
-	if healing_locked:
+## Spends one Healing Charge, if it would do any good.
+func use_healing_charge() -> void:
+	if down or fight_over:
 		return
-	health = minf(health + amount, stats.max_health)
-	_say("Healed", Color(0.4, 1.0, 0.5))
+	if healing_locked:
+		_say("No healing between waves", Combat.YELLOW)
+	elif healing_charges <= 0:
+		_say("No healing charges", Combat.YELLOW)
+	elif health >= stats.max_health:
+		_say("Full health", Combat.YELLOW)  # and keeps the charge
+	else:
+		healing_charges -= 1
+		health = minf(health + stats.max_health * HEALING_FRACTION, stats.max_health)
+		_say("Healed", Color(0.4, 1.0, 0.5))
+		Sound.play("mend")
+
+
+## A Healing Rune gives back a spent charge, never more than the maximum.
+## Says whether there was one to give back.
+func restore_healing_charge() -> bool:
+	if healing_charges >= max_healing_charges:
+		return false
+	healing_charges += 1
+	_say("Healing Charge restored", Color(0.4, 1.0, 0.5))
+	Sound.play("mend")
+	return true
 
 
 ## from_direction points from this fighter towards where the hit came from.
@@ -516,7 +542,7 @@ func net_state() -> Array:
 	return [position, facing_yaw, health, stamina, stun_left, dash_cooldown_left, _flying,
 			guard.raised, guard.can_parry(), caster.winding_up.colour if caster.winding_up
 			else Color.TRANSPARENT, weapons.using_blade, _model.swing_angle(),
-			_model.trail_shown(), cooldowns, guard.charges, guard.recharge]
+			_model.trail_shown(), cooldowns, guard.charges, guard.recharge, healing_charges]
 
 
 func apply_state(state: Array) -> void:
@@ -540,6 +566,7 @@ func apply_state(state: Array) -> void:
 		caster.set_cooldown_fraction(caster.slots[i], state[13][i])
 	guard.charges = state[14]
 	guard.recharge = state[15]
+	healing_charges = state[16]
 
 
 func _process(delta: float) -> void:

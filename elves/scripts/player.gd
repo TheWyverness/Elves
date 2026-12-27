@@ -5,7 +5,6 @@ extends "res://scripts/fighter.gd"
 const AimPreview := preload("res://scripts/aim_preview.gd")
 const Ability := preload("res://scripts/abilities/ability.gd")
 const Intent := preload("res://scripts/intent.gd")
-const HealAbility := preload("res://scripts/abilities/heal_ability.gd")
 
 const ABILITY_KEYS: Array[String] = ["ability_1", "ability_2", "ability_3"]
 
@@ -22,6 +21,7 @@ var _preview: AimPreview
 var _seen_jumps := 0
 var _seen_dashes := 0
 var _seen_swaps := 0
+var _seen_heals := 0
 var _seen_abilities: Array[int] = [0, 0, 0]
 var _heard_blade := true    # the weapon last announced by sound
 
@@ -70,6 +70,7 @@ func _physics_process(delta: float) -> void:
 	_seen_jumps = intent.jumps
 	_seen_dashes = intent.dashes
 	_seen_swaps = intent.swaps
+	_seen_heals = intent.heals
 	_seen_abilities.assign(intent.ability_presses)
 
 
@@ -110,6 +111,8 @@ func read_local_input() -> void:
 		intent.dashes += 1
 	if Input.is_action_just_pressed("swap"):
 		intent.swaps += 1
+	if Input.is_action_just_pressed("heal"):
+		intent.heals += 1
 	for slot in ABILITY_KEYS.size():
 		intent.ability_held[slot] = Input.is_action_pressed(ABILITY_KEYS[slot])
 		if Input.is_action_just_pressed(ABILITY_KEYS[slot]):
@@ -126,6 +129,8 @@ func _think(_delta: float) -> void:
 	wants_block = intent.block
 	if intent.swaps != _seen_swaps:
 		weapons.swap()
+	if intent.heals != _seen_heals:
+		use_healing_charge()
 	_use_abilities()
 	wants_attack = intent.attack and _aiming_slot < 0
 
@@ -148,9 +153,6 @@ func _use_abilities() -> void:
 		var ability := caster.slots[slot]
 		if not caster.is_ready(ability):
 			continue
-		if healing_locked and ability is HealAbility:
-			_say("No healing between waves", Combat.YELLOW)
-			continue  # and keeps its cooldown
 		weapons.cancel()
 		if ability.is_held():
 			_aiming_slot = slot

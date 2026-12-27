@@ -11,6 +11,7 @@ const Loot := preload("res://scripts/fortress/loot.gd")
 const PATH := "user://fortress.cfg"
 const DUEL_REWARD := 50
 const FORGE_COST := 4  # ingots of one rarity for an item of the next
+const OLD_MEND := 4    # where the removed Mend ability was in Caster.ALL
 
 var crystals := 100  # enough for one upgrade straight away
 var upgrades := _per_hero()  # hero id -> {stat id -> rank bought}
@@ -167,6 +168,7 @@ func save() -> void:
 	file.set_value("fortress", "hero_upgrades", upgrades)
 	file.set_value("fortress", "levels", levels)
 	file.set_value("fortress", "loadout", loadout)
+	file.set_value("fortress", "abilities_version", 2)
 	file.set_value("fortress", "character", character)
 	file.set_value("fortress", "hero_gear", gear)
 	file.set_value("fortress", "stash", stash)
@@ -187,9 +189,25 @@ func load_saved() -> void:
 	server = file.get_value("online", "server", server)
 	var saved: Array = file.get_value("fortress", "loadout", loadout)
 	if saved.size() == 3:
+		if not file.has_section_key("fortress", "abilities_version"):
+			saved = _without_mend(saved)
 		loadout.assign(saved)
 	_load_equipment(file)
 	_load_ingots(file)
+
+
+## Saves from before Mend was removed number the abilities after it one higher.
+## A slot that held Mend gets the first ability not already chosen.
+static func _without_mend(saved: Array) -> Array:
+	var result := saved.map(func(i: int) -> int:
+		return -1 if i == OLD_MEND else (i - 1 if i > OLD_MEND else i))
+	for slot in result.size():
+		var spare := 0
+		while result[slot] < 0:
+			if not spare in result:
+				result[slot] = spare
+			spare += 1
+	return result
 
 
 ## Saves from before each hero had their own ranks held one set for both, so

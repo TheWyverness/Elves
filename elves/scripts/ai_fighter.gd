@@ -14,6 +14,8 @@ const EXTRA_SHOT_DELAY := Vector2(0.2, 0.8)
 const ABILITY_DELAY := Vector2(1.5, 3.5)
 const FLIGHT_CHANCE := 0.35
 const SWITCH_MARGIN := 3.0         # how much nearer another enemy must be
+const HEAL_BELOW := 0.5            # of max HP, when she spends a Healing Charge
+const HEAL_GAP := 6.0              # seconds at least between two of them
 
 var target: Fighter  # the nearest enemy still standing
 var home := Vector3.ZERO  # where she waits while unaware
@@ -30,6 +32,7 @@ var _shot_wait := 1.0
 var _ability_wait := 2.0
 var _flight_wait := 5.0
 var _fly_left := 0.0
+var _heal_wait := 0.0
 var _block_left := 0.0
 var _block_delay := -1.0
 var _seen := {}             # arrows and spells already reacted to
@@ -52,6 +55,10 @@ func _think(delta: float) -> void:
 	_pick_target()
 	if target == null:
 		return
+	_heal_wait -= delta
+	if _heal_wait <= 0.0 and healing_charges > 0 and health <= stats.max_health * HEAL_BELOW:
+		use_healing_charge()
+		_heal_wait = HEAL_GAP
 	var offset := target.global_position - global_position
 	var distance := Vector2(offset.x, offset.z).length()
 	var sees := _can_see()

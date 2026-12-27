@@ -14,6 +14,7 @@ const CAMP_CLEAR := 7.0       # level ground around each fire
 const CAMP_DISTANCE := 38.0   # least distance from the start to any camp
 const CAMP_SPACING := 30.0    # wanted distance between camps
 const CLUSTERS := 55
+const HIDDEN_CHESTS := 2      # out in the country, besides one at each camp
 
 # Set before adding to the scene, along with biome and layout_seed.
 var camp_count := 3
@@ -21,6 +22,7 @@ var camp_count := 3
 # Filled in while building.
 var start := Vector2.ZERO
 var camps: Array[Vector2] = []  # nearest to the start first
+var chest_spots: Array[Vector2] = []
 
 
 func _ready() -> void:
@@ -33,6 +35,7 @@ func _ready() -> void:
 	for camp in camps:
 		_add_camp(camp)
 	_scatter_cover()
+	_hide_chests()
 	if _look.indoor:
 		_add_cavern()
 	else:
@@ -128,6 +131,23 @@ func _add_camp(at: Vector2) -> void:
 		var spot := at + Vector2.from_angle(angle + i * TAU / 3.0) * 4.5
 		_crate(spot, 0.0, _random.randf_range(0.7, 1.1), _random.randf() * 360.0)
 		_taken.append([spot, 0.8])
+	# A chest between two of the stores.
+	chest_spots.append(at + Vector2.from_angle(angle + TAU / 6.0) * 5.0)
+
+
+## Chests off the beaten track, clear of cover and well away from the start.
+func _hide_chests() -> void:
+	var wanted := camp_count + HIDDEN_CHESTS
+	for attempt in 500:
+		if chest_spots.size() >= wanted:
+			return
+		var at := Vector2.from_angle(_random.randf() * TAU) \
+				* sqrt(_random.randf()) * (play_radius - 6.0)
+		if at.distance_to(start) < 20.0 or not _open(at, 1.0) \
+				or chest_spots.any(func(other: Vector2) -> bool: return at.distance_to(other) < 18.0):
+			continue
+		chest_spots.append(at)
+		_taken.append([at, 1.0])
 
 
 ## Cover grows in clumps of one kind, which makes groves, rock fields and ruins

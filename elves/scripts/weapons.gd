@@ -31,7 +31,7 @@ var cooldown_multiplier := 1.0
 var _cooldown := 0.0
 var _swap_left := 0.0
 var _swing_time := -1.0  # below zero means no swing in progress
-var _already_hit: Array[Node3D] = []
+var _struck := false      # this swing has already hit someone
 var _swing_momentum := false  # the swing was begun with momentum
 
 
@@ -65,7 +65,7 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool
 		if using_blade:
 			_cooldown += BLADE_INTERVAL * cooldown_multiplier
 			_swing_time = 0.0
-			_already_hit.clear()
+			_struck = false
 			_swing_momentum = wielder.has_momentum()
 			Sound.play("swing")
 		else:
@@ -92,18 +92,25 @@ func _update_swing(delta: float, yaw: float) -> void:
 		model.set_swing(0.0, false)
 
 
-## Damages everything in front, once per swing.
+## Damages one enemy per swing: the first the blade meets, which is the one whose
+## body is closest among those in the arc. A block or parry uses the swing too.
 func _cut(yaw: float) -> void:
-	for target in Combat.targets_in_arc(wielder, yaw, BLADE_RANGE, BLADE_ARC, BLADE_MAX_HEIGHT_GAP):
-		if target in _already_hit:
-			continue
-		_already_hit.append(target)
-		var from := wielder.global_position - target.global_position
-		# Counts if she had momentum when she began the swing or as it lands.
-		target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK,
-				true, _swing_momentum or wielder.has_momentum(), Combat.Blow.SLASH)
-		if not is_swinging():
-			return  # parried, which stunned the wielder
+	if _struck:
+		return
+	var target: Node3D = null
+	var nearest := INF
+	for other in Combat.targets_in_arc(wielder, yaw, BLADE_RANGE, BLADE_ARC, BLADE_MAX_HEIGHT_GAP):
+		var gap: float = wielder.global_position.distance_to(other.global_position) - other.body_radius
+		if gap < nearest:
+			target = other
+			nearest = gap
+	if target == null:
+		return
+	_struck = true
+	var from := wielder.global_position - target.global_position
+	# Counts if she had momentum when she began the swing or as it lands.
+	target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK,
+			true, _swing_momentum or wielder.has_momentum(), Combat.Blow.SLASH)
 
 
 func _shoot(aim_point: Vector3) -> void:

@@ -6,11 +6,11 @@ const Ragdoll := preload("res://scripts/ragdoll.gd")
 
 const SCALE := 0.65
 const HEALTH := 22.0
-const DAMAGE := 0.3     # of a hero's basic attack
+const DAMAGE := 0.45    # of a hero's basic attack
 const COOLDOWN := 2.5   # times a hero's
 const SPEED := 4.5
 ## Elsavier's form: melee only, harder to kill and hits harder, but slower.
-const INCUBUS := {"health": 36.0, "damage": 0.4, "cooldown": 2.9, "speed": 3.7}
+const INCUBUS := {"health": 36.0, "damage": 0.6, "cooldown": 2.9, "speed": 3.7}
 
 var ranged := false
 
@@ -25,6 +25,7 @@ func _ready() -> void:
 	stats.attack_damage = INCUBUS.damage if incubus else DAMAGE
 	stats.attack_cooldown = INCUBUS.cooldown if incubus else COOLDOWN
 	stats.move_speed = INCUBUS.speed if incubus else SPEED
+	stats.healing_charges = 0.0  # only heroes can heal
 	super()
 	caster.slots.clear()
 	_model.scale = Vector3.ONE * SCALE

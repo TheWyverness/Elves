@@ -15,6 +15,8 @@ const COST_PER_RANK := 25   # and this much more for each rank after
 ## Attack damage and cooldown are multipliers, shared by blade and bow.
 const DEFS := {
 	"max_health": {"label": "HP", "base": 100.0, "step": 8.0, "min": 1.0},
+	# Kept as a fraction so that ranks add up; only whole charges can be used.
+	"healing_charges": {"label": "Healing Charges", "base": 2.0, "step": 0.15, "min": 0.0, "max": 5.0},
 	"max_stamina": {"label": "Stamina", "base": 100.0, "step": 8.0, "min": 1.0},
 	"stamina_regen": {"label": "Stamina regen", "base": 7.0, "step": 0.5, "min": 0.0},
 	"dash_distance": {"label": "Dash distance", "base": 5.04, "step": 0.25, "min": 0.0, "max": 12.0},
@@ -22,7 +24,7 @@ const DEFS := {
 	"attack_damage": {"label": "Attack damage", "base": 1.0, "step": 0.04, "min": 0.0},
 	"attack_cooldown": {"label": "Attack cooldown", "base": 1.0, "step": -0.03, "min": 0.6},
 	"block_charges": {"label": "Block charges", "base": 4.0, "step": 1.0, "min": 1.0, "max": 20.0},
-	"parry_window": {"label": "Parry window", "base": 0.22, "step": 0.01, "min": 0.05, "max": 0.4},
+	"parry_window": {"label": "Parry window", "base": 0.15, "step": 0.01, "min": 0.05, "max": 0.4},
 	"move_speed": {"label": "Move speed", "base": 7.0, "step": 0.2, "min": 1.0, "max": 14.0},
 	"flight_speed": {"label": "Flight speed", "base": 9.8, "step": 0.3, "min": 1.0, "max": 20.0},
 	"flight_cost": {"label": "Flight cost", "base": 16.0, "step": -1.0, "min": 4.0},
@@ -118,9 +120,17 @@ static func cost(id: String, rank: int, hero := DEFAULT_HERO) -> int:
 	return 0 if rank >= max_rank(id, hero) else FIRST_COST + COST_PER_RANK * rank
 
 
+## The whole charges a Healing Charges value is worth, rounding down. The small
+## margin stops float error turning an exact whole number into one less.
+static func whole_charges(value: float) -> int:
+	return floori(value + 0.0001)
+
+
 ## A stat as the character screens show it.
 static func text(id: String, value: float) -> String:
 	match id:
+		"healing_charges":  # usable charges, then the running total
+			return "%d (%.2f)" % [whole_charges(value), value]
 		"attack_damage":  # blade / bow
 			return "%.1f / %.1f" % [Weapons.BLADE_DAMAGE * value, Weapons.BOW_DAMAGE * value]
 		"attack_cooldown":

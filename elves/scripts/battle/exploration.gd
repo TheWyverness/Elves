@@ -5,16 +5,20 @@ extends Node
 const Arena := preload("res://scripts/arena.gd")
 const Fighter := preload("res://scripts/fighter.gd")
 const Sound := preload("res://scripts/sound.gd")
+const Chest := preload("res://scripts/chest.gd")
+const Loot := preload("res://scripts/fortress/loot.gd")
 
 const SIGHT := 18.0        # noticed from here with a clear view
 const HEARING := 6.0       # noticed from here regardless
 const HINT_AFTER := 30.0   # seconds without a foe before a direction is given
+const CHEST_REACH := 1.8   # walking this close opens a chest
 
 var match_node: Node3D  # match.gd
 
 var _camps: Array = []        # of Array[Fighter]
 var _alerted: Array[bool] = []
 var _quiet := 0.0
+var _chests: Array[Chest] = []
 
 
 ## Puts the player at the way in and each band around its fire.
@@ -42,6 +46,13 @@ func setup() -> void:
 		fighter.unaware = true
 		_camps[group].append(fighter)
 
+	for spot: Vector2 in wilds.chest_spots:
+		var chest := Chest.new()
+		chest.position = Vector3(spot.x, Arena.height_at(spot.x, spot.y), spot.y)
+		chest.rotation.y = atan2(wilds.start.x - spot.x, wilds.start.y - spot.y)
+		match_node.add_child(chest)
+		_chests.append(chest)
+
 
 func status() -> String:
 	var cleared := _camps.filter(func(camp: Array) -> bool:
@@ -55,6 +66,7 @@ func status() -> String:
 func _physics_process(delta: float) -> void:
 	if match_node.over:
 		return
+	_check_chests()
 	var fighting := false
 	for i in _camps.size():
 		if not _alerted[i] and _camps[i].any(_notices):
@@ -62,6 +74,47 @@ func _physics_process(delta: float) -> void:
 		if _alerted[i] and _camps[i].any(func(f: Fighter) -> bool: return not f.down):
 			fighting = true
 	_quiet = 0.0 if fighting else _quiet + delta
+
+
+func _check_chests() -> void:
+	var player: Fighter = match_node.player
+	if player.down:
+		return
+	for chest in _chests:
+		var offset := chest.position - player.position
+		if chest.empty or Vector2(offset.x, offset.z).length() > CHEST_REACH \
+				or absf(offset.y) > 2.0:
+			continue
+		_loot(chest, player)
+
+
+## Ingots and items are set aside in the match and kept only if it is won.
+func _loot(chest: Chest, player: Fighter) -> void:
+	var first := not chest.opened
+	chest.open()
+	match chest.contents:
+		Chest.Contents.INGOTS:
+			var rarity: int = Loot.roll().rarity  # as rare as a dropped item
+			var number := randi_range(1, Chest.MAX_INGOTS)
+			for i in number:
+				match_node.spoils.ingots.append(rarity)
+			match_node.notice("Chest: %d %s ingot%s" % [number, Loot.RARITIES[rarity].name,
+					"" if number == 1 else "s"], Loot.RARITIES[rarity].colour)
+			chest.clear()
+		Chest.Contents.ITEM:
+			var item := Loot.roll()
+			match_node.spoils.items.append(item)
+			match_node.notice("Chest: %s" % Loot.title(item), Loot.colour(item))
+			chest.clear()
+		Chest.Contents.RUNE:
+			if player.restore_healing_charge():
+				match_node.notice("Chest: Healing Rune", Color(0.4, 1.0, 0.5))
+				chest.clear()
+			elif first:
+				match_node.notice("Healing Rune: your charges are full, so it stays here",
+						Color(0.4, 1.0, 0.5))
+	if first:
+		Sound.play_local("horn", 2.0)
 
 
 func _notices(fighter: Fighter) -> bool:

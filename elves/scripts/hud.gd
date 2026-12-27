@@ -17,6 +17,8 @@ var status := ""  # wave or camp progress, under the minion count
 var _canvas: Control
 var _banner: Label
 var _banner_left := 0.0
+var _notice: Label
+var _notice_left := 0.0
 var _flash := 0.0
 var _buttons: VBoxContainer
 
@@ -38,6 +40,17 @@ func _ready() -> void:
 	_banner.visible = false
 	add_child(_banner)
 
+	_notice = Label.new()  # smaller news, such as what a chest held
+	_notice.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_notice.offset_top = -150
+	_notice.offset_bottom = -120
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice.add_theme_font_size_override("font_size", 24)
+	_notice.add_theme_constant_override("outline_size", 8)
+	_notice.add_theme_color_override("font_outline_color", Color.BLACK)
+	_notice.visible = false
+	add_child(_notice)
+
 	player.out_of_stamina.connect(func() -> void: _flash = 0.4)
 
 
@@ -46,6 +59,13 @@ func announce(text: String, duration: float) -> void:
 	_banner.text = text
 	_banner.visible = true
 	_banner_left = duration
+
+
+func notice(text: String, colour: Color) -> void:
+	_notice.text = text
+	_notice.add_theme_color_override("font_color", colour)
+	_notice.visible = true
+	_notice_left = 3.0
 
 
 ## The item found, under the banner until the match is left.
@@ -88,6 +108,8 @@ func _process(delta: float) -> void:
 	if _banner_left > 0.0:
 		_banner_left -= delta
 		_banner.visible = _banner_left > 0.0
+	_notice_left = maxf(_notice_left - delta, 0.0)
+	_notice.visible = _notice_left > 0.0 and show_fight
 	_canvas.queue_redraw()
 
 
@@ -143,6 +165,19 @@ func _draw_hud() -> void:
 	var dash := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
 	_icon(dash, "Dash", "RMB")
 	_sweep(dash, player.dash_cooldown_left / player.stats.dash_cooldown)
+	_healing(Rect2(dash.position + Vector2(ICON_SIZE + 10, 0), dash.size))
+
+
+## Healing Charges left out of the most this hero can carry. Grey when spent.
+func _healing(rect: Rect2) -> void:
+	var any := player.healing_charges > 0
+	_canvas.draw_rect(rect, Color(0.12, 0.45, 0.22, 0.85) if any else Color(0.2, 0.2, 0.2, 0.85))
+	_canvas.draw_rect(rect, Color.WHITE, false, 2.0)
+	for line: Array in [["Heal", 17, 14],
+			["%d / %d" % [player.healing_charges, player.max_healing_charges], 35, 16],
+			["C", 50, 12]]:
+		_canvas.draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, line[1]), line[0],
+				HORIZONTAL_ALIGNMENT_CENTER, ICON_SIZE, line[2])
 
 
 ## One pip per block charge above the health bar; the next one fills as it returns.

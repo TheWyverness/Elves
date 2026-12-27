@@ -179,6 +179,10 @@ func _clear_match() -> void:
 
 func _reward() -> void:
 	profile.crystals += Profile.DUEL_REWARD
+	for found: Dictionary in _match.spoils.items:
+		profile.stash.append(found)
+	for rarity: int in _match.spoils.ingots:
+		profile.ingots[rarity] += 1
 	var item := Loot.roll()
 	profile.add_item(item)  # also saves
 	_match.show_loot(item)
@@ -194,7 +198,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_forward": KEY_W, "move_back": KEY_S,
 		"move_left": KEY_A, "move_right": KEY_D,
-		"jump": KEY_SPACE, "block": KEY_SHIFT, "swap": KEY_F,
+		"jump": KEY_SPACE, "block": KEY_SHIFT, "swap": KEY_F, "heal": KEY_C,
 		"ability_1": KEY_Q, "ability_2": KEY_E, "ability_3": KEY_R,
 		"cycle_1": KEY_1, "cycle_2": KEY_2, "cycle_3": KEY_3,
 		"mute": KEY_M, "pause": KEY_ESCAPE,

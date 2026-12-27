@@ -21,6 +21,7 @@ This records the browser prototype’s rules as the target for the Godot version
 | Space | Tap to jump, hold to hover at the top of the jump |
 | F | Swap blade and bow (a rising ring means blade, a falling pluck means bow) |
 | Q, E, R | Abilities |
+| C | Use a Healing Charge |
 | M / Esc | Mute / pause |
 
 ## Camera
@@ -34,6 +35,7 @@ Every hero has these gameplay stats. Each can be improved on its own, by gear or
 | Stat | Base | Per rank |
 |---|---|---|
 | HP total | 100 | +8 |
+| Healing Charges | 2 | +0.15, whole charges only, rounded down (max 5) |
 | Stamina total | 100 | +8 |
 | Stamina regeneration rate | 7 /s | +0.5 |
 | Dash distance | 5.04 | +0.25 (max 12) |
@@ -41,7 +43,7 @@ Every hero has these gameplay stats. Each can be improved on its own, by gear or
 | Basic attack damage | 100% (blade 11, bow 9) | +4% |
 | Basic attack cooldown | 100% (blade 0.55 s, bow 0.7 s) | −3% (min 60%) |
 | Block charges | 4 | +1 (max 20) |
-| Parry window | 0.22 s | +0.01 (max 0.4 s) |
+| Parry window | 0.15 s | +0.01 (max 0.4 s) |
 | Movement speed | 7 | +0.2 (max 14) |
 | Flight speed | 9.8 | +0.3 (max 20) |
 | Flight stamina cost | 16 /s | −1 (min 4 /s) |
@@ -51,7 +53,8 @@ Every hero has these gameplay stats. Each can be improved on its own, by gear or
 The stats are shown, and ranks bought, on the Scholar's character screen. The AI uses base stats.
 
 - **Critical hits** apply to basic attacks only, blade and bow. Abilities never crit. Blocked and parried hits never crit. A crit shows in red with "!".
-- **HP does not regenerate in battle.** The Mend ability is the one way to heal.
+- **There is no health regeneration and there are no healing abilities.** The only healing is the Healing Charge.
+- **Healing Charges:** pressing C spends one and restores 25% of max HP at once. A spent charge is gone for the rest of the battle, waves included. Only a Healing Rune gives one back. None is spent at full health. Minions have none. A computer hero uses one at half health or less, at least 6 s apart.
 
 ## Heroes
 The table above is Wyverness. Elsavier is tougher and less agile. Each hero has their own bought ranks and worn gear, added on top of that hero's base. Crystals, the stash and ingots are shared.
@@ -89,13 +92,15 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 - Charges come back one every 4 s, up to the hero's maximum.
 - Spending the last charge breaks the guard and stuns the blocker for 1 s (that hit is still blocked). The shield cannot be raised with no charges.
 - The shield can be raised again 0.35 s after lowering it.
-- Parry: a hit landing within the parry window after raising the shield. Costs no charge, stuns a melee attacker for 1.1 s, or reflects a projectile at 1.3× speed.
+- Parry: a hit landing within the parry window after raising the shield. Costs no charge, stuns a melee attacker for 0.7 s, or reflects a projectile at 1.3× speed.
 
 ## Basic attacks
 | Weapon | Base damage | Base cooldown | Reach |
 |---|---|---|---|
-| Blade | 11 | 0.55 s | Range 2.8, 132° arc, 0.12 s wind-up, live for 0.18 s |
+| Blade | 11 | 0.55 s | Range 2.8, 132° arc, 0.12 s wind-up, live for 0.18 s, hits one enemy |
 | Bow | 9 | 0.7 s | Arrow speed 38, range 40, radius 0.12 |
+
+A blade swing hits only the first enemy it meets (the closest in the arc), even if blocked or parried.
 
 Swapping takes 0.25 s. The AI’s blade wind-up is 0.35 s so it can be read and parried.
 
@@ -116,7 +121,6 @@ Any character can put any ability in any slot.
 | Frost lance | 7 s | 14 damage, speed 34, range 30, radius 0.22, slows for 2.5 s | 0.25 s |
 | Cleave | 6 s | 26 damage split evenly among the enemies hit, range 3.8, 180° arc | 0.4 s |
 | Ground slam | 9 s | 20 damage, radius 4.5, stuns 0.7 s, misses airborne targets | 0.55 s |
-| Mend | 14 s | Heals 22 | 0.6 s |
 | Arrow rain | 10 s | 3 volleys of 8 on a circle of radius 3.5, up to 18 away, after 0.6 s | 0.45 s |
 | Inferno | 10 s | 60° cone, range 5, 3 burns of 8 over 1 s; follows the aim | 0.45 s |
 | Shield bash | 9 s | 12 damage, range 2.4, 100° arc, stuns 0.9 s, large knockback | 0.3 s |
@@ -137,11 +141,11 @@ All characters' legs walk, run and backpedal with their movement, and tuck in th
 ## Hit feedback
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
 - The body jolts, sparks fly, the camera shakes and the game freezes briefly. Orange is a hit, blue a block, white a parry.
-- Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, No stamina, Combo.
+- Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, Healing Charge restored, No healing charges, Full health, No stamina, Combo.
 - Sounds: weapon swap (your own only), swing, shot, hit, block, parry, dash, jump “yip”, wingbeats, abilities, victory and defeat.
 
 ## Interface
-Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F and dash. Cooldowns show as a vertical sweep, with no numbers.
+Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers.
 
 ## Battle types
 Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op and Versus are always arena fights.
@@ -154,13 +158,15 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 
 ### Defense
 - The next wave comes 4 s after the last enemy of this one falls, through gates on the edge at least 16 from the player.
-- Health carries over. Nothing heals in the break: Mend cannot be cast (and keeps its cooldown). It works as usual during a wave.
+- Health carries over. Nothing heals in the break: Healing Charges cannot be used until the next wave, and do not refill.
 - Win by beating the last wave. Numbers in `scripts/battle/defense.gd`.
 
 ### Exploration
 - Asymmetric country of radius 70 outdoors, 60 indoors: rolling ground, clumps of cover and a fire at each camp, hidden by haze until you are near (`scripts/wilds.gd`).
 - Enemies amble at their camp until the player is within 18 and in view, within 6, or damages one of them. The whole camp wakes together and then gives chase.
 - After 30 s with no fight, the screen says which way the nearest camp lies.
+- **Chests:** one at each camp and two hidden in the country. Walk up to open. Each holds 1–2 ingots of one rarity (45%), an item (30%) or a Healing Rune (25%); rarities roll as for drops. Ingots and items are kept only if the battle is won.
+- **Healing Rune:** restores 1 spent Healing Charge, never above the maximum. If charges are full it stays in the chest for later.
 - Win by beating every camp. Numbers in `scripts/battle/exploration.gd`.
 
 ## Arena
@@ -257,7 +263,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Per hero:** weapons, gear and stat ranks belong to the chosen character. An item can only be on one hero; picking one the other hero wears moves it.
 
 ## World map and minions
-Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 30% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 40% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), with 22 HP, melee or ranged basic attacks only, 45% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ## Modes and match flow
 - **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.

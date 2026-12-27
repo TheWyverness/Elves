@@ -47,6 +47,7 @@ var fighters: Array[Fighter] = []
 var player: Player        # this computer's fighter
 var training := false
 var over := false
+var spoils := {"items": [], "ingots": []}  # from chests; ingots are rarities
 var arena: Arena
 
 var _battle: Node  # defense.gd or exploration.gd; null in an arena fight
@@ -121,6 +122,10 @@ func _process(_delta: float) -> void:
 func announce(text: String, duration: float) -> void:
 	if not over:
 		_hud.announce(text, duration)
+
+
+func notice(text: String, colour: Color) -> void:
+	_hud.notice(text, colour)
 
 
 func wait(seconds: float) -> void:
@@ -234,7 +239,10 @@ func _wait(seconds: float) -> void:
 
 ## Names the item this computer's player just found.
 func show_loot(item: Dictionary) -> void:
-	_hud.show_loot("%s\n%s" % [Loot.title(item), Loot.describe(item)], Loot.colour(item))
+	var text := "%s\n%s" % [Loot.title(item), Loot.describe(item)]
+	if not spoils.items.is_empty() or not spoils.ingots.is_empty():
+		text += "\nFrom chests: %d item(s), %d ingot(s)" % [spoils.items.size(), spoils.ingots.size()]
+	_hud.show_loot(text, Loot.colour(item))
 
 
 ## Sparks, shake and freeze for a hit. The sound is made only where the game

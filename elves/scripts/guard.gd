@@ -4,7 +4,7 @@ extends RefCounted
 const RERAISE_DELAY := 0.35
 const CHARGE_TIME := 4.0  # seconds to win back one charge
 
-var parry_window := 0.22  # a hit this soon after raising is a parry
+var parry_window := 0.15  # a hit this soon after raising is a parry
 var max_charges := 4
 var charges := 4
 var recharge := 0.0  # progress towards the next charge, 0 to 1
