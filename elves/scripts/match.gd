@@ -165,7 +165,7 @@ func _add_fighters() -> void:
 		var fighter: Fighter
 		if entry.has("minion"):
 			var minion := Minion.new()
-			minion.ranged = entry.minion == "ranged"
+			minion.ranged = entry.get("ranged", entry.minion == "ranged")
 			minion.tier = entry.tier
 			minion.record = entry.get("record", {})
 			minion.boost = entry.get("boost", {})

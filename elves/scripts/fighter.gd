@@ -111,8 +111,8 @@ func _ready() -> void:
 	max_healing_charges = Stats.whole_charges(stats.healing_charges)
 	healing_charges = max_healing_charges
 	stamina = stats.max_stamina
-	guard.max_charges = stats.block_charges
-	guard.charges = stats.block_charges
+	guard.max_charges = Stats.whole_charges(stats.block_charges)
+	guard.charges = guard.max_charges
 	guard.parry_window = stats.parry_window
 
 	var shape := CapsuleShape3D.new()

@@ -14,6 +14,8 @@ const DUEL_REWARD := 50
 const FORGE_COST := 4  # ingots of one rarity for an item of the next
 const MINION_COST := 10  # Common ingots for one Common minion
 const OLD_MEND := 4    # where the removed Mend ability was in Caster.ALL
+# Bought ranks saved under an older number are reset to none.
+const UPGRADES_VERSION := 2
 
 var crystals := 100  # enough for one upgrade straight away
 var upgrades := _per_hero()  # hero id -> {stat id -> rank bought}
@@ -202,7 +204,8 @@ func create_minion(kind: String) -> Dictionary:
 		covens.append({"kind": kind, "name": Covens.coven_name(titles), "minions": members})
 		at = covens.size() - 1
 	var taken: Array = covens[at].minions.map(func(m: Dictionary) -> String: return m.name)
-	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0, "battles": 0, "kills": 0}
+	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0, "ranged": false,
+			"battles": 0, "kills": 0}
 	covens[at].minions.append(minion)
 	ingots[0] -= MINION_COST
 	save()
@@ -225,6 +228,12 @@ func _rename(named: Dictionary, text: String) -> void:
 		save()
 
 
+## Chooses whether a minion fights with the bow or the blade.
+func set_minion_ranged(coven: int, index: int, ranged: bool) -> void:
+	covens[coven].minions[index].ranged = ranged
+	save()
+
+
 ## Buys the next rank of a stat for one hero.
 func buy_upgrade(id: String, hero := character) -> bool:
 	var rank: int = upgrades[hero].get(id, 0)
@@ -241,6 +250,7 @@ func save() -> void:
 	var file := ConfigFile.new()
 	file.set_value("fortress", "crystals", crystals)
 	file.set_value("fortress", "hero_upgrades", upgrades)
+	file.set_value("fortress", "upgrades_version", UPGRADES_VERSION)
 	file.set_value("fortress", "levels", levels)
 	file.set_value("fortress", "loadout", loadout)
 	file.set_value("fortress", "abilities_version", 2)
@@ -289,15 +299,17 @@ static func _without_mend(saved: Array) -> Array:
 	return result
 
 
-## Saves from before each hero had their own ranks held one set for both, so
-## both heroes start with it and neither gets weaker.
+## Ranks bought before the current prices are dropped, so both heroes start over.
+## Crystals, gear and everything else are kept.
 func _load_upgrades(file: ConfigFile) -> void:
+	upgrades = _per_hero()
+	if file.get_value("fortress", "upgrades_version", 1) != UPGRADES_VERSION:
+		return
 	var saved: Variant = file.get_value("fortress", "hero_upgrades", {})
-	var shared: Variant = file.get_value("fortress", "upgrades", {})
+	if not saved is Dictionary:
+		return
 	for hero: String in Stats.HEROES:
-		var ranks: Variant = saved.get(hero, {}) if file.has_section_key("fortress", "hero_upgrades") \
-				and saved is Dictionary else shared
-		upgrades[hero] = Stats.checked_upgrades(ranks)
+		upgrades[hero] = Stats.checked_upgrades(saved.get(hero, {}))
 
 
 ## Saves from before crafting have no ingots.

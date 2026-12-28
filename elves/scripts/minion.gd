@@ -56,6 +56,8 @@ func _ready() -> void:
 	stats.attack_damage = (INCUBUS.damage if incubus else DAMAGE) * rank.damage
 	stats.attack_cooldown = (INCUBUS.cooldown if incubus else COOLDOWN) * rank.cooldown
 	stats.move_speed = (INCUBUS.speed if incubus else SPEED) * rank.speed
+	if leader:  # her own keep pace with her, ranks and gear included
+		stats.move_speed = leader.stats.move_speed
 	stats.dash_cooldown = rank.dash_cooldown
 	ability_power = rank.ability_power * boost.get("damage", 1.0)
 	stats.max_health *= boost.get("health", 1.0)

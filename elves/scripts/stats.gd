@@ -8,7 +8,8 @@ const Weapons := preload("res://scripts/weapons.gd")
 
 const MAX_RANK := 999       # upgrades per stat, unless it reaches its limit first
 const FIRST_COST := 50      # Crystals for rank 1
-const COST_PER_RANK := 25   # and this much more for each rank after
+const COST_GROWTH := 1.2    # and each rank after costs this many times the last
+const COST_CAP := 1000000000000  # keeps very high ranks from overflowing
 
 ## Id -> label, base value, change per rank the lowest allowed value and, where
 ## more would break the game, the highest.
@@ -23,7 +24,8 @@ const DEFS := {
 	"dash_cooldown": {"label": "Dash cooldown", "base": 1.5, "step": -0.08, "min": 0.5},
 	"attack_damage": {"label": "Attack damage", "base": 1.0, "step": 0.04, "min": 0.0},
 	"attack_cooldown": {"label": "Attack cooldown", "base": 1.0, "step": -0.03, "min": 0.6},
-	"block_charges": {"label": "Block charges", "base": 4.0, "step": 1.0, "min": 1.0, "max": 20.0},
+	# A fraction per rank, as with Healing Charges.
+	"block_charges": {"label": "Block charges", "base": 4.0, "step": 0.25, "min": 1.0, "max": 20.0},
 	"parry_window": {"label": "Parry window", "base": 0.15, "step": 0.01, "min": 0.05, "max": 0.4},
 	"move_speed": {"label": "Move speed", "base": 7.0, "step": 0.2, "min": 1.0, "max": 14.0},
 	"flight_speed": {"label": "Flight speed", "base": 9.8, "step": 0.3, "min": 1.0, "max": 20.0},
@@ -71,7 +73,6 @@ static func compute(upgrades := {}, gear := {}, hero := DEFAULT_HERO) -> Diction
 			values[id] += item.bonuses[id]
 	for id: String in DEFS:
 		values[id] = clampf(values[id], DEFS[id].min, DEFS[id].get("max", INF))
-	values.block_charges = roundi(values.block_charges)
 	return values
 
 
@@ -117,10 +118,12 @@ static func at_limit(id: String, value: float) -> bool:
 
 ## The cost of the rank after this one, or 0 if there is none.
 static func cost(id: String, rank: int, hero := DEFAULT_HERO) -> int:
-	return 0 if rank >= max_rank(id, hero) else FIRST_COST + COST_PER_RANK * rank
+	if rank >= max_rank(id, hero):
+		return 0
+	return roundi(minf(FIRST_COST * pow(COST_GROWTH, rank), COST_CAP))
 
 
-## The whole charges a Healing Charges value is worth, rounding down. The small
+## The whole charges a Healing or block charges value is worth, rounding down. The small
 ## margin stops float error turning an exact whole number into one less.
 static func whole_charges(value: float) -> int:
 	return floori(value + 0.0001)
@@ -129,7 +132,7 @@ static func whole_charges(value: float) -> int:
 ## A stat as the character screens show it.
 static func text(id: String, value: float) -> String:
 	match id:
-		"healing_charges":  # usable charges, then the running total
+		"healing_charges", "block_charges":  # usable charges, then the running total
 			return "%d (%.2f)" % [whole_charges(value), value]
 		"attack_damage":  # blade / bow
 			return "%.1f / %.1f" % [Weapons.BLADE_DAMAGE * value, Weapons.BOW_DAMAGE * value]

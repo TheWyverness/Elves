@@ -8,12 +8,12 @@ extends Node3D
 
 const PIVOT_HEIGHT := 2.0
 const SHOULDER_OFFSET := 0.8
-const DISTANCE := 4.5
+const DISTANCE := 3.2
 const FIELD_OF_VIEW := 65.0
 const MOUSE_SENSITIVITY := 0.0025
 const MIN_PITCH := deg_to_rad(-70.0)
 const MAX_PITCH := deg_to_rad(60.0)
-const LEASH_RADIUS := 1.5   # how far she moves before the camera follows
+const LEASH_RADIUS := 1.0   # how far she moves before the camera follows
 # Less room to the right, so that she never steps in front of the crosshair.
 const LEASH_RIGHT := 0.4
 const WALL_MARGIN := 0.25

@@ -85,16 +85,18 @@ static func _harden(enemy: Dictionary, stats: Dictionary, level: int) -> void:
 		stats.attack_damage *= damage
 
 
-## Succubi take turns at blade and bow; incubi only fight with the blade.
+## Each minion fights with the blade or the bow, as chosen at the Monster Forge.
 static func _coven_fighters(covens: Array) -> Array:
 	var result := []
 	for coven: Dictionary in covens:
 		var members: Array = coven.minions.slice(0, Covens.MAX_MINIONS)
 		for i in members.size():
+			var ranged: bool = members[i].ranged
 			var form := "incubus"
 			if coven.kind == "succubus":
-				form = "melee" if i % 2 == 0 else "ranged"
+				form = "ranged" if ranged else "melee"
 			result.append({"team": 0, "peer": AI, "loadout": [], "minion": form,
+					"ranged": ranged,
 					"record": members[i],  # the coven's own entry, to count kills in
 					"tier": members[i].tier, "stats": Stats.compute({}, {},
 					"elsavier" if form == "incubus" else Stats.DEFAULT_HERO)})
