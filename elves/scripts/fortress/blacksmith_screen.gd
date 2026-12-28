@@ -17,7 +17,8 @@ const BACK := Color(0.09, 0.07, 0.12)
 const PANEL := Color(0.14, 0.11, 0.2)
 const LEFT_WIDTH := 340.0
 const CARD_WIDTH := 230.0
-const COMMON := 0  # index into Loot.RARITIES
+const COMMON := 0  # indices into Loot.RARITIES
+const UNCOMMON := 1
 
 var profile: Profile
 var module: Module
@@ -29,6 +30,7 @@ var _forge_kind := "sword"  # the item type picked for forging
 var _held: Array[Label] = []  # ingot counts, one per rarity
 var _forge_buttons: Array[Button] = []
 var _melt_all: Button
+var _melt_uncommon: Button
 var _empty: Label
 var _cards: HFlowContainer
 
@@ -139,8 +141,12 @@ func _build_melt(parent: Node) -> void:
 	var help := _label(side, "An item becomes 1 ingot of its rarity. This cannot be undone. "
 			+ "Unequip an item at the Scholar to melt it.", 13)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_melt_all = _button(side, "", _on_melt_all)
-	_melt_all.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var bulk := HFlowContainer.new()  # wraps in a narrow window
+	bulk.add_theme_constant_override("h_separation", 10)
+	bulk.add_theme_constant_override("v_separation", 10)
+	side.add_child(bulk)
+	_melt_all = _button(bulk, "", _on_melt_all.bind(COMMON))
+	_melt_uncommon = _button(bulk, "", _on_melt_all.bind(UNCOMMON))
 	_empty = _label(side, "Your stash is empty.")
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -159,15 +165,34 @@ func _update() -> void:
 	for rarity in _held.size():
 		_held[rarity].text = "%s ingots: %d" % [Loot.RARITIES[rarity].name, profile.ingots[rarity]]
 	_update_forge()
-	var commons := profile.unworn(COMMON).size()
-	_melt_all.text = "Melt All Unequipped Common Items (%d)" % commons
-	_melt_all.disabled = commons == 0
+	_update_bulk(_melt_all, COMMON)
+	_update_bulk(_melt_uncommon, UNCOMMON)
 	_empty.visible = profile.stash.is_empty()
 	for card in _cards.get_children():
 		_cards.remove_child(card)
 		card.queue_free()
-	for i in range(profile.stash.size() - 1, -1, -1):  # newest first
+	var order := range(profile.stash.size())
+	order.sort_custom(_before)
+	for i: int in order:
 		_card(i)
+
+
+func _update_bulk(button: Button, rarity: int) -> void:
+	var count := profile.unworn(rarity).size()
+	button.text = "Melt All Unequipped %s Items (%d)" % [Loot.RARITIES[rarity].name, count]
+	button.disabled = count == 0
+
+
+## Card order: lowest rarity first, then A to Z by name.
+func _before(a: int, b: int) -> bool:
+	var first := profile.stash[a]
+	var second := profile.stash[b]
+	if first.rarity != second.rarity:
+		return first.rarity < second.rarity
+	var order := Loot.title(first).naturalnocasecmp_to(Loot.title(second))
+	if order != 0:
+		return order < 0
+	return a > b  # same name: newest first
 
 
 func _update_forge() -> void:
@@ -228,8 +253,8 @@ func _melt(index: int) -> void:
 	_update.call_deferred()
 
 
-func _on_melt_all() -> void:
-	if profile.melt_all(COMMON) == 0:
+func _on_melt_all(rarity: int) -> void:
+	if profile.melt_all(rarity) == 0:
 		return
 	Sound.play("block")
 	_update.call_deferred()

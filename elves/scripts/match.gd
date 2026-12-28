@@ -63,7 +63,9 @@ func _ready() -> void:
 	var kind: String = config.get("kind", "arena")
 	if kind == "exploration":
 		arena = Wilds.new()
-		arena.camp_count = config.groups
+		arena.camp_count = config.bands.count("camp")
+		arena.patrol_count = config.bands.count("patrol")
+		arena.ambush_count = config.bands.count("ambush")
 	else:
 		arena = Arena.new()
 	arena.biome = config.get("biome", "meadow")

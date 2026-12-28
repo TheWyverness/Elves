@@ -5,7 +5,9 @@ extends RefCounted
 ##       "hero" is at most one; "melee"/"ranged"/"incubus" count minions.
 ##   "defense": the same arena, with "groups" arriving one wave at a time.
 ##   "exploration": open country, with "groups" each camped somewhere in it.
-##       Camps nearest the way in come first.
+##       Camps nearest the way in come first. A group's "band" may make it a
+##       "patrol", which walks a loop, or an "ambush", which lies hidden until
+##       walked into. Without one it is a camp.
 ## A group may hold "melee", "ranged", "incubus" and "hero". Never more than one hero in all.
 ## "description" is the flavour text shown when the place is picked.
 ## "biome" is a key of Arena.BIOMES; a place without one picks at random.
@@ -22,7 +24,8 @@ const ALL: Array[Dictionary] = [
 	{"id": "watchtower", "name": "Broken watchtower", "description": "A fallen tower in the snow. Hunt down the bands camped around it.",
 		"kind": "ruin", "at": Vector2(0.18, 0.34), "biome": "snow",
 		"battle": "exploration", "groups": [
-			{"melee": 2, "ranged": 1}, {"ranged": 3}, {"melee": 3, "ranged": 2}]},
+			{"melee": 2, "ranged": 1}, {"ranged": 3}, {"melee": 3, "ranged": 2},
+			{"band": "patrol", "melee": 2, "ranged": 1}, {"band": "ambush", "melee": 3}]},
 	{"id": "crypt", "name": "Sunken crypt", "description": "Something stirs below the water line. Survive what climbs out of the dark.",
 		"kind": "dungeon", "at": Vector2(0.47, 0.45), "biome": "dungeon",
 		"battle": "defense", "groups": [
@@ -33,7 +36,9 @@ const ALL: Array[Dictionary] = [
 		"kind": "dungeon", "at": Vector2(0.63, 0.24), "biome": "lava",
 		"battle": "exploration", "groups": [
 			{"melee": 3}, {"melee": 2, "ranged": 1}, {"melee": 2, "ranged": 2},
-			{"melee": 3, "ranged": 1}, {"melee": 1, "ranged": 2, "incubus": 1}]},
+			{"melee": 3, "ranged": 1}, {"melee": 1, "ranged": 2, "incubus": 1},
+			{"band": "patrol", "melee": 2, "ranged": 1}, {"band": "patrol", "melee": 1, "incubus": 1},
+			{"band": "ambush", "melee": 3}, {"band": "ambush", "melee": 2, "incubus": 1}]},
 	{"id": "keep", "name": "Obsidian keep", "description": "A black fortress, and the strongest garrison on the map.",
 		"kind": "dungeon", "at": Vector2(0.86, 0.36), "hero": true, "melee": 5, "ranged": 4, "incubus": 3, "biome": "dungeon"},
 ]

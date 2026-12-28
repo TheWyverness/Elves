@@ -1,7 +1,8 @@
 extends "res://scripts/arena.gd"
 ## Open country for exploration battles: much larger than an arena and the same
-## on no two sides. Rolling ground, scattered groves and ruins, and enemy camps
-## well away from where the player starts. Built from a biome and a seed.
+## on no two sides. Rolling ground, scattered groves and ruins, enemy camps well
+## away from where the player starts, trails that patrols walk and rings of
+## rocks where ambushes lie. Built from a biome and a seed.
 ##
 ## It reuses the arena's props. _add_pair is replaced so that each is placed
 ## once instead of being mirrored.
@@ -15,13 +16,23 @@ const CAMP_DISTANCE := 38.0   # least distance from the start to any camp
 const CAMP_SPACING := 30.0    # wanted distance between camps
 const CLUSTERS := 55
 const HIDDEN_CHESTS := 2      # out in the country, besides one at each camp
+const PATROL_REACH := 13.0    # from the middle of a patrol's loop to its corners
+const TRAIL_CLEAR := 2.5      # no cover this near a trail, so patrols do not snag
+const AMBUSH_CLEAR := 13.0    # no scattered cover this near an ambush
+const AMBUSH_ROCKS := 11.5    # how far out its ring of rocks stands
+const ROCKS_PER_AMBUSH := 5
 
 # Set before adding to the scene, along with biome and layout_seed.
 var camp_count := 3
+var patrol_count := 0
+var ambush_count := 0
 
 # Filled in while building.
 var start := Vector2.ZERO
 var camps: Array[Vector2] = []  # nearest to the start first
+var routes: Array[PackedVector2Array] = []  # each patrol's loop of corners
+var ambushes: Array[Vector2] = []
+var ambush_rocks: Array = []  # per ambush, a PackedVector2Array
 var chest_spots: Array[Vector2] = []
 
 
@@ -34,6 +45,8 @@ func _ready() -> void:
 	_add_ground()
 	for camp in camps:
 		_add_camp(camp)
+	for spot in ambushes:
+		_add_ambush_rocks(spot)
 	_scatter_cover()
 	_hide_chests()
 	if _look.indoor:
@@ -42,7 +55,8 @@ func _ready() -> void:
 		_add_border()
 
 
-## Picks the start and the camps, then levels the ground under them.
+## Picks the start, camps, trails and ambushes, then levels the ground where
+## needed.
 func _shape_land() -> void:
 	_hills.clear()
 	_flats.clear()
@@ -71,12 +85,88 @@ func _shape_land() -> void:
 			spacing *= 0.85  # crowded: allow them a little closer
 	camps.sort_custom(func(a: Vector2, b: Vector2) -> bool:
 		return a.distance_squared_to(start) < b.distance_squared_to(start))
+	_plan_patrols()
+	_plan_ambushes()
 
 	# Levels are read before any flat exists, so each keeps the land's own height.
 	var flats := [[start, START_CLEAR, _noise.get_noise_2d(start.x, start.y) * _noise_height]]
 	for camp in camps:
 		flats.append([camp, CAMP_CLEAR, _noise.get_noise_2d(camp.x, camp.y) * _noise_height])
+	for spot in ambushes:
+		flats.append([spot, CAMP_CLEAR, _noise.get_noise_2d(spot.x, spot.y) * _noise_height])
 	_flats.assign(flats)
+
+
+## Triangular loops which keep away from the start, the camps and each other.
+## The distances shrink if the country is too crowded to fit them.
+func _plan_patrols() -> void:
+	var middles: Array[Vector2] = []
+	while routes.size() < patrol_count:
+		var slack := 1.0
+		var middle := Vector2.ZERO
+		var route := PackedVector2Array()
+		for attempt in 1500:
+			if attempt % 100 == 99:
+				slack *= 0.9
+			middle = Vector2.from_angle(_random.randf() * TAU) \
+					* sqrt(_random.randf()) * (play_radius - PATROL_REACH - 6.0)
+			var turn := _random.randf() * TAU
+			route = PackedVector2Array()
+			for i in 3:
+				route.append(middle + Vector2.from_angle(turn + i * TAU / 3.0) * PATROL_REACH)
+			if middles.all(func(m: Vector2) -> bool: return m.distance_to(middle) >= 30.0 * slack) \
+					and _from_route(start, route) >= 24.0 * slack \
+					and camps.all(func(c: Vector2) -> bool:
+						return _from_route(c, route) >= 12.0 * slack):
+				break
+		middles.append(middle)
+		routes.append(route)
+
+
+## Ambushes lie on the way from the start to a camp, so they get walked into.
+func _plan_ambushes() -> void:
+	while ambushes.size() < ambush_count:
+		var slack := 1.0
+		var at := Vector2.ZERO
+		for attempt in 1500:
+			if attempt % 100 == 99:
+				slack *= 0.9
+			var camp: Vector2 = camps[_random.randi() % camps.size()]
+			var way := camp - start
+			at = start + way * _random.randf_range(0.35, 0.7) \
+					+ way.orthogonal().normalized() * _random.randf_range(-7.0, 7.0)
+			if at.length() <= play_radius - AMBUSH_ROCKS - 2.0 \
+					and at.distance_to(start) >= 20.0 * slack \
+					and camps.all(func(c: Vector2) -> bool: return at.distance_to(c) >= 20.0 * slack) \
+					and ambushes.all(func(a: Vector2) -> bool: return at.distance_to(a) >= 24.0 * slack) \
+					and routes.all(func(r: PackedVector2Array) -> bool:
+						return _from_route(at, r) >= 14.0 * slack):
+				break
+		ambushes.append(at)
+
+
+## How near a point is to any part of a patrol's loop.
+func _from_route(at: Vector2, route: PackedVector2Array) -> float:
+	var nearest := INF
+	for i in route.size():
+		var on := Geometry2D.get_closest_point_to_segment(at, route[i], route[(i + 1) % route.size()])
+		nearest = minf(nearest, at.distance_to(on))
+	return nearest
+
+
+## Boulders for an ambush to step out from: the one sign that it is there.
+func _add_ambush_rocks(at: Vector2) -> void:
+	var rocks := PackedVector2Array()
+	var turn := _random.randf() * TAU
+	for i in ROCKS_PER_AMBUSH:
+		var spot := at + Vector2.from_angle(turn + i * TAU / ROCKS_PER_AMBUSH) * AMBUSH_ROCKS
+		rocks.append(spot)
+		# A trail squeezed in close by stays clear.
+		if routes.all(func(r: PackedVector2Array) -> bool:
+				return _from_route(spot, r) > TRAIL_CLEAR + 1.5):
+			_boulder(spot, 1.5)
+			_taken.append([spot, 1.6])
+	ambush_rocks.append(rocks)
 
 
 ## Distance haze, so that what lies ahead shows itself as you approach.
@@ -195,7 +285,8 @@ func _place(kind: String, at: Vector2) -> void:
 			_spike(at, size)
 
 
-## Inside the border, clear of the start, the camps and other cover.
+## Inside the border, clear of the start, camps, ambushes, trails and other
+## cover.
 func _open(at: Vector2, footprint: float) -> bool:
 	if at.length() > play_radius - footprint - 1.0:
 		return false
@@ -203,6 +294,12 @@ func _open(at: Vector2, footprint: float) -> bool:
 		return false
 	for camp in camps:
 		if at.distance_to(camp) < footprint + CAMP_CLEAR - 1.0:
+			return false
+	for spot in ambushes:
+		if at.distance_to(spot) < footprint + AMBUSH_CLEAR:
+			return false
+	for route in routes:
+		if _from_route(at, route) < footprint + TRAIL_CLEAR:
 			return false
 	for other: Array in _taken:
 		if at.distance_to(other[0]) < footprint + other[1] + PASSAGE:

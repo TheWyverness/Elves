@@ -25,7 +25,7 @@ var _held: Label
 var _created: Label  # says who was made last
 var _create_buttons := {}  # kind -> Button
 var _slots: HBoxContainer
-var _fields: Array[Array] = []  # per coven, its minions' name fields
+var _edit_buttons: Array[Array] = []  # per coven, its minions' Edit buttons
 
 
 func _ready() -> void:
@@ -113,7 +113,7 @@ func _update() -> void:
 	for slot in _slots.get_children():
 		_slots.remove_child(slot)
 		slot.queue_free()
-	_fields.clear()
+	_edit_buttons.clear()
 	for i in Covens.MAX_COVENS:
 		_slot(i)
 
@@ -141,9 +141,8 @@ func _slot(index: int) -> void:
 	var coven := profile.covens[index]
 	var kind: Dictionary = Covens.KINDS[coven.kind]
 	var title := _name_field(column, func() -> String: return profile.covens[index].name,
-			func(text: String) -> void: profile.rename_coven(index, text))
-	title.add_theme_font_size_override("font_size", 22)
-	title.tooltip_text = "Click to rename the coven."
+			func(text: String) -> void: profile.rename_coven(index, text), 22)
+	title.tooltip_text = "Rename the coven."
 	var count: int = coven.minions.size()
 	var size_text := "%d of %d %s" % [count, Covens.MAX_MINIONS, kind.plural]
 	if count >= Covens.MAX_MINIONS:
@@ -160,33 +159,87 @@ func _slot(index: int) -> void:
 	list.add_theme_constant_override("separation", 8)
 	scroll.add_child(list)
 
-	var fields := []
+	var buttons := []
 	for i in count:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		list.add_child(row)
-		var field := _name_field(row,
+		var edit := _name_field(row,
 				func() -> String: return profile.covens[index].minions[i].name,
 				func(text: String) -> void: profile.rename_minion(index, i, text))
-		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fields.append(field)
+		edit.tooltip_text = "Rename this minion."
+		buttons.append(edit)
 		var tier: Dictionary = Loot.RARITIES[coven.minions[i].tier]
-		var rank := _label(row, "%s, %s" % [tier.name, kind.sex.to_lower()], 14)
+		var info := VBoxContainer.new()  # stacked, to leave the name its room
+		info.add_theme_constant_override("separation", 0)
+		info.custom_minimum_size.x = 116  # keeps the column straight
+		row.add_child(info)
+		var rank := _label(info, "%s, %s" % [tier.name, kind.sex.to_lower()], 14)
 		rank.add_theme_color_override("font_color", tier.colour)
-	_fields.append(fields)
+		var fought: int = coven.minions[i].battles
+		_label(info, "%d %s" % [fought, "battle" if fought == 1 else "battles"], 13)
+	_edit_buttons.append(buttons)
 
 
-## A name that can be typed over. It is saved as it is typed; if it is left
-## blank, the old name comes back.
-func _name_field(parent: Node, current: Callable, rename: Callable) -> LineEdit:
+## A name shown as fixed text, with a small Edit button that swaps in a text
+## box. Enter, Save or clicking elsewhere keeps the new name, Esc drops it, and
+## a blank name keeps the old one. Returns the button.
+func _name_field(parent: Node, current: Callable, rename: Callable, font_size := 16) -> Button:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(box)
+	var label := _label(box, current.call(), font_size)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var field := LineEdit.new()
-	field.text = current.call()
 	field.max_length = Covens.NAME_LENGTH
 	field.custom_minimum_size.y = 36
-	field.text_changed.connect(rename)
-	field.focus_exited.connect(func() -> void: field.text = current.call())
-	parent.add_child(field)
-	return field
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_theme_font_size_override("font_size", font_size)
+	field.visible = false
+	box.add_child(field)
+	var button := Button.new()
+	button.text = "Edit"
+	button.custom_minimum_size = Vector2(52, 28)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override("font_size", 13)
+	box.add_child(button)
+
+	var finish := func(keep: bool) -> void:
+		if not field.visible:
+			return  # already finished
+		if keep:
+			rename.call(field.text)
+		label.text = current.call()
+		field.visible = false
+		label.visible = true
+		button.text = "Edit"
+		button.focus_mode = Control.FOCUS_ALL
+	button.pressed.connect(func() -> void:
+		if field.visible:
+			finish.call(true)
+			button.grab_focus()
+			return
+		field.text = current.call()
+		label.visible = false
+		field.visible = true
+		button.text = "Save"
+		# Clicking Save must not first take the focus from the text box.
+		button.focus_mode = Control.FOCUS_NONE
+		field.grab_focus()
+		field.edit()
+		field.select_all())
+	field.text_submitted.connect(func(_text: String) -> void:
+		finish.call(true)
+		button.grab_focus())
+	field.focus_exited.connect(func() -> void: finish.call(true))
+	field.gui_input.connect(func(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			field.accept_event()  # or Esc would close the whole screen
+			finish.call(false)
+			button.grab_focus())
+	return button
 
 
 func _create(kind: String) -> void:
@@ -195,16 +248,14 @@ func _create(kind: String) -> void:
 		return
 	Sound.play("mend")
 	var at := profile.coven_of(kind)
-	_created.text = "%s has joined %s. Type to change the name." \
+	_created.text = "%s has joined %s. Press Edit to change the name." \
 			% [minion.name, profile.covens[at].name]
 	_update()
-	# Ready to be renamed, once the list has been laid out and can scroll to it.
-	var field: LineEdit = _fields[at].back()
+	# Scrolls to the newcomer, once the list has been laid out.
+	var button: Button = _edit_buttons[at].back()
 	await get_tree().process_frame
-	if is_instance_valid(field):
-		field.grab_focus()
-		field.edit()
-		field.select_all()
+	if is_instance_valid(button):
+		button.grab_focus()
 
 
 func _label(parent: Node, text: String, font_size := 16) -> Label:

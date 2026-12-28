@@ -156,7 +156,7 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 |---|---|---|
 | Arena | Every enemy is there from the start, in a mirrored arena | Duelling ground, Silverport, Obsidian keep |
 | Defense | The same arena; enemies arrive in waves | Oakhaven (3 waves), Sunken crypt (4) |
-| Exploration | Open country; enemies wait at camps until found | Broken watchtower (3 camps), Ember mine (5) |
+| Exploration | Open country; enemies camp, patrol and lie in ambush | Broken watchtower (3 camps, 1 patrol, 1 ambush), Ember mine (5, 2, 2) |
 
 ### Defense
 - The next wave comes 4 s after the last enemy of this one falls, through gates on the edge at least 16 from the player.
@@ -166,10 +166,12 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 ### Exploration
 - Asymmetric country of radius 70 outdoors, 60 indoors: rolling ground, clumps of cover and a fire at each camp, hidden by haze until you are near (`scripts/wilds.gd`).
 - Enemies amble at their camp until the player is within 18 and in view, within 6, or damages one of them. The whole camp wakes together and then gives chase.
-- After 30 s with no fight, the screen says which way the nearest camp lies.
+- **Patrols** walk a triangular loop, clear of cover, at 1.8 a second. They notice the player as camps do, then give chase.
+- **Ambushes** lie on the way from the start to a camp, hidden and untouchable until the player is within 7 of the middle. They then appear 9 out, all round her. A ring of boulders 11.5 out is the sign to look for. Flying does not avoid them.
+- After 30 s with no fight, the screen says which way the nearest enemy lies.
 - **Chests:** one at each camp and two hidden in the country. Walk up to open. Each holds 1–2 ingots of one rarity (45%), an item (30%) or a Healing Rune (25%); rarities roll as for drops. Ingots and items are kept only if the battle is won.
 - **Healing Rune:** restores 1 spent Healing Charge, never above the maximum. If charges are full it stays in the chest for later.
-- Win by beating every camp. Numbers in `scripts/battle/exploration.gd`.
+- Win by beating every camp, patrol and ambush. Numbers in `scripts/battle/exploration.gd`.
 
 ## Arena
 Circle of radius 22, generated for each match from a biome and a seed (`scripts/arena.gd`). Cover and hills come in pairs turned 180° about the centre, so both sides are equal. 6 to 8 pairs of cover, at least 2.2 apart, never on a starting spot.
@@ -244,7 +246,8 @@ Upgrades currently change only the look. A new profile has 100 Crystals. Progres
 
 ### Blacksmith: gear crafting
 - **Melt:** any weapon or gear that no hero has equipped becomes 1 ingot of its own rarity.
-- **Melt All Unequipped Common Items:** one button melts every Common that is not worn into Common ingots.
+- **Melt All Unequipped Common Items** and **Melt All Unequipped Uncommon Items:** each button melts everything of its rarity that is not worn, weapons included, into ingots of that rarity.
+- Items are listed lowest rarity first, then alphabetically by name within a rarity.
 - A 2D full screen. Done or Esc returns to the fortress.
 - **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
 - Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
@@ -271,7 +274,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 A 2D full screen. Done or Esc returns to the fortress.
 
 - **Create:** 10 Common ingots make 1 Common minion, a Succubus (always female) or an Incubus (always male). Only Commons can be created. It costs no Crystals and needs no building level.
-- **Names:** each minion gets a random name, which the player can change at any time.
+- **Names:** each minion gets a random name, which the player can change at any time. Minion and coven names show as fixed text with a small Edit button. Enter, Save or clicking elsewhere keeps a new name; Esc drops it.
 - **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven holds at most 10 minions.
 - Minions and covens are saved with the profile, shared between the heroes.
 - **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions fight for the player when brought (below).
@@ -282,7 +285,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 - They fight the nearest enemy and otherwise follow you. In exploration they leave a camp alone until it has noticed you.
 - If your hero falls, the battle is lost, even with minions standing.
 - A minion that falls in battle is not lost from her coven.
-- Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and not shown yet; upgrades will use it later.
+- Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and shown at the Monster Forge; upgrades will use it later.
 - Co-op and Versus do not bring minions.
 
 ## World map and minions

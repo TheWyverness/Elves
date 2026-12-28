@@ -151,7 +151,8 @@ func _enemy_text(place: Dictionary) -> String:
 		"defense":
 			heading = "Defense, %d waves. Enemies in all" % groups.size()
 		"exploration":
-			heading = "Exploration, %d camps. Enemies in all" % groups.size()
+			var camps := groups.filter(func(g: Dictionary) -> bool: return not g.has("band"))
+			heading = "Exploration: %d camps, patrols and ambushes. Enemies in all" % camps.size()
 	var lines := PackedStringArray([heading + ":"])
 	if totals.hero > 0:
 		lines.append("  Enemy hero: %d" % totals.hero)

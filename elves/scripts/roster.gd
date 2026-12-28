@@ -58,7 +58,9 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary,
 				enemy["group"] = number
 			fighters.append(enemy)
 	var biome: String = place.get("biome", "")
-	return {"mode": "battle", "kind": kind, "groups": groups.size(), "id": 0,
+	# What each group does in an exploration battle, as in locations.gd.
+	var bands := groups.map(func(g: Dictionary) -> String: return g.get("band", "camp"))
+	return {"mode": "battle", "kind": kind, "bands": bands, "id": 0,
 			"fighters": fighters, "biome": biome if biome else _random_biome(), "seed": randi()}
 
 

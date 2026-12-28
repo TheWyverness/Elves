@@ -16,9 +16,11 @@ const FLIGHT_CHANCE := 0.35
 const SWITCH_MARGIN := 3.0         # how much nearer another enemy must be
 const HEAL_BELOW := 0.5            # of max HP, when she spends a Healing Charge
 const HEAL_GAP := 6.0              # seconds at least between two of them
+const MARCH_PACE := 0.6            # of full speed, on patrol
 
 var target: Fighter  # the nearest enemy still standing
 var home := Vector3.ZERO  # where she waits while unaware
+var marching := false     # on patrol: walks after "home" as it moves
 
 var _idle_goal := Vector3.ZERO
 var _idle_left := 0.0
@@ -125,8 +127,16 @@ func _move_around(delta: float, distance: float, forward: Vector3, sees: bool) -
 	move_direction = _steer(wish)
 
 
-## Ambles about near home until something alerts her.
+## Until something alerts her, ambles about near home, or keeps her place in a
+## patrol.
 func _idle(delta: float) -> void:
+	if marching:
+		var ahead := home - global_position
+		ahead.y = 0.0
+		if ahead.length() > 0.3:
+			facing_yaw = atan2(-ahead.x, -ahead.z)
+			move_direction = _steer(ahead.normalized()) * minf(ahead.length(), 1.0) * MARCH_PACE
+		return
 	_idle_left -= delta
 	if _idle_left <= 0.0:
 		_idle_left = randf_range(2.0, 5.0)
