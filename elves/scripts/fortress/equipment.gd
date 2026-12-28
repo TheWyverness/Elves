@@ -8,11 +8,11 @@ const CHARACTERS := {"wyverness": "Wyverness", "elsavier": "Elsavier"}
 ## with no bonuses, so a hero can always attack.
 const WEAPON_SLOTS: Array[String] = ["melee", "ranged"]
 
-## Slot id -> [label, the kind of item that fits]. The items themselves are
-## random drops: see loot.gd.
+## Slot id -> [label, the kinds of item that fit]. The first kind of a weapon
+## slot is its basic weapon. The items themselves are random drops: see loot.gd.
 const GEAR := {
 	"melee": ["Melee", "sword"],
-	"ranged": ["Ranged", "bow"],
+	"ranged": ["Ranged", "bow", "prism"],
 	"helm": ["Helm", "helm"],
 	"armor": ["Armor", "armor"],
 	"pants": ["Pants", "pants"],
@@ -22,3 +22,8 @@ const GEAR := {
 	"ring_2": ["Ring", "ring"],
 	"amulet": ["Amulet", "amulet"],
 }
+
+
+## Whether an item of this kind can go in this slot.
+static func fits(slot: String, kind: String) -> bool:
+	return GEAR[slot].find(kind, 1) >= 1

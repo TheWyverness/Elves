@@ -7,13 +7,14 @@ const CharacterSkin := preload("res://scripts/character_skin.gd")
 var armour_colour := Color(0.15, 0.35, 0.85)
 var solid_armour := false  # a flat colour, so that pale ones do not look bare
 var hero := "wyverness"  # set before adding to the scene
+var ranged := "bow"  # or "prism"; set before adding to the scene
 var flying := false  # set by the player; makes the wings beat
 
 var _skin: CharacterSkin  # null without the placeholder art
 var _wings: Array[Node3D] = []
 var _flap_time := 0.0
 var _sword_pivot: Node3D
-var _bow: Node3D
+var _ranged_weapon: Node3D
 var _trail: MeshInstance3D
 var _shield: MeshInstance3D
 var _shield_material: StandardMaterial3D
@@ -94,7 +95,10 @@ func _ready() -> void:
 	_add_wing(-1.0)
 	_add_wing(1.0)
 	_add_sword()
-	_add_bow()
+	if ranged == "prism":
+		_add_prism()
+	else:
+		_add_bow()
 	_add_trail()
 	_add_shield()
 	_add_stun_ring()
@@ -122,7 +126,7 @@ func _wear_skin(male: bool) -> void:
 
 func show_weapon(blade: bool) -> void:
 	_sword_pivot.visible = blade
-	_bow.visible = not blade
+	_ranged_weapon.visible = not blade
 	set_swing(0.0, false)
 
 
@@ -220,7 +224,7 @@ func _put_away() -> void:
 	for joint: Node3D in _hips + _knees:
 		joint.rotation = Vector3.ZERO
 	_sword_pivot.visible = false
-	_bow.visible = false
+	_ranged_weapon.visible = false
 
 
 func _body() -> Node3D:
@@ -291,16 +295,32 @@ func _add_sword() -> void:
 
 
 func _add_bow() -> void:
-	_bow = Node3D.new()
-	_bow.position = Vector3(-0.45, 1.0, -0.15)
-	_body().add_child(_bow)
+	_ranged_weapon = Node3D.new()
+	_ranged_weapon.position = Vector3(-0.45, 1.0, -0.15)
+	_body().add_child(_ranged_weapon)
 
 	var wood := _material(Color(0.5, 0.3, 0.12))
-	_part(_box(Vector3(0.05, 0.5, 0.05)), wood, Vector3(0, 0, -0.18), Vector3.ZERO, _bow)
+	_part(_box(Vector3(0.05, 0.5, 0.05)), wood, Vector3(0, 0, -0.18), Vector3.ZERO, _ranged_weapon)
 	for end: float in [-1.0, 1.0]:
 		_part(_box(Vector3(0.045, 0.42, 0.045)), wood, Vector3(0, 0.4 * end, -0.09),
-				Vector3(25 * end, 0, 0), _bow)
-	_part(_box(Vector3(0.01, 1.18, 0.01)), _material(Color.WHITE), Vector3.ZERO, Vector3.ZERO, _bow)
+				Vector3(25 * end, 0, 0), _ranged_weapon)
+	_part(_box(Vector3(0.01, 1.18, 0.01)), _material(Color.WHITE), Vector3.ZERO, Vector3.ZERO, _ranged_weapon)
+
+
+## A crystal with two points, hovering where a bow would be held.
+func _add_prism() -> void:
+	_ranged_weapon = Node3D.new()
+	_ranged_weapon.position = Vector3(-0.45, 1.0, -0.15)
+	_body().add_child(_ranged_weapon)
+
+	var crystal := _material(Color(0.75, 0.45, 1.0))
+	crystal.emission_enabled = true
+	crystal.emission = Color(0.45, 0.2, 0.8)
+	for end: float in [-1.0, 1.0]:
+		var point := _cone(0.11, 0.24)
+		point.radial_segments = 6
+		_part(point, crystal, Vector3(0, 0.12 * end, 0),
+				Vector3(180 if end < 0.0 else 0, 0, 0), _ranged_weapon)
 
 
 ## A faint fan showing the blade's full reach: 132 degrees, 2.8 units.

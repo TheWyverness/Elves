@@ -1,5 +1,5 @@
 extends Node
-## Blade and bow for any character. The owner calls tick() every physics frame.
+## Blade and ranged weapon (bow or prism) for any character. The owner calls tick() every physics frame.
 
 const Combat := preload("res://scripts/combat.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -15,6 +15,7 @@ const BLADE_ARC := deg_to_rad(132.0)
 const BLADE_LIVE := 0.18
 const BLADE_MAX_HEIGHT_GAP := 2.0
 
+# A prism shares the bow's numbers: it differs only in looks and sound.
 const BOW_DAMAGE := 9.0
 const BOW_INTERVAL := 0.7
 const BOW_RANGE := 40.0
@@ -71,7 +72,7 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool
 		else:
 			_cooldown += BOW_INTERVAL * cooldown_multiplier
 			_shoot(aim_point)
-			Sound.play("shot")
+			Sound.play("prism_shot" if wielder.stats.ranged == "prism" else "shot")
 
 	if _swing_time >= 0.0:
 		_update_swing(delta, yaw)
@@ -117,6 +118,7 @@ func _shoot(aim_point: Vector3) -> void:
 	var from := Combat.muzzle(wielder)
 	var arrow := Arrow.new()
 	arrow.shooter = wielder
+	arrow.magic = wielder.stats.ranged == "prism"
 	arrow.can_crit = true  # a basic attack
 	arrow.momentum = wielder.has_momentum()
 	arrow.damage = BOW_DAMAGE * damage_multiplier

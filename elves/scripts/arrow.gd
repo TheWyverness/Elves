@@ -1,11 +1,12 @@
 extends Node3D
-## Anything that flies: arrows and spells. Stops at the ground, cover or the
+## Anything that flies: arrows, prism shards and spells. Stops at the ground, cover or the
 ## first target. A parry sends it back at whoever fired it.
 
 const Combat := preload("res://scripts/combat.gd")
 
 const STUCK_TIME := 1.5
 const REFLECT_SPEED_MULTIPLIER := 1.3
+const PRISM_COLOUR := Color(0.75, 0.45, 1.0)
 
 static var _last_id := 0
 
@@ -19,7 +20,8 @@ var radius := 0.12
 var slow_time := 0.0
 var push := 0.3
 var is_spell := false
-var can_crit := false     # basic arrows only, and stays so when reflected
+var magic := false        # a prism's shard: an arrow in all but looks
+var can_crit := false     # basic attacks only, and stays so when reflected
 var momentum := false     # set when loosed; a parry takes it away
 var colour := Color.WHITE
 var direction := Vector3.FORWARD
@@ -38,6 +40,11 @@ func _ready() -> void:
 		# A glowing head with a tail.
 		_add_box(Vector3.ONE * radius * 1.4, colour, Vector3.ZERO)
 		_add_box(Vector3(radius * 0.7, radius * 0.7, 0.9), colour.lightened(0.4), Vector3(0, 0, 0.5))
+	elif magic:
+		# A glowing crystal shard trailing two colours of light.
+		_add_box(Vector3(0.11, 0.11, 0.28), PRISM_COLOUR.lightened(0.5), Vector3(0, 0, -0.3))
+		_add_box(Vector3(0.05, 0.05, 0.5), PRISM_COLOUR, Vector3(0, 0, 0.06))
+		_add_box(Vector3(0.03, 0.03, 0.3), Color(0.4, 0.9, 1.0), Vector3(0, 0, 0.42))
 	else:
 		_add_box(Vector3(0.04, 0.04, 0.8), Color(0.75, 0.6, 0.35), Vector3.ZERO)
 		_add_box(Vector3(0.09, 0.09, 0.14), Color(0.85, 0.88, 0.92), Vector3(0, 0, -0.42))
@@ -106,7 +113,7 @@ func _add_box(size: Vector3, box_colour: Color, at: Vector3) -> void:
 	mesh.size = size
 	var material := StandardMaterial3D.new()
 	material.albedo_color = box_colour
-	if is_spell:
+	if is_spell or magic:
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh

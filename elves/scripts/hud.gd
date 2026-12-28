@@ -170,7 +170,8 @@ func _draw_hud() -> void:
 				player.caster.cooldown_fraction(ability))
 
 	var weapon := Rect2(left + BAR_SIZE.x + 20, screen.y - 74, ICON_SIZE, ICON_SIZE)
-	_icon(weapon, "Blade" if player.weapons.using_blade else "Bow", "F")
+	_icon(weapon, "Blade" if player.weapons.using_blade
+			else player.stats.ranged.capitalize(), "F")
 	var dash := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
 	_icon(dash, "Dash", "RMB")
 	_sweep(dash, player.dash_cooldown_left / player.stats.dash_cooldown)

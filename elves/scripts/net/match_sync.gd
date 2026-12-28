@@ -60,7 +60,7 @@ func _send_state() -> void:
 	var shots := []
 	for shot: Arrow in get_tree().get_nodes_in_group("projectiles"):
 		shots.append([shot.net_id, shot.global_position, shot.direction,
-				shot.is_spell, shot.colour, shot.radius])
+				shot.is_spell, shot.colour, shot.radius, shot.magic])
 	session.send(["state", match_id, fighters, shots, Replicator.take()])
 
 
@@ -83,6 +83,7 @@ func _apply_state(fighters: Array, shots: Array, events: Array) -> void:
 		shot.is_spell = data[3]
 		shot.colour = data[4]
 		shot.radius = data[5]
+		shot.magic = data[6]
 		match_node.add_child(shot)
 		_shots[id] = shot
 	for id: int in _shots.keys():

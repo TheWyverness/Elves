@@ -205,7 +205,7 @@ func _fill_gear() -> void:
 			empty = "Basic " + Loot.KINDS[Equipment.GEAR[slot][1]]
 		picker.add_item(empty, 0)
 		var fits := range(profile.stash.size()).filter(func(i: int) -> bool:
-			return profile.stash[i].slot == Equipment.GEAR[slot][1])
+			return Equipment.fits(slot, profile.stash[i].slot))
 		fits.sort_custom(func(a: int, b: int) -> bool:
 			return profile.stash[a].rarity > profile.stash[b].rarity)
 		var tooltip := ""

@@ -15,7 +15,7 @@ const RARITIES := [
 
 ## Item kind -> the name on the item. Weapons drop, forge and melt like gear.
 ## An item keeps its kind under "slot".
-const KINDS := {"sword": "Sword", "bow": "Bow", "helm": "Helm", "armor": "Armor", "pants": "Pants", "gloves": "Gloves",
+const KINDS := {"sword": "Sword", "bow": "Bow", "prism": "Prism", "helm": "Helm", "armor": "Armor", "pants": "Pants", "gloves": "Gloves",
 		"boots": "Boots", "ring": "Ring", "amulet": "Amulet"}
 
 ## Stat id (as in stats.gd) -> [label, size of a Common roll]. A negative size

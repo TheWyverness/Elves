@@ -353,5 +353,5 @@ func _load_equipment(file: ConfigFile) -> void:
 		for slot: String in Equipment.GEAR:
 			var saved: Variant = slots.get(slot)  # very old saves held item names
 			if saved is int and saved in moved and wearer(moved[saved]) == "" \
-					and stash[moved[saved]].slot == Equipment.GEAR[slot][1]:
+					and Equipment.fits(slot, stash[moved[saved]].slot):
 				gear[hero][slot] = moved[saved]

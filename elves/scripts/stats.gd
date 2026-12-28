@@ -13,7 +13,7 @@ const COST_CAP := 1000000000000  # keeps very high ranks from overflowing
 
 ## Id -> label, base value, change per rank the lowest allowed value and, where
 ## more would break the game, the highest.
-## Attack damage and cooldown are multipliers, shared by blade and bow.
+## Attack damage and cooldown are multipliers, shared by the blade and both ranged weapons.
 const DEFS := {
 	"max_health": {"label": "HP", "base": 100.0, "step": 8.0, "min": 1.0},
 	# Kept as a fraction so that ranks add up; only whole charges can be used.
@@ -63,9 +63,10 @@ static func checked_hero(value: Variant) -> String:
 
 
 ## Every stat of a hero for these upgrade ranks and worn gear (slot -> item, see
-## loot.gd). "hero" in the result says which hero they belong to.
+## loot.gd). "hero" in the result says which hero they belong to, and "ranged"
+## which kind of ranged weapon is in hand.
 static func compute(upgrades := {}, gear := {}, hero := DEFAULT_HERO) -> Dictionary:
-	var values := {"hero": hero}
+	var values := {"hero": hero, "ranged": gear.get("ranged", {}).get("slot", "bow")}
 	for id: String in DEFS:
 		values[id] = base(id, hero) + DEFS[id].step * upgrades.get(id, 0)
 	for item: Dictionary in gear.values():
@@ -94,7 +95,7 @@ static func checked_gear(value: Variant) -> Dictionary:
 	if value is Dictionary:
 		for slot: String in Equipment.GEAR:
 			var item := Loot.checked(value.get(slot))
-			if not item.is_empty() and item.slot == Equipment.GEAR[slot][1]:
+			if not item.is_empty() and Equipment.fits(slot, item.slot):
 				checked[slot] = item
 	return checked
 
@@ -134,7 +135,7 @@ static func text(id: String, value: float) -> String:
 	match id:
 		"healing_charges", "block_charges":  # usable charges, then the running total
 			return "%d (%.2f)" % [whole_charges(value), value]
-		"attack_damage":  # blade / bow
+		"attack_damage":  # blade / ranged
 			return "%.1f / %.1f" % [Weapons.BLADE_DAMAGE * value, Weapons.BOW_DAMAGE * value]
 		"attack_cooldown":
 			return "%.2f / %.2f s" % [Weapons.BLADE_INTERVAL * value, Weapons.BOW_INTERVAL * value]

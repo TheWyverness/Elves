@@ -137,6 +137,7 @@ func _ready() -> void:
 func _build_model() -> void:
 	_model = CharacterModel.new()
 	_model.hero = stats.hero
+	_model.ranged = stats.ranged
 	_model.armour_colour = armour_colour
 	_model.solid_armour = solid_armour
 	add_child(_model)

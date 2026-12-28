@@ -1,6 +1,6 @@
 extends "res://scripts/ai_fighter.gd"
 ## A small fighter of a tier from Common to Legendary. A succubus's basic attack
-## is always the bow and an incubus's always the blade. Higher tiers are stronger;
+## is always the prism and an incubus's always the blade. Higher tiers are stronger;
 ## Rare and up can dash and have abilities of any kind. No minion blocks or
 ## flies. When beaten the body falls and stays where it lands.
 
@@ -52,6 +52,8 @@ func _ready() -> void:
 	body_height *= SCALE
 	stats = stats.duplicate()
 	incubus = stats.hero == "elsavier"
+	if not incubus:
+		stats.ranged = "prism"
 	var rank: Dictionary = TIERS[tier]
 	stats.max_health = (INCUBUS.health if incubus else HEALTH) * rank.health
 	stats.attack_damage = (INCUBUS.damage if incubus else DAMAGE) * rank.damage
@@ -77,7 +79,7 @@ func _ready() -> void:
 	if leader:
 		_add_ally_ring()
 	if not incubus:
-		weapons.swap()  # to the bow
+		weapons.swap()  # to the prism
 	_shot_wait = randf_range(0.5, 2.0)
 
 
@@ -203,7 +205,7 @@ func _think(delta: float) -> void:
 	if incubus:
 		wants_attack = distance < 2.4 and absf(offset.y) < Weapons.BLADE_MAX_HEIGHT_GAP
 	elif sees and _shot_wait <= 0.0:
-		# Drawn in close by an ability, she still has only her bow.
+		# Drawn in close by an ability, she still has only her prism.
 		wants_attack = true
 		_shot_wait = randf_range(1.8, 3.0) * TIERS[tier].cooldown
 

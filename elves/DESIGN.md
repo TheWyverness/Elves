@@ -19,7 +19,7 @@ This records the browser prototype’s rules as the target for the Godot version
 | Right click | Dash in the movement direction |
 | Shift (hold) | Block |
 | Space | Tap to jump, hold to hover at the top of the jump |
-| F | Swap blade and bow (a rising ring means blade, a falling pluck means bow) |
+| F | Swap blade and ranged weapon (a rising ring means blade, a falling pluck means bow or prism) |
 | Q, E, R | Abilities |
 | C | Use a Healing Charge |
 | B | Channel a Fortress Portal (exploration only) |
@@ -41,8 +41,8 @@ Every hero has these gameplay stats. Each can be improved on its own, by gear or
 | Stamina regeneration rate | 7 /s | +0.5 |
 | Dash distance | 5.04 | +0.25 (max 12) |
 | Dash cooldown | 1.5 s | −0.08 (min 0.5 s) |
-| Basic attack damage | 100% (blade 11, bow 9) | +4% |
-| Basic attack cooldown | 100% (blade 0.55 s, bow 0.7 s) | −3% (min 60%) |
+| Basic attack damage | 100% (blade 11, bow or prism 9) | +4% |
+| Basic attack cooldown | 100% (blade 0.55 s, bow or prism 0.7 s) | −3% (min 60%) |
 | Block charges | 4 | +0.25, whole charges only, rounded down (max 20) |
 | Parry window | 0.15 s | +0.01 (max 0.4 s) |
 | Movement speed | 7 | +0.2 (max 14) |
@@ -53,7 +53,7 @@ Every hero has these gameplay stats. Each can be improved on its own, by gear or
 
 The stats are shown, and ranks bought, on the Scholar's character screen. The AI uses base stats.
 
-- **Critical hits** apply to basic attacks only, blade and bow. Abilities never crit. Blocked and parried hits never crit. A crit shows in red with "!".
+- **Critical hits** apply to basic attacks only, blade, bow and prism. Abilities never crit. Blocked and parried hits never crit. A crit shows in red with "!".
 - **There is no health regeneration and there are no healing abilities.** The only healing is the Healing Charge. (Resurrection brings back fallen minions; it heals no one still standing.)
 - **Healing Charges:** pressing C spends one and restores 25% of max HP at once. A spent charge is gone for the rest of the battle, waves and exploration levels included. Only a Healing Rune gives one back. None is spent at full health. Minions have none. A computer hero uses one at half health or less, at least 6 s apart.
 
@@ -100,6 +100,9 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 |---|---|---|---|
 | Blade | 11 | 0.55 s | Range 2.8, 132° arc, 0.12 s wind-up, live for 0.18 s, hits one enemy |
 | Bow | 9 | 0.7 s | Arrow speed 38, range 40, radius 0.12 |
+| Prism | 9 | 0.7 s | Magic shard speed 38, range 40, radius 0.12 |
+
+The **Prism** is the magical ranged weapon. Its shard follows every arrow rule (crits, momentum, block, parry and reflect, cover, sticking where it lands, how a beaten minion falls) and differs only in looks and sound. A hero uses it by equipping a Prism in the Ranged slot; with that slot empty she or he has the basic Bow.
 
 A blade swing hits only the first enemy it meets (the closest in the arc), even if blocked or parried.
 
@@ -109,7 +112,7 @@ Swapping takes 0.25 s. The AI’s blade wind-up is 0.35 s so it can be read and 
 Any damaging basic attack or ability, spells included, deals **+20% damage** when delivered with momentum, and shows "Combo".
 - **After a dash:** during the dash and for 0.35 s after it.
 - **Falling:** while descending from a jump or flight, and for 0.1 s after landing. Hovering does not count, nor does running off a slope.
-- Arrows and spells are judged when fired. A blade swing counts if there is momentum when it starts or when it lands.
+- Arrows, prism shards and spells are judged when fired. A blade swing counts if there is momentum when it starts or when it lands.
 - Stacks with critical hits. Blocked and parried hits get nothing, and a reflected shot loses the bonus.
 - Applies to heroes, the AI and scarecrows alike.
 
@@ -203,7 +206,7 @@ Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has
 The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
 
 ## Loot
-Each win against the computer drops at least one item per player, of a random type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet), with random different stats. Weapons share the rarities, stats and naming of gear. Their bonuses count whichever weapon is in hand. Versus and Training drop nothing.
+Each win against the computer drops at least one item per player, of a random type (Sword, Bow, Prism, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet), with random different stats. Weapons share the rarities, stats and naming of gear. Their bonuses count whichever weapon is in hand. Versus and Training drop nothing.
 
 **Extra Commons:** every win adds 2 Common items, and each enemy minion beaten on the world map has a 30% chance to leave one (`scripts/fortress/loot.gd`). The latter is kept like chest loot.
 
@@ -262,7 +265,7 @@ Upgrades currently change only the look. A new profile has 100 Crystals. Progres
 - **Melt All Unequipped Common Items** and **Melt All Unequipped Uncommon Items:** each button melts everything of its rarity that is not worn, weapons included, into ingots of that rarity.
 - Items are listed lowest rarity first, then alphabetically by name within a rarity.
 - A 2D full screen. Done or Esc returns to the fortress.
-- **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
+- **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Prism, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
 - **Forge an ingot:** choosing Ingot as the type turns 4 ingots of one rarity into 1 ingot of the next rarity up (4 Common make 1 Uncommon).
 - Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
 - Melting and forging cost no Crystals and need no building level. Ingots are saved with the profile.
@@ -279,7 +282,7 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 
 - **Character:** Wyverness or Elsavier.
 - **Abilities:** Q, E and R. Any character can use any ability.
-- **Weapons:** one melee (Sword) and one ranged (Bow). Each slot takes items from the stash. An empty slot is the basic weapon, with no bonuses.
+- **Weapons:** one melee (Sword) and one ranged (Bow or Prism). Each slot takes items from the stash. An empty slot is the basic weapon, with no bonuses.
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
 - **Per hero:** weapons, gear and stat ranks belong to the chosen character. An item can only be on one hero; picking one the other hero wears moves it.
@@ -290,7 +293,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 - **Create:** 10 Common ingots make 1 Common minion, a Succubus (always female) or an Incubus (always male). Only Commons can be created. It costs no Crystals and needs no building level.
 - **Names:** each minion gets a random name, which the player can change at any time. Minion and coven names show as fixed text with a small Edit button. Enter, Save or clicking elsewhere keeps a new name; Esc drops it.
 - **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven holds at most 10 minions.
-- **Basic attack:** set by kind and cannot be changed. A succubus's is always ranged (bow) and an incubus's always melee (blade). Rare and higher minions can still have any ability.
+- **Basic attack:** set by kind and cannot be changed. A succubus's is always ranged (prism) and an incubus's always melee (blade). Rare and higher minions can still have any ability.
 - Minions and covens are saved with the profile, shared between the heroes.
 - **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions fight for the player when brought (below).
 
@@ -307,7 +310,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 ## World map and minions
 Clicking a place opens a small window with its name, a description, its enemies (totals over all waves or camps), the choice to bring minions, **Start battle** and **Close**. Esc also closes the window.
 
-Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%): succubi use the bow and incubi the blade. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubi (Elsavier's form) have 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. The player's own minions ignore these speeds and the tier speed multiplier: their movement speed always equals the player character's, ranks and gear included. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%): succubi use the prism and incubi the blade. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubi (Elsavier's form) have 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. The player's own minions ignore these speeds and the tier speed multiplier: their movement speed always equals the player character's, ranks and gear included. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow or prism shard tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ### Minion tiers
 Each minion rolls a tier when the battle is made, with the loot drop chances (chests aside). Armour and wings take the tier's rarity colour in place of the enemy red. The multipliers apply to the Common numbers above, incubus or not.
