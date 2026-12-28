@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Full-screen 2D map. Pick a place, then Fight. Esc returns to the fortress.
+## Full-screen 2D map. Pick a place to see what waits there, then
+## start the battle or close. Esc closes that window, then returns to the fortress.
 
 signal chosen(id: String)
 signal friends_requested
@@ -13,9 +14,12 @@ const COLOURS := {"camp": Color(0.75, 0.55, 0.3), "village": Color(0.45, 0.65, 0
 var profile: Profile  # set before adding to the scene
 
 var _map: Control
+var _popup: Control  # the window for the picked place
+var _title: Label
+var _description: Label
+var _enemies: Label
 var _bring: CheckButton
-var _info: Label
-var _fight: Button
+var _start: Button
 var _selected := ""
 
 
@@ -43,26 +47,71 @@ func _ready() -> void:
 	add_child(bar)
 	_button(bar, "Back (Esc)", func() -> void: closed.emit())
 	_button(bar, "Friends & map upgrades", func() -> void: friends_requested.emit())
-	_info = Label.new()
-	_info.text = "Choose a place."
-	_info.add_theme_font_size_override("font_size", 20)
-	bar.add_child(_info)
-	_bring = CheckButton.new()
-	_bring.text = "Bring minion covens (%d)" % profile.minion_count()
-	_bring.button_pressed = profile.bring_covens
-	_bring.toggled.connect(func(on: bool) -> void:
-		profile.bring_covens = on
-		profile.save())
-	_bring.visible = false
-	bar.add_child(_bring)
-	_fight = _button(bar, "Fight!", func() -> void: chosen.emit(_selected))
-	_fight.visible = false
+	var hint := Label.new()
+	hint.text = "Choose a place."
+	hint.add_theme_font_size_override("font_size", 20)
+	bar.add_child(hint)
+	_build_popup()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
-		closed.emit()
+		if _popup.visible:
+			_popup.visible = false
+		else:
+			closed.emit()
+
+
+## A small window over the middle of the map, hidden until a place is picked.
+func _build_popup() -> void:
+	# Dims the map and stops clicks reaching it while the window is open.
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.5)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.visible = false
+	add_child(shade)
+	_popup = shade
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.add_child(centre)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 420
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.09, 0.07, 0.12, 0.98)
+	style.set_content_margin_all(20)
+	style.set_corner_radius_all(6)
+	panel.add_theme_stylebox_override("panel", style)
+	centre.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+
+	_title = _label(column, 26)
+	_description = _label(column, 16)
+	column.add_child(HSeparator.new())
+	_enemies = _label(column, 16)
+	_bring = CheckButton.new()
+	_bring.button_pressed = profile.bring_covens
+	_bring.toggled.connect(func(on: bool) -> void:
+		profile.bring_covens = on
+		profile.save())
+	column.add_child(_bring)
+
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	buttons.add_theme_constant_override("separation", 14)
+	column.add_child(buttons)
+	_button(buttons, "Close", func() -> void: _popup.visible = false)
+	_start = _button(buttons, "Start battle", func() -> void: chosen.emit(_selected))
+
+
+func _label(parent: Control, font_size: int) -> Label:
+	var label := Label.new()
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	parent.add_child(label)
+	return label
 
 
 func _button(parent: Control, text: String, action: Callable) -> Button:
@@ -76,28 +125,40 @@ func _button(parent: Control, text: String, action: Callable) -> Button:
 
 func _select(place: Dictionary) -> void:
 	_selected = place.id
+	_title.text = place.name
+	_description.text = place.description
+	_enemies.text = _enemy_text(place)
+	var count := profile.minion_count()
+	_bring.text = "Bring minion covens (%d)" % count
+	_bring.disabled = count == 0
+	_bring.visible = place.id != "training"  # minions do not train
+	_popup.visible = true
+	_start.grab_focus()
+
+
+## Everyone to be beaten there, added up over all waves or camps.
+func _enemy_text(place: Dictionary) -> String:
+	if place.id == "training":
+		return "Enemies: none, only scarecrows"
 	var groups: Array = place.get("groups", [place])
-	var melee := 0
-	var ranged := 0
-	var hero := false
+	var totals := {"hero": 0, "melee": 0, "ranged": 0, "incubus": 0}
 	for group: Dictionary in groups:
-		melee += group.get("melee", 0)
-		ranged += group.get("ranged", 0)
-		hero = hero or group.get("hero", false)
-	var parts := PackedStringArray()
-	if hero:
-		parts.append("1 enemy hero")
-	if melee + ranged > 0:
-		parts.append("%d melee and %d ranged minions" % [melee, ranged])
-	var text := " + ".join(parts) if parts else "practice targets"
+		totals.hero += int(group.get("hero", false))
+		for minion: String in ["melee", "ranged", "incubus"]:
+			totals[minion] += group.get(minion, 0)
+	var heading := "Enemies"
 	match place.get("battle", "arena"):
 		"defense":
-			text = "Defense, %d waves: %s" % [groups.size(), text]
+			heading = "Defense, %d waves. Enemies in all" % groups.size()
 		"exploration":
-			text = "Exploration, %d camps: %s" % [groups.size(), text]
-	_info.text = "%s: %s" % [place.name, text]
-	_fight.visible = true
-	_bring.visible = place.id != "training" and profile.minion_count() > 0
+			heading = "Exploration, %d camps. Enemies in all" % groups.size()
+	var lines := PackedStringArray([heading + ":"])
+	if totals.hero > 0:
+		lines.append("  Enemy hero: %d" % totals.hero)
+	for minion: String in ["melee", "ranged", "incubus"]:
+		if totals[minion] > 0:
+			lines.append("  %s minions: %d" % [minion.capitalize(), totals[minion]])
+	return "\n".join(lines)
 
 
 func _draw_map() -> void:

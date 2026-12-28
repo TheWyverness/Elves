@@ -277,14 +277,17 @@ A 2D full screen. Done or Esc returns to the fortress.
 - **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions fight for the player when brought (below).
 
 ### Bringing covens into battle
-- On the world map, **Bring minion covens** sits beside Fight! once a place is chosen (not for Training). It is off at first and the choice is saved.
+- On the world map, **Bring minion covens** is in the window for the chosen place (not for Training). It is off at first and the choice is saved.
 - All minions of both covens come, at their own tier. Succubi alternate blade and bow; incubi use the blade. A blue ring at the feet marks your own.
 - They fight the nearest enemy and otherwise follow you. In exploration they leave a camp alone until it has noticed you.
 - If your hero falls, the battle is lost, even with minions standing.
 - A minion that falls in battle is not lost from her coven.
+- Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and not shown yet; upgrades will use it later.
 - Co-op and Versus do not bring minions.
 
 ## World map and minions
+Clicking a place opens a small window with its name, a description, its enemies (totals over all waves or camps), the choice to bring minions, **Start battle** and **Close**. Esc also closes the window.
+
 Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), melee or ranged. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubus minions (Elsavier's form) are melee, with 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ### Minion tiers

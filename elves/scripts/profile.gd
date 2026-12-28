@@ -179,6 +179,16 @@ func minion_count() -> int:
 	return total
 
 
+## Counts one battle for every minion of these covens who was brought into it.
+func record_battle(brought: Array) -> void:
+	if brought.is_empty():
+		return
+	for coven: Dictionary in brought:
+		for minion: Dictionary in coven.minions.slice(0, Covens.MAX_MINIONS):
+			minion.battles += 1
+	save()
+
+
 ## Spends Common ingots on a Common minion, who joins the coven of its kind. The
 ## first of a kind founds that coven. Returns the minion, or {} if it cannot be
 ## made.
@@ -192,7 +202,7 @@ func create_minion(kind: String) -> Dictionary:
 		covens.append({"kind": kind, "name": Covens.coven_name(titles), "minions": members})
 		at = covens.size() - 1
 	var taken: Array = covens[at].minions.map(func(m: Dictionary) -> String: return m.name)
-	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0}
+	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0, "battles": 0}
 	covens[at].minions.append(minion)
 	ingots[0] -= MINION_COST
 	save()

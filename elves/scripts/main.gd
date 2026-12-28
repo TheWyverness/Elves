@@ -63,6 +63,7 @@ func start(place_id: String) -> void:
 		var covens: Array = profile.covens if profile.bring_covens else []
 		_begin(Roster.battle(Locations.find(place_id), Array(profile.loadout), profile.stats(),
 				covens))
+		_match.finished.connect(profile.record_battle.bind(covens))
 
 
 ## Asks for a share code and waits for a friend to use it.

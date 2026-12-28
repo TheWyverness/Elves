@@ -7,6 +7,7 @@ extends Node3D
 
 signal left
 signal won  # this computer's player beat the computer
+signal finished  # a world map battle was fought to the end, won or lost
 signal rematch_requested
 
 const Arena := preload("res://scripts/arena.gd")
@@ -328,6 +329,8 @@ func end(winning_team: int, loser: Fighter) -> void:
 	if over:
 		return
 	over = true
+	if config.mode == "battle":
+		finished.emit()
 	var victory := player.team == winning_team
 	if victory and config.mode != "versus":
 		won.emit()
