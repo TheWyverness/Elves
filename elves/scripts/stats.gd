@@ -8,7 +8,7 @@ const Weapons := preload("res://scripts/weapons.gd")
 
 const MAX_RANK := 999       # upgrades per stat, unless it reaches its limit first
 const FIRST_COST := 50      # Crystals for rank 1
-const COST_GROWTH := 1.2    # and each rank after costs this many times the last
+const COST_GROWTH := 2    # and each rank after costs this many times the last
 const COST_CAP := 1000000000000  # keeps very high ranks from overflowing
 
 ## Id -> label, base value, change per rank the lowest allowed value and, where
