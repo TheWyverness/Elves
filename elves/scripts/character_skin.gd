@@ -3,9 +3,13 @@ extends Node3D
 ## stands in for every character. Delete that folder to get the shapes back.
 
 const BODY := "res://assets/placeholder/Superhero_Female_FullBody.gltf"
+const MALE_BODY := "res://assets/placeholder/Superhero_Male_FullBody.gltf"
 const CLIPS := "res://assets/placeholder/anims.glb"
 const HAIR := Color(0.12, 0.07, 0.12)
 const HORN := Color(0.85, 0.8, 0.68)
+const INCUBUS_HAIR := Color(0.06, 0.05, 0.07)
+
+var male := false        # incubus body; set before adding to the scene
 
 var tint := Color.WHITE  # team colour, or a minion's tier colour
 var solid := false       # paint the armour flat instead of tinting the skin
@@ -18,36 +22,27 @@ var _busy := 0.0  # seconds left of an attack or flinch
 
 
 static func available() -> bool:
-	return ResourceLoader.exists(BODY) and ResourceLoader.exists(CLIPS)
+	return ResourceLoader.exists(BODY) and ResourceLoader.exists(MALE_BODY) \
+			and ResourceLoader.exists(CLIPS)
 
 
 func _ready() -> void:
-	var body: Node3D = load(BODY).instantiate()
+	var body: Node3D = load(MALE_BODY if male else BODY).instantiate()
 	body.rotation.y = PI  # glTF faces +Z, the game faces -Z
 	add_child(body)
 	var skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
 
-	for mesh: MeshInstance3D in body.find_children("Superhero*", "MeshInstance3D", true, false):
+	for mesh: MeshInstance3D in body.find_children("Super?ero_*", "MeshInstance3D", true, false):
 		_dress(mesh)
 
 	var head := BoneAttachment3D.new()
 	head.bone_name = "Head"
 	skeleton.add_child(head)
 	var bone := skeleton.get_bone_global_rest(skeleton.find_bone("Head"))
-	var cap := SphereMesh.new()
-	cap.radius = 0.12
-	cap.height = 0.24
-	_add(head, bone, cap, HAIR, Vector3(0, 0.13, -0.035))
-	var fall := CapsuleMesh.new()
-	fall.radius = 0.09
-	fall.height = 0.45
-	_add(head, bone, fall, HAIR, Vector3(0, -0.02, -0.11))
-	for side: float in [-1.0, 1.0]:
-		var horn := CylinderMesh.new()
-		horn.top_radius = 0.0
-		horn.bottom_radius = 0.035
-		horn.height = 0.2
-		_add(head, bone, horn, HORN, Vector3(0.08 * side, 0.27, 0), Vector3(0, 0, -28 * side))
+	if male:
+		_add_male_head(head, bone)
+	else:
+		_add_female_head(head, bone)
 
 	# The clips share the body's skeleton, so their library plays on it as is.
 	var source: Node = load(CLIPS).instantiate()
@@ -72,9 +67,45 @@ func _ready() -> void:
 	_player.play("Idle")
 
 
+func _add_female_head(head: Node3D, bone: Transform3D) -> void:
+	var cap := SphereMesh.new()
+	cap.radius = 0.12
+	cap.height = 0.24
+	_add(head, bone, cap, HAIR, Vector3(0, 0.13, -0.035))
+	var fall := CapsuleMesh.new()
+	fall.radius = 0.09
+	fall.height = 0.45
+	_add(head, bone, fall, HAIR, Vector3(0, -0.02, -0.11))
+	for side: float in [-1.0, 1.0]:
+		var horn := CylinderMesh.new()
+		horn.top_radius = 0.0
+		horn.bottom_radius = 0.035
+		horn.height = 0.2
+		_add(head, bone, horn, HORN, Vector3(0.08 * side, 0.27, 0), Vector3(0, 0, -28 * side))
+
+
+## Short hair and long horns swept back.
+func _add_male_head(head: Node3D, bone: Transform3D) -> void:
+	var cap := SphereMesh.new()
+	cap.radius = 0.108
+	cap.height = 0.17
+	_add(head, bone, cap, INCUBUS_HAIR, Vector3(0, 0.165, -0.025))
+	for side: float in [-1.0, 1.0]:
+		var horn := CylinderMesh.new()
+		horn.top_radius = 0.0
+		horn.bottom_radius = 0.035
+		horn.height = 0.3
+		_add(head, bone, horn, HORN, Vector3(0.075 * side, 0.255, -0.06), Vector3(-55, 0, -22 * side))
+
+
 ## Paints an outfit onto the bare body: colours picked by where each point is in
 ## the rest pose, multiplied over the skin texture.
 func _dress(mesh: MeshInstance3D) -> void:
+	# He is taller and broader, so his outfit's edges sit higher and further out.
+	var boots := 0.57 if male else 0.55
+	var neckline := 1.51 if male else 1.42
+	var sides := 0.25 if male else 0.2
+	var bracer := 0.52 if male else 0.45
 	var dressed := ArrayMesh.new()
 	var old: ArrayMesh = mesh.mesh
 	for i in old.get_surface_count():
@@ -83,9 +114,9 @@ func _dress(mesh: MeshInstance3D) -> void:
 		for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 			var out := absf(point.x)
 			var colour := Color.WHITE  # bare skin
-			if point.y < 0.55 or (out > 0.45 and out < 0.65):
+			if point.y < boots or (out > bracer and out < bracer + 0.2):
 				colour = Color(0.3, 0.26, 0.3)  # leather boots and bracers
-			elif point.y < 1.42 and out < 0.2:
+			elif point.y < neckline and out < sides:
 				colour = tint  # armour in the team colour
 			colours.append(colour)
 		arrays[Mesh.ARRAY_COLOR] = colours

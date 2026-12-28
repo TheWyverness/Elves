@@ -114,8 +114,9 @@ func _wear_skin(male: bool) -> void:
 	_skin = CharacterSkin.new()
 	_skin.tint = armour_colour
 	_skin.solid = solid_armour
-	if male:
-		_skin.scale = Vector3(1.12, 1.05, 1.12)
+	_skin.male = male
+	if male:  # his mesh is already broader; this makes him 1.05 of her height
+		_skin.scale = Vector3.ONE * 1.025
 	add_child(_skin)
 
 
