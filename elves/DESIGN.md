@@ -22,6 +22,7 @@ This records the browser prototype’s rules as the target for the Godot version
 | F | Swap blade and bow (a rising ring means blade, a falling pluck means bow) |
 | Q, E, R | Abilities |
 | C | Use a Healing Charge |
+| B | Channel a Fortress Portal (exploration only) |
 | M / Esc | Mute / pause |
 
 ## Camera
@@ -54,7 +55,7 @@ The stats are shown, and ranks bought, on the Scholar's character screen. The AI
 
 - **Critical hits** apply to basic attacks only, blade and bow. Abilities never crit. Blocked and parried hits never crit. A crit shows in red with "!".
 - **There is no health regeneration and there are no healing abilities.** The only healing is the Healing Charge. (Resurrection brings back fallen minions; it heals no one still standing.)
-- **Healing Charges:** pressing C spends one and restores 25% of max HP at once. A spent charge is gone for the rest of the battle, waves included. Only a Healing Rune gives one back. None is spent at full health. Minions have none. A computer hero uses one at half health or less, at least 6 s apart.
+- **Healing Charges:** pressing C spends one and restores 25% of max HP at once. A spent charge is gone for the rest of the battle, waves and exploration levels included. Only a Healing Rune gives one back. None is spent at full health. Minions have none. A computer hero uses one at half health or less, at least 6 s apart.
 
 ## Heroes
 The table above is Wyverness. Elsavier is tougher and less agile. Each hero has their own bought ranks and worn gear, added on top of that hero's base. Crystals, the stash and ingots are shared.
@@ -169,9 +170,19 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 - **Patrols** walk a triangular loop, clear of cover, at 1.8 a second. They notice the player as camps do, then give chase.
 - **Ambushes** lie on the way from the start to a camp, hidden and untouchable until the player is within 7 of the middle. They then appear 9 out, all round her. A ring of boulders 11.5 out is the sign to look for. Flying does not avoid them.
 - After 30 s with no fight, the screen says which way the nearest enemy lies.
-- **Chests:** one at each camp and two hidden in the country. Walk up to open. Each holds 1–2 ingots of one rarity (45%), an item (30%) or a Healing Rune (25%); rarities roll as for drops. Ingots and items are kept only if the battle is won.
+- **Chests:** one at each camp and two hidden in the country. Walk up to open. Each holds 1–2 ingots of one rarity (45%), an item (30%) or a Healing Rune (25%); rarities roll as for drops. Ingots and items go into the run’s loot (below).
 - **Healing Rune:** restores 1 spent Healing Charge, never above the maximum. If charges are full it stays in the chest for later.
-- Win by beating every camp, patrol and ambush. Numbers in `scripts/battle/exploration.gd`.
+- Numbers in `scripts/battle/exploration.gd`.
+
+#### Exploration runs
+- A run starts at level 1 and goes to level 10. Each level is newly generated country at the same place.
+- **Red portal:** somewhere on every level below 10, always open, marked by a red beam. Walking into it goes to the next level; nothing has to be beaten first.
+- **Difficulty:** each level past the first adds 20% enemy HP, 10% enemy damage and an 8% chance of a minion being one tier higher (`scripts/roster.gd`).
+- **Carried over:** HP and spent Healing Charges. Minions arrive fresh on each level.
+- **Clearing a level** (every camp, patrol and ambush) pays a win’s drops and 50 Crystals into the run’s loot. Below level 10 the run goes on; clearing level 10 wins it.
+- **Fortress Portal:** B, then 5 s of standing still, ends the run with all loot kept. Any hit (blocked or parried too), stun, movement or action interrupts it.
+- **Defeat:** a random half of the run’s items and ingots is lost, and half its Crystals (`scripts/run.gd`). Quitting from the pause menu loses all of it.
+- A run counts as one battle for each minion brought.
 
 ## Arena
 Circle of radius 22, generated for each match from a biome and a seed (`scripts/arena.gd`). Cover and hills come in pairs turned 180° about the centre, so both sides are equal. 6 to 8 pairs of cover, at least 2.2 apart, never on a starting spot.
@@ -192,7 +203,9 @@ Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has
 The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
 
 ## Loot
-Each win against the computer (Duel or Co-op) drops one item per player, of a random type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet), with random different stats. Weapons share the rarities, stats and naming of gear. Their bonuses count whichever weapon is in hand. Versus and Training drop nothing.
+Each win against the computer drops at least one item per player, of a random type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet), with random different stats. Weapons share the rarities, stats and naming of gear. Their bonuses count whichever weapon is in hand. Versus and Training drop nothing.
+
+**Extra Commons:** every win adds 2 Common items, and each enemy minion beaten on the world map has a 30% chance to leave one (`scripts/fortress/loot.gd`). The latter is kept like chest loot.
 
 Beaten minions add a chance of **bonus items**: 2% per tier point (Common 1, Uncommon 2, Rare 3, Epic 4, Legendary 5), added over the whole battle. Past 100% one bonus item is sure and the rest is the chance of another. Enemy heroes add nothing. Bonus items roll rarity like any drop.
 
@@ -286,6 +299,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 - If your hero falls, the battle is lost, even with minions standing.
 - A minion that falls in battle is not lost from her coven.
 - Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and shown at the Monster Forge; upgrades will use it later.
+- Each minion also counts **kills**: enemies it dealt the last hit to. Shown at the Monster Forge, and kept even if the battle is quit.
 - Co-op and Versus do not bring minions.
 
 ## World map and minions

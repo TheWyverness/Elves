@@ -67,6 +67,7 @@ var healing_locked := false  # between waves of a defense
 var healing_charges := 0      # left for this battle, waves included
 var max_healing_charges := 0
 var last_blow := {}    # the unblocked hit she took most recently
+var killer: Node3D     # who dealt the last hit, once she has no health left
 var guard := Guard.new()
 var caster := Caster.new()
 var weapons: Weapons
@@ -497,6 +498,7 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 	Replicator.record(["jolt", index])
 	struck.emit(Combat.Result.HIT)
 	if health == 0.0:
+		killer = attacker
 		died.emit()
 	return Combat.Result.HIT
 

@@ -202,7 +202,7 @@ func create_minion(kind: String) -> Dictionary:
 		covens.append({"kind": kind, "name": Covens.coven_name(titles), "minions": members})
 		at = covens.size() - 1
 	var taken: Array = covens[at].minions.map(func(m: Dictionary) -> String: return m.name)
-	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0, "battles": 0}
+	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0, "battles": 0, "kills": 0}
 	covens[at].minions.append(minion)
 	ingots[0] -= MINION_COST
 	save()

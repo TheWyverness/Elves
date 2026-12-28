@@ -37,6 +37,8 @@ const CLOSE_RANGE := 2.0
 var ranged := false
 var tier := 0  # set before adding to the scene
 var leader: Node3D  # the player, for her own minions; set before adding to the scene
+var record := {}   # this minion's entry in its coven, for her own minions
+var boost := {}    # "health" and "damage" multipliers on deeper exploration levels
 var ragdoll: Ragdoll  # her body, while she is down
 var _ring: MeshInstance3D  # marks the player's own minions
 
@@ -55,7 +57,9 @@ func _ready() -> void:
 	stats.attack_cooldown = (INCUBUS.cooldown if incubus else COOLDOWN) * rank.cooldown
 	stats.move_speed = (INCUBUS.speed if incubus else SPEED) * rank.speed
 	stats.dash_cooldown = rank.dash_cooldown
-	ability_power = rank.ability_power
+	ability_power = rank.ability_power * boost.get("damage", 1.0)
+	stats.max_health *= boost.get("health", 1.0)
+	stats.attack_damage *= boost.get("damage", 1.0)
 	armour_colour = Loot.RARITIES[tier].colour  # tier, not team
 	solid_armour = true
 	stats.healing_charges = 0.0  # only heroes can heal

@@ -10,6 +10,10 @@ const Covens := preload("res://scripts/fortress/covens.gd")
 
 const AI := -1
 const COOP_OPPONENTS := 2
+# Each exploration level past the first adds this much to every enemy.
+const LEVEL_HEALTH := 0.2
+const LEVEL_DAMAGE := 0.1
+const LEVEL_TIER_CHANCE := 0.08  # of rolling one tier higher
 const MODE_NAMES := {"duel": "Duel", "training": "Training", "coop": "Co-op", "versus": "Versus"}
 
 
@@ -32,9 +36,10 @@ static func setup(mode: String, loadouts: Array, heroes: Array, match_id := 0) -
 
 ## One person against a map location's hero and/or minions. Offline only.
 ## Enemies in a wave or camp carry its number as "group". The minions of any
-## covens given fight on the person's side.
+## covens given fight on the person's side. level is how deep an exploration run
+## has gone: enemies are stronger on each one.
 static func battle(place: Dictionary, loadout: Array, hero: Dictionary,
-		covens: Array = []) -> Dictionary:
+		covens: Array = [], level := 1) -> Dictionary:
 	var fighters := [{"team": 0, "peer": 0, "loadout": loadout, "stats": hero}]
 	fighters.append_array(_coven_fighters(covens))
 	var kind: String = place.get("battle", "arena")
@@ -53,6 +58,8 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary,
 				enemy["tier"] = Loot.roll().rarity  # as rare as a dropped item
 				stats = Stats.compute({}, {},
 						"elsavier" if enemy.minion == "incubus" else Stats.DEFAULT_HERO)
+			if level > 1:
+				_harden(enemy, stats, level)
 			enemy.merge({"team": 1, "peer": AI, "loadout": [], "stats": stats})
 			if kind != "arena":
 				enemy["group"] = number
@@ -62,6 +69,20 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary,
 	var bands := groups.map(func(g: Dictionary) -> String: return g.get("band", "camp"))
 	return {"mode": "battle", "kind": kind, "bands": bands, "id": 0,
 			"fighters": fighters, "biome": biome if biome else _random_biome(), "seed": randi()}
+
+
+## Makes an enemy fit for a deeper level.
+static func _harden(enemy: Dictionary, stats: Dictionary, level: int) -> void:
+	var health := 1.0 + LEVEL_HEALTH * (level - 1)
+	var damage := 1.0 + LEVEL_DAMAGE * (level - 1)
+	if enemy.has("minion"):
+		# A minion works out its own stats, so it is told the multipliers.
+		enemy["boost"] = {"health": health, "damage": damage}
+		if randf() < LEVEL_TIER_CHANCE * (level - 1):
+			enemy["tier"] = mini(enemy.tier + 1, Loot.RARITIES.size() - 1)
+	else:
+		stats.max_health *= health
+		stats.attack_damage *= damage
 
 
 ## Succubi take turns at blade and bow; incubi only fight with the blade.
@@ -74,6 +95,7 @@ static func _coven_fighters(covens: Array) -> Array:
 			if coven.kind == "succubus":
 				form = "melee" if i % 2 == 0 else "ranged"
 			result.append({"team": 0, "peer": AI, "loadout": [], "minion": form,
+					"record": members[i],  # the coven's own entry, to count kills in
 					"tier": members[i].tier, "stats": Stats.compute({}, {},
 					"elsavier" if form == "incubus" else Stats.DEFAULT_HERO)})
 	return result

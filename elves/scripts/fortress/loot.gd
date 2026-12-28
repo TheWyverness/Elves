@@ -66,6 +66,8 @@ const PER_SIDE := 2
 const BLOCK_CHARGE_RARITY := 3  # a whole charge is strong: Epic and up only
 const SPREAD := 0.25            # a roll is this much above or below its size
 const BONUS_DROP_PER_TIER := 0.02  # chance of another item, per defeated tier
+const EXTRA_COMMONS := 2          # sure Common items with every win, on top of the rest
+const COMMON_PER_MINION := 0.3    # chance that a beaten enemy minion leaves a Common
 
 
 ## A new random item. A drop leaves both choices to chance; the Blacksmith

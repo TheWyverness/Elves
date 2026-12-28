@@ -174,10 +174,12 @@ func _slot(index: int) -> void:
 		info.add_theme_constant_override("separation", 0)
 		info.custom_minimum_size.x = 116  # keeps the column straight
 		row.add_child(info)
-		var rank := _label(info, "%s, %s" % [tier.name, kind.sex.to_lower()], 14)
+		var rank := _label(info, tier.name, 14)
 		rank.add_theme_color_override("font_color", tier.colour)
 		var fought: int = coven.minions[i].battles
 		_label(info, "%d %s" % [fought, "battle" if fought == 1 else "battles"], 13)
+		var slain: int = coven.minions[i].kills
+		_label(info, "%d %s" % [slain, "kill" if slain == 1 else "kills"], 13)
 	_edit_buttons.append(buttons)
 
 

@@ -11,6 +11,7 @@ const Roster := preload("res://scripts/roster.gd")
 const Session := preload("res://scripts/net/session.gd")
 const Stats := preload("res://scripts/stats.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
+const Run := preload("res://scripts/run.gd")
 
 const GAME_SPEED := 0.8
 
@@ -18,6 +19,7 @@ var profile := Profile.new()
 
 var _lobby: Lobby
 var _match: Match
+var _run: Run              # null unless on an exploration run
 var _session: Session      # null unless playing, or waiting to play, online
 var _hosted_mode := ""     # host: "coop" or "versus"
 var _guest := 0            # host: the friend's number once she has said hello
@@ -38,6 +40,9 @@ func _ready() -> void:
 
 
 func show_lobby() -> void:
+	if _match:
+		profile.save()  # keeps minions' kills even if the battle was quit
+	_run = null  # quitting a run part way forfeits its loot
 	_leave_online()
 	_clear_match()
 	get_tree().paused = false
@@ -61,9 +66,46 @@ func start(place_id: String) -> void:
 		_begin(Roster.setup("training", [Array(profile.loadout)], [profile.stats()]))
 	else:
 		var covens: Array = profile.covens if profile.bring_covens else []
-		_begin(Roster.battle(Locations.find(place_id), Array(profile.loadout), profile.stats(),
-				covens))
+		var place := Locations.find(place_id)
+		if place.get("battle", "") == "exploration":
+			_run = Run.new()
+			_run.place_id = place_id
+			_run.covens = covens
+			_start_level()
+			return
+		_begin(Roster.battle(place, Array(profile.loadout), profile.stats(), covens))
 		_match.finished.connect(profile.record_battle.bind(covens))
+
+
+## Builds the run's current level: new country, stronger enemies.
+func _start_level() -> void:
+	_begin(Roster.battle(Locations.find(_run.place_id), Array(profile.loadout), profile.stats(),
+			_run.covens, _run.level), _run)
+	# Deferred, as the portal is found in the middle of a physics step.
+	_match.portal_entered.connect(_next_level, CONNECT_DEFERRED)
+	_match.finished.connect(_end_run)
+
+
+func _next_level() -> void:
+	if not _run:
+		return
+	_run.leave_level(_match.player, _match.spoils)
+	_run.level += 1
+	_start_level()
+
+
+## The hero fell, came home by Fortress Portal or cleared the last level.
+func _end_run() -> void:
+	_run.leave_level(_match.player, _match.spoils)
+	var lost := _run.lose_half() if _match.player.down else ""
+	profile.crystals += _run.crystals
+	profile.stash.append_array(_run.items)
+	for rarity: int in _run.ingots:
+		profile.ingots[rarity] += 1
+	profile.record_battle(_run.covens)
+	profile.save()
+	_match.show_summary(_run.summary(lost))
+	_run = null
 
 
 ## Asks for a share code and waits for a friend to use it.
@@ -154,7 +196,7 @@ func _on_closed(reason: String) -> void:
 		_lobby.set_online(reason)
 
 
-func _begin(config: Dictionary) -> void:
+func _begin(config: Dictionary, run: Run = null) -> void:
 	if _lobby:
 		remove_child(_lobby)  # at once, so its camera and sky do not linger
 		_lobby.queue_free()
@@ -166,6 +208,7 @@ func _begin(config: Dictionary) -> void:
 	_match.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_match.config = config
 	_match.session = _session
+	_match.run = run
 	_match.left.connect(show_lobby)
 	_match.won.connect(_reward)
 	_match.rematch_requested.connect(_start_online)
@@ -181,6 +224,8 @@ func _clear_match() -> void:
 
 
 func _reward() -> void:
+	if _match.run:
+		return  # a run pays out when it ends
 	profile.crystals += Profile.DUEL_REWARD
 	for found: Dictionary in _match.spoils.items:
 		profile.stash.append(found)
@@ -188,9 +233,11 @@ func _reward() -> void:
 		profile.ingots[rarity] += 1
 	var items: Array[Dictionary] = []
 	for i in Loot.drop_count(_match.defeated_tiers()):
-		var item := Loot.roll()
+		items.append(Loot.roll())
+	for i in Loot.EXTRA_COMMONS:
+		items.append(Loot.roll(0))
+	for item in items:
 		profile.add_item(item)  # also saves
-		items.append(item)
 	_match.show_loot(items)
 
 
@@ -207,7 +254,7 @@ func _setup_input() -> void:
 		"jump": KEY_SPACE, "block": KEY_SHIFT, "swap": KEY_F, "heal": KEY_C,
 		"ability_1": KEY_Q, "ability_2": KEY_E, "ability_3": KEY_R,
 		"cycle_1": KEY_1, "cycle_2": KEY_2, "cycle_3": KEY_3,
-		"mute": KEY_M, "pause": KEY_ESCAPE,
+		"mute": KEY_M, "pause": KEY_ESCAPE, "portal": KEY_B,
 	}
 	for action: String in keys:
 		if InputMap.has_action(action):

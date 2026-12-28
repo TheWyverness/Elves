@@ -1,8 +1,8 @@
 extends "res://scripts/arena.gd"
 ## Open country for exploration battles: much larger than an arena and the same
 ## on no two sides. Rolling ground, scattered groves and ruins, enemy camps well
-## away from where the player starts, trails that patrols walk and rings of
-## rocks where ambushes lie. Built from a biome and a seed.
+## away from where the player starts, trails that patrols walk, rings of rocks
+## where ambushes lie and a spot for the red portal. Built from a biome and a seed.
 ##
 ## It reuses the arena's props. _add_pair is replaced so that each is placed
 ## once instead of being mirrored.
@@ -21,6 +21,8 @@ const TRAIL_CLEAR := 2.5      # no cover this near a trail, so patrols do not sn
 const AMBUSH_CLEAR := 13.0    # no scattered cover this near an ambush
 const AMBUSH_ROCKS := 11.5    # how far out its ring of rocks stands
 const ROCKS_PER_AMBUSH := 5
+const PORTAL_DISTANCE := 30.0 # least distance from the start to the portal
+const PORTAL_CLEAR := 5.0     # level ground around it, free of cover
 
 # Set before adding to the scene, along with biome and layout_seed.
 var camp_count := 3
@@ -34,6 +36,7 @@ var routes: Array[PackedVector2Array] = []  # each patrol's loop of corners
 var ambushes: Array[Vector2] = []
 var ambush_rocks: Array = []  # per ambush, a PackedVector2Array
 var chest_spots: Array[Vector2] = []
+var portal_spot := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -87,6 +90,7 @@ func _shape_land() -> void:
 		return a.distance_squared_to(start) < b.distance_squared_to(start))
 	_plan_patrols()
 	_plan_ambushes()
+	_plan_portal()
 
 	# Levels are read before any flat exists, so each keeps the land's own height.
 	var flats := [[start, START_CLEAR, _noise.get_noise_2d(start.x, start.y) * _noise_height]]
@@ -94,6 +98,8 @@ func _shape_land() -> void:
 		flats.append([camp, CAMP_CLEAR, _noise.get_noise_2d(camp.x, camp.y) * _noise_height])
 	for spot in ambushes:
 		flats.append([spot, CAMP_CLEAR, _noise.get_noise_2d(spot.x, spot.y) * _noise_height])
+	flats.append([portal_spot, PORTAL_CLEAR,
+			_noise.get_noise_2d(portal_spot.x, portal_spot.y) * _noise_height])
 	_flats.assign(flats)
 
 
@@ -143,6 +149,24 @@ func _plan_ambushes() -> void:
 						return _from_route(at, r) >= 14.0 * slack):
 				break
 		ambushes.append(at)
+
+
+## Anywhere away from the start and clear of the enemy's ground.
+func _plan_portal() -> void:
+	var slack := 1.0
+	for attempt in 1500:
+		if attempt % 100 == 99:
+			slack *= 0.9
+		portal_spot = Vector2.from_angle(_random.randf() * TAU) \
+				* sqrt(_random.randf()) * (play_radius - 8.0)
+		if portal_spot.distance_to(start) >= PORTAL_DISTANCE * slack \
+				and camps.all(func(c: Vector2) -> bool:
+					return portal_spot.distance_to(c) >= 14.0 * slack) \
+				and ambushes.all(func(a: Vector2) -> bool:
+					return portal_spot.distance_to(a) >= 16.0 * slack) \
+				and routes.all(func(r: PackedVector2Array) -> bool:
+					return _from_route(portal_spot, r) >= 6.0 * slack):
+			return
 
 
 ## How near a point is to any part of a patrol's loop.
@@ -291,6 +315,8 @@ func _open(at: Vector2, footprint: float) -> bool:
 	if at.length() > play_radius - footprint - 1.0:
 		return false
 	if at.distance_to(start) < footprint + START_CLEAR:
+		return false
+	if at.distance_to(portal_spot) < footprint + PORTAL_CLEAR:
 		return false
 	for camp in camps:
 		if at.distance_to(camp) < footprint + CAMP_CLEAR - 1.0:

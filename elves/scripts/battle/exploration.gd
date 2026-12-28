@@ -2,13 +2,20 @@ extends Node
 ## Runs an exploration battle. Bands of enemies wait at camps or walk patrols
 ## across open country, and notice the player only when she comes near, is seen
 ## or attacks them. Others lie in ambush, out of sight until she walks into them.
+## A red portal leads to the next level, and the player can channel a Fortress
+## Portal to end the run.
 
 const Arena := preload("res://scripts/arena.gd")
 const Fighter := preload("res://scripts/fighter.gd")
+const Player := preload("res://scripts/player.gd")
+const Intent := preload("res://scripts/intent.gd")
+const Combat := preload("res://scripts/combat.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Chest := preload("res://scripts/chest.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
 const Effects := preload("res://scripts/ability_effects.gd")
+const Portal := preload("res://scripts/portal.gd")
+const Run := preload("res://scripts/run.gd")
 
 const SIGHT := 18.0        # noticed from here with a clear view
 const HEARING := 6.0       # noticed from here regardless
@@ -17,8 +24,11 @@ const CHEST_REACH := 1.8   # walking this close opens a chest
 const PATROL_SPEED := 1.8  # how fast a patrol moves along its loop
 const AMBUSH_TRIGGER := 7.0  # walking this near the middle springs it
 const AMBUSH_SPRING := 9.0   # they appear this far out, in front of the rocks
+const PORTAL_REACH := 1.4    # walking this close takes the red portal
+const CHANNEL_TIME := 5.0    # seconds of standing still to get home
 
 var match_node: Node3D  # match.gd
+var channel := -1.0     # how much of the Fortress Portal is channelled, -1 if none
 
 var _bands: Array = []        # of Array[Fighter]
 var _kinds: Array = []        # "camp", "patrol" or "ambush", one per band
@@ -27,6 +37,8 @@ var _patrols := {}  # band -> {"route", "at": where it has got to, "next": corne
 var _ambushes := {}  # band -> which of the arena's ambushes it lies in
 var _quiet := 0.0
 var _chests: Array[Chest] = []
+var _portal: Portal  # null on the last level
+var _presses := []   # the player's button counts when channelling began
 
 
 ## Puts the player at the way in and each band at its fire, trail or ambush.
@@ -93,9 +105,25 @@ func setup() -> void:
 		match_node.add_child(chest)
 		_chests.append(chest)
 
+	if match_node.run.level < Run.MAX_LEVEL:
+		var at: Vector2 = wilds.portal_spot
+		_portal = Portal.new()
+		_portal.next_level = match_node.run.level + 1
+		_portal.position = Vector3(at.x, Arena.height_at(at.x, at.y), at.y)
+		_portal.rotation.y = atan2(wilds.start.x - at.x, wilds.start.y - at.y)
+		match_node.add_child(_portal)
+
+	# Any blow that reaches her, blocked or not, breaks the channelling.
+	player.struck.connect(func(_result: int) -> void: _interrupt())
+
 
 func status() -> String:
-	var text := "Camps cleared: %d of %d" % [_beaten("camp"), _kinds.count("camp")]
+	var run: Run = match_node.run
+	var spoils: Dictionary = match_node.spoils
+	var text := "Level %d of %d\n" % [run.level, Run.MAX_LEVEL]
+	text += "Loot: %d items, %d ingots, %d Crystals\n" % [run.items.size() + spoils.items.size(),
+			run.ingots.size() + spoils.ingots.size(), run.crystals + spoils.crystals]
+	text += "Camps cleared: %d of %d" % [_beaten("camp"), _kinds.count("camp")]
 	var patrols := _kinds.count("patrol")
 	if patrols > 0:
 		text += "\nPatrols beaten: %d of %d" % [_beaten("patrol"), patrols]
@@ -103,12 +131,19 @@ func status() -> String:
 	if _beaten("camp") + _beaten("patrol") == _kinds.count("camp") + patrols \
 			and _beaten("ambush") < _kinds.count("ambush"):
 		text += "\nSomething still lurks out there"
-	if _quiet >= HINT_AFTER:
+	if _portal and _all_beaten():
+		text += "\nThe red portal is %s" % _direction(_portal.position - match_node.player.position)
+	elif _quiet >= HINT_AFTER:
 		text += "\nTracks lead %s" % _direction_to_nearest()
 	return text
 
 
 func _physics_process(delta: float) -> void:
+	if match_node.over:
+		return
+	if _check_portal():
+		return
+	_update_channel(delta)
 	if match_node.over:
 		return
 	_check_chests()
@@ -127,6 +162,74 @@ func _physics_process(delta: float) -> void:
 		if _alerted[i] and _bands[i].any(func(f: Fighter) -> bool: return not f.down):
 			fighting = true
 	_quiet = 0.0 if fighting else _quiet + delta
+
+
+## The red portal is always open: walking into it leaves this level behind.
+func _check_portal() -> bool:
+	var player: Fighter = match_node.player
+	if not _portal or player.down:
+		return false
+	var offset := _portal.position - player.position
+	if Vector2(offset.x, offset.z).length() > PORTAL_REACH or absf(offset.y) > 2.0:
+		return false
+	match_node.enter_portal()
+	return true
+
+
+## B begins or drops the Fortress Portal. It completes only if she does nothing
+## else and nothing hits her.
+func _update_channel(delta: float) -> void:
+	var player: Player = match_node.player
+	if Input.is_action_just_pressed("portal") and not player.menu_open \
+			and player.controls_enabled and not player.down:
+		if channel >= 0.0:
+			_interrupt()
+			return
+		_presses = _button_counts()
+		if _is_busy():
+			match_node.notice("Stand still to open a Fortress Portal", Combat.YELLOW)
+			return
+		channel = 0.0
+		Sound.play_local("mend", 0.6)
+	if channel < 0.0:
+		return
+	if _is_busy():
+		_interrupt()
+		return
+	# A ring pulses round her once a second.
+	if floorf(channel * CHANNEL_TIME) != floorf((channel * CHANNEL_TIME) - delta):
+		Effects.show_ring(match_node, player.position, 2.0, Color(0.35, 0.7, 1.0))
+	channel += delta / CHANNEL_TIME
+	if channel >= 1.0:
+		channel = -1.0
+		match_node.return_home()
+
+
+func _interrupt() -> void:
+	if channel < 0.0:
+		return
+	channel = -1.0
+	match_node.notice("Fortress Portal interrupted", Combat.YELLOW)
+
+
+## Whether she is moving, acting or unable to act.
+func _is_busy() -> bool:
+	var player: Player = match_node.player
+	var intent := player.intent
+	return player.down or player.is_stunned() or not player.is_on_floor() or player.is_casting() \
+			or intent.move != Vector2.ZERO or intent.jump_held or intent.block or intent.attack \
+			or _button_counts() != _presses
+
+
+func _button_counts() -> Array:
+	var intent: Intent = match_node.player.intent
+	return [intent.jumps, intent.dashes, intent.swaps, intent.heals,
+			intent.ability_presses.duplicate()]
+
+
+func _all_beaten() -> bool:
+	return _bands.all(func(band: Array) -> bool:
+		return band.all(func(f: Fighter) -> bool: return f.down))
 
 
 ## How many bands of one kind have fallen to the last.
@@ -263,7 +366,12 @@ func _direction_to_nearest() -> String:
 			if not fighter.down and offset.length() < nearest:
 				nearest = offset.length()
 				best = offset
-	var turn := wrapf(atan2(-best.x, -best.z) - player.facing_yaw, -PI, PI)
+	return _direction(best)
+
+
+## Where an offset from the player points, as she is facing.
+func _direction(offset: Vector3) -> String:
+	var turn := wrapf(atan2(-offset.x, -offset.z) - match_node.player.facing_yaw, -PI, PI)
 	if absf(turn) < PI / 4.0:
 		return "ahead"
 	if absf(turn) > PI * 3.0 / 4.0:

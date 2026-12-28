@@ -13,6 +13,8 @@ var player: Player
 var fighters: Array[Fighter] = []  # everyone, the player included
 var show_fight := true
 var status := ""  # wave or camp progress, under the minion count
+var can_return := false  # on an exploration run, so the Fortress Portal is to hand
+var channel := -1.0      # how far its channelling has got, or -1 if it is not
 
 var _canvas: Control
 var _banner: Label
@@ -172,7 +174,15 @@ func _draw_hud() -> void:
 	var dash := Rect2(weapon.position + Vector2(ICON_SIZE + 10, 0), weapon.size)
 	_icon(dash, "Dash", "RMB")
 	_sweep(dash, player.dash_cooldown_left / player.stats.dash_cooldown)
-	_healing(Rect2(dash.position + Vector2(ICON_SIZE + 10, 0), dash.size))
+	var heal := Rect2(dash.position + Vector2(ICON_SIZE + 10, 0), dash.size)
+	_healing(heal)
+	if can_return:
+		_icon(Rect2(heal.position + Vector2(ICON_SIZE + 10, 0), heal.size), "Home", "B")
+	if channel >= 0.0:
+		var at := Vector2(left, screen.y / 2.0 + 90.0)
+		_bar(at, channel, Color(0.35, 0.7, 1.0), dark)
+		_canvas.draw_string(ThemeDB.fallback_font, at + Vector2(0, 36),
+				"Fortress Portal: stand still", HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, 16)
 
 
 ## Healing Charges left out of the most this hero can carry. Grey when spent.

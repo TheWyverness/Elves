@@ -9,6 +9,7 @@ signal left
 signal won  # this computer's player beat the computer
 signal finished  # a world map battle was fought to the end, won or lost
 signal rematch_requested
+signal portal_entered  # exploration: on to the next level
 
 const Arena := preload("res://scripts/arena.gd")
 const Fighter := preload("res://scripts/fighter.gd")
@@ -30,6 +31,7 @@ const Replicator := preload("res://scripts/net/replicator.gd")
 const Wilds := preload("res://scripts/wilds.gd")
 const Defense := preload("res://scripts/battle/defense.gd")
 const Exploration := preload("res://scripts/battle/exploration.gd")
+const Run := preload("res://scripts/run.gd")
 
 const GAME_SPEED := 0.8
 const SPAWN_DISTANCE := 14.0  # from the middle, team 0 south and team 1 north
@@ -44,11 +46,14 @@ const ENEMY_COLOUR := Color(0.8, 0.15, 0.15)   # red is the other side
 var config := {}          # from roster.gd
 var session: Session      # null offline
 var sync: MatchSync       # null offline
+var run: Run              # the exploration run this level is part of, else null
 var fighters: Array[Fighter] = []
 var player: Player        # this computer's fighter
 var training := false
 var over := false
-var spoils := {"items": [], "ingots": []}  # from chests; ingots are rarities
+# Found during the fight: chests, minion drops and cleared levels. Ingots are
+# rarities.
+var spoils := {"items": [], "ingots": [], "crystals": 0}
 var arena: Arena
 
 var _battle: Node  # defense.gd or exploration.gd; null in an arena fight
@@ -73,6 +78,9 @@ func _ready() -> void:
 	arena.keep_clear = _spots_to_keep_clear()
 	add_child(arena)
 	_add_fighters()
+	if run and run.health > 0.0:  # as she was on leaving the last level
+		player.health = run.health
+		player.healing_charges = run.healing_charges
 	if kind != "arena":
 		_battle = Defense.new() if kind == "defense" else Exploration.new()
 		_battle.match_node = self
@@ -80,6 +88,7 @@ func _ready() -> void:
 	_hud = Hud.new()
 	_hud.player = player
 	_hud.fighters = fighters
+	_hud.can_return = run != null
 	if _battle:
 		add_child(_battle)
 		_battle.setup()  # moves people about, so before the camera looks
@@ -119,6 +128,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _battle:
 		_hud.status = _battle.status()
+	if _battle is Exploration:
+		_hud.channel = _battle.channel
 
 
 ## For defense.gd and exploration.gd.
@@ -156,6 +167,8 @@ func _add_fighters() -> void:
 			var minion := Minion.new()
 			minion.ranged = entry.minion == "ranged"
 			minion.tier = entry.tier
+			minion.record = entry.get("record", {})
+			minion.boost = entry.get("boost", {})
 			if entry.team == 0:
 				minion.leader = player  # listed first, so already made
 			fighter = minion
@@ -241,7 +254,7 @@ func _exit_tree() -> void:
 func _intro() -> void:
 	for fighter in fighters:
 		fighter.controls_enabled = false
-	_hud.announce("Engage!", INTRO_TIME + 0.5)
+	_hud.announce("Level %d" % run.level if run else "Engage!", INTRO_TIME + 0.5)
 	Sound.play_local("horn")
 	await _wait(INTRO_TIME)
 	for fighter in fighters:
@@ -268,14 +281,54 @@ func defeated_tiers() -> int:
 
 
 ## Names the items this computer's player just found, the sure drop first.
+## Common extras are only counted, or the list would run off the screen.
 func show_loot(items: Array[Dictionary]) -> void:
 	var item := items[0]
 	var text := "%s\n%s" % [Loot.title(item), Loot.describe(item)]
+	var commons := 0
 	for extra in items.slice(1):
-		text += "\nBonus: %s" % Loot.title(extra)
+		if extra.rarity == 0:
+			commons += 1
+		else:
+			text += "\nBonus: %s" % Loot.title(extra)
+	if commons > 0:
+		text += "\nBonus: %d Common item%s" % [commons, "" if commons == 1 else "s"]
 	if not spoils.items.is_empty() or not spoils.ingots.is_empty():
-		text += "\nFrom chests: %d item(s), %d ingot(s)" % [spoils.items.size(), spoils.ingots.size()]
+		text += "\nPicked up on the way: %d item(s), %d ingot(s)" \
+				% [spoils.items.size(), spoils.ingots.size()]
 	_hud.show_loot(text, Loot.colour(item))
+
+
+## What an exploration run brought home.
+func show_summary(text: String) -> void:
+	_hud.show_loot(text, Color.WHITE)
+
+
+## Into the red portal. The level is frozen until the next one replaces it.
+func enter_portal() -> void:
+	if over:
+		return
+	over = true
+	for fighter in fighters:
+		fighter.end_fight()
+	portal_entered.emit()
+
+
+## The Fortress Portal finished channelling: the run ends with everything kept.
+func return_home() -> void:
+	if over:
+		return
+	over = true
+	for fighter in fighters:
+		fighter.end_fight()
+	_pause.close()
+	_pause.allowed = false
+	_hud.show_fight = false
+	_hud.announce("Home safe", 0.0)
+	Sound.play_local("victory")
+	finished.emit()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_hud.set_buttons([["Continue", func() -> void: left.emit()]])
 
 
 ## Sparks, shake and freeze for a hit. The sound is made only where the game
@@ -316,14 +369,43 @@ func _on_died(fallen: Fighter) -> void:
 		return
 	fallen.fall()
 	Replicator.record(["down", fallen.index])
+	if fallen.team != player.team:
+		_count_kill(fallen)
 	# In a world map battle the player's minions do not fight on without her.
 	if not (config.mode == "battle" and fallen == player):
 		for fighter in fighters:
 			if fighter.team == fallen.team and not fighter.down:
 				return  # her side fights on
 	var winning_team := 1 - fallen.team
+	if run and winning_team == player.team:
+		_reward_level()
+		if run.level < Run.MAX_LEVEL:  # the run goes on: she chooses when to leave
+			announce("Level cleared", 2.0)
+			Sound.play_local("victory")
+			return
 	Replicator.record(["end", winning_team, fallen.index])
 	end(winning_team, fallen)
+
+
+## Credits the last hit to the player's minion that dealt it, and lets a beaten
+## enemy minion leave a Common item behind.
+func _count_kill(fallen: Fighter) -> void:
+	var slayer := fallen.killer
+	if slayer is Minion and slayer.team == player.team and not slayer.record.is_empty():
+		slayer.record.kills += 1
+	if config.mode == "battle" and fallen is Minion and randf() < Loot.COMMON_PER_MINION:
+		var item := Loot.roll(0)
+		spoils.items.append(item)
+		notice("Dropped: %s" % Loot.title(item), Loot.colour(item))
+
+
+## Clearing an exploration level pays what winning a battle does.
+func _reward_level() -> void:
+	for i in Loot.drop_count(defeated_tiers()):
+		spoils.items.append(Loot.roll())
+	for i in Loot.EXTRA_COMMONS:
+		spoils.items.append(Loot.roll(0))
+	spoils.crystals += Run.LEVEL_CRYSTALS
 
 
 ## The last of one side has fallen.
