@@ -249,7 +249,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 
 | Module | Now | Later |
 |---|---|---|
-| Blacksmith | Full screen: weapon numbers, melting and forging (below) | Weapon upgrades |
+| Blacksmith | Full screen: melting and forging (below) | Weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
@@ -263,6 +263,7 @@ Upgrades currently change only the look. A new profile has 100 Crystals. Progres
 - Items are listed lowest rarity first, then alphabetically by name within a rarity.
 - A 2D full screen. Done or Esc returns to the fortress.
 - **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
+- **Forge an ingot:** choosing Ingot as the type turns 4 ingots of one rarity into 1 ingot of the next rarity up (4 Common make 1 Uncommon).
 - Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
 - Melting and forging cost no Crystals and need no building level. Ingots are saved with the profile.
 

@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Full-screen Blacksmith: weapon numbers and forging on the left, the stash to
-## melt down on the right.
+## Full-screen Blacksmith: forging on the left, the stash to melt down on the
+## right.
 
 signal closed
 signal upgrade_requested
@@ -10,7 +10,6 @@ const Loot := preload("res://scripts/fortress/loot.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const Profile := preload("res://scripts/profile.gd")
 const ItemPopup := preload("res://scripts/fortress/item_popup.gd")
-const Weapons := preload("res://scripts/weapons.gd")
 const Sound := preload("res://scripts/sound.gd")
 
 const BACK := Color(0.09, 0.07, 0.12)
@@ -19,6 +18,7 @@ const LEFT_WIDTH := 340.0
 const CARD_WIDTH := 230.0
 const COMMON := 0  # indices into Loot.RARITIES
 const UNCOMMON := 1
+const INGOT := "ingot"  # forge choice that makes an ingot instead of an item
 
 var profile: Profile
 var module: Module
@@ -26,7 +26,7 @@ var module: Module
 var _level: Label
 var _upgrade: Button
 var _crystals: Label
-var _forge_kind := "sword"  # the item type picked for forging
+var _forge_kind := "sword"  # the item type, or INGOT, picked for forging
 var _held: Array[Label] = []  # ingot counts, one per rarity
 var _forge_buttons: Array[Button] = []
 var _melt_all: Button
@@ -104,21 +104,16 @@ func _column(parent: Node, width: float) -> VBoxContainer:
 
 
 func _build_forge(column: VBoxContainer) -> void:
-	for hero: String in Equipment.CHARACTERS:
-		var stats := profile.stats(hero)
-		_label(column, Equipment.CHARACTERS[hero], 18)
-		for weapon: Array in [["Blade", Weapons.BLADE_DAMAGE, Weapons.BLADE_INTERVAL],
-				["Bow", Weapons.BOW_DAMAGE, Weapons.BOW_INTERVAL]]:
-			_label(column, "%s: %.1f damage, every %.2f s" % [weapon[0],
-					weapon[1] * stats.attack_damage, weapon[2] * stats.attack_cooldown])
-	column.add_child(HSeparator.new())
 	_label(column, "Forge", 22)
-	_label(column, "%d ingots make one random item of the next rarity." % Profile.FORGE_COST, 13)
+	_label(column, "%d ingots make one random item or 1 ingot of the next rarity."
+			% Profile.FORGE_COST, 13).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var picker := OptionButton.new()
 	picker.custom_minimum_size.y = 36
 	for kind: String in Loot.KINDS:
 		picker.add_item(Loot.KINDS[kind])
 		picker.set_item_metadata(-1, kind)
+	picker.add_item("Ingot")
+	picker.set_item_metadata(-1, INGOT)
 	picker.item_selected.connect(func(index: int) -> void:
 		_forge_kind = picker.get_item_metadata(index)
 		_update_forge())
@@ -198,7 +193,7 @@ func _before(a: int, b: int) -> bool:
 func _update_forge() -> void:
 	for rarity in _forge_buttons.size():
 		_forge_buttons[rarity].text = "Forge %s %s" % [Loot.RARITIES[rarity + 1].name,
-				Loot.KINDS[_forge_kind]]
+				Loot.KINDS.get(_forge_kind, "Ingot")]
 		_forge_buttons[rarity].disabled = not profile.can_forge(rarity)
 
 
@@ -236,6 +231,11 @@ func _card(index: int) -> void:
 
 # Each updates the screen afterwards, deferred so the pressed button is done with.
 func _forge(rarity: int) -> void:
+	if _forge_kind == INGOT:
+		if profile.forge_ingot(rarity):
+			Sound.play("mend")
+			_update.call_deferred()
+		return
 	var item := profile.forge(rarity, _forge_kind)
 	if item.is_empty():
 		return

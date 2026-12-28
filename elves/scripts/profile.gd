@@ -11,7 +11,7 @@ const Covens := preload("res://scripts/fortress/covens.gd")
 
 const PATH := "user://fortress.cfg"
 const DUEL_REWARD := 50
-const FORGE_COST := 4  # ingots of one rarity for an item of the next
+const FORGE_COST := 4  # ingots of one rarity for an item or ingot of the next
 const MINION_COST := 10  # Common ingots for one Common minion
 const OLD_MEND := 4    # where the removed Mend ability was in Caster.ALL
 # Bought ranks saved under an older number are reset to none.
@@ -154,6 +154,16 @@ func forge(rarity: int, kind: String) -> Dictionary:
 	var item := Loot.roll(rarity + 1, kind)
 	add_item(item)  # also saves
 	return item
+
+
+## Spends ingots on 1 ingot, one rarity higher. Returns false if it cannot.
+func forge_ingot(rarity: int) -> bool:
+	if not can_forge(rarity):
+		return false
+	ingots[rarity] -= FORGE_COST
+	ingots[rarity + 1] += 1
+	save()
+	return true
 
 
 ## Where in covens the coven of this kind is, or -1 if there is none yet.
