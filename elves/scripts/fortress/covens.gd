@@ -2,11 +2,9 @@ extends RefCounted
 ## The player's minions. A coven is like a platoon of one kind of minion. Both
 ## are plain data, so they can be saved:
 ## {"kind": "succubus", "name": "The Ashen Veil",
-##         "minions": [{"name": "Lilith", "tier": 0, "ranged": false,
-##                 "battles": 0, "kills": 0}]}
-## A tier is an index into Loot.RARITIES. "ranged" is the player's choice of bow
-## over blade. A minion's sex follows from her or his
-## kind, so it is not stored. "battles" counts the battles fought to the end, and
+##         "minions": [{"name": "Lilith", "tier": 0, "battles": 0, "kills": 0}]}
+## A tier is an index into Loot.RARITIES. A minion's sex and basic attack follow
+## from its kind, so they are not stored. "battles" counts the battles fought to the end, and
 ## "kills" the enemies this minion has dealt the last hit to.
 
 const Loot := preload("res://scripts/fortress/loot.gd")
@@ -92,12 +90,7 @@ static func checked(value: Variant) -> Array[Dictionary]:
 			var fought: Variant = minion.get("battles", 0)
 			var slain: Variant = minion.get("kills", 0)
 			if called is String and tier is int and tier >= 0 and tier < Loot.RARITIES.size():
-				# Saves from before the choice keep how each one used to fight:
-				# succubi took turns at blade and bow, incubi used the blade.
-				var bow: Variant = minion.get("ranged",
-						kind == "succubus" and minions.size() % 2 == 1)
 				minions.append({"name": clean_name(called), "tier": tier,
-						"ranged": bow == true,
 						"battles": maxi(fought, 0) if fought is int else 0,
 						"kills": maxi(slain, 0) if slain is int else 0})
 		seen[kind] = true

@@ -214,7 +214,7 @@ func create_minion(kind: String) -> Dictionary:
 		covens.append({"kind": kind, "name": Covens.coven_name(titles), "minions": members})
 		at = covens.size() - 1
 	var taken: Array = covens[at].minions.map(func(m: Dictionary) -> String: return m.name)
-	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0, "ranged": false,
+	var minion := {"name": Covens.minion_name(kind, taken), "tier": 0,
 			"battles": 0, "kills": 0}
 	covens[at].minions.append(minion)
 	ingots[0] -= MINION_COST
@@ -236,12 +236,6 @@ func _rename(named: Dictionary, text: String) -> void:
 	if cleaned != "" and cleaned != named.name:
 		named.name = cleaned
 		save()
-
-
-## Chooses whether a minion fights with the bow or the blade.
-func set_minion_ranged(coven: int, index: int, ranged: bool) -> void:
-	covens[coven].minions[index].ranged = ranged
-	save()
 
 
 ## Buys the next rank of a stat for one hero.

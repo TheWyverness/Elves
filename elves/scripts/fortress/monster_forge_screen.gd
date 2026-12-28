@@ -164,25 +164,11 @@ func _slot(index: int) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		list.add_child(row)
-		var who := VBoxContainer.new()  # the name, with blade or bow under it
-		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(who)
-		var edit := _name_field(who,
+		var edit := _name_field(row,
 				func() -> String: return profile.covens[index].minions[i].name,
 				func(text: String) -> void: profile.rename_minion(index, i, text))
 		edit.tooltip_text = "Rename this minion."
 		buttons.append(edit)
-		var style_picker := OptionButton.new()
-		style_picker.add_item("Melee")
-		style_picker.add_item("Ranged")
-		style_picker.select(1 if coven.minions[i].ranged else 0)
-		style_picker.custom_minimum_size = Vector2(100, 28)
-		style_picker.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		style_picker.add_theme_font_size_override("font_size", 13)
-		style_picker.tooltip_text = "Fight with the blade or the bow."
-		style_picker.item_selected.connect(func(choice: int) -> void:
-			profile.set_minion_ranged(index, i, choice == 1))
-		who.add_child(style_picker)
 		var tier: Dictionary = Loot.RARITIES[coven.minions[i].tier]
 		var info := VBoxContainer.new()  # stacked, to leave the name its room
 		info.add_theme_constant_override("separation", 0)

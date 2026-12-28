@@ -290,13 +290,13 @@ A 2D full screen. Done or Esc returns to the fortress.
 - **Create:** 10 Common ingots make 1 Common minion, a Succubus (always female) or an Incubus (always male). Only Commons can be created. It costs no Crystals and needs no building level.
 - **Names:** each minion gets a random name, which the player can change at any time. Minion and coven names show as fixed text with a small Edit button. Enter, Save or clicking elsewhere keeps a new name; Esc drops it.
 - **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven holds at most 10 minions.
-- **Melee or ranged:** each minion, succubus or incubus, has its own choice, changeable at any time. New minions start melee. A ranged incubus keeps incubus numbers.
+- **Basic attack:** set by kind and cannot be changed. A succubus's is always ranged (bow) and an incubus's always melee (blade). Rare and higher minions can still have any ability.
 - Minions and covens are saved with the profile, shared between the heroes.
 - **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions fight for the player when brought (below).
 
 ### Bringing covens into battle
 - On the world map, **Bring minion covens** is in the window for the chosen place (not for Training). It is off at first and the choice is saved.
-- All minions of both covens come, at their own tier. Each one is melee (blade) or ranged (bow), as chosen at the Monster Forge. A blue ring at the feet marks your own.
+- All minions of both covens come, at their own tier. A blue ring at the feet marks your own.
 - They fight the nearest enemy and otherwise follow you. In exploration they leave a camp alone until it has noticed you.
 - If your hero falls, the battle is lost, even with minions standing.
 - A minion that falls in battle is not lost from her coven.
@@ -307,7 +307,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 ## World map and minions
 Clicking a place opens a small window with its name, a description, its enemies (totals over all waves or camps), the choice to bring minions, **Start battle** and **Close**. Esc also closes the window.
 
-Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%), melee or ranged. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Enemy incubus minions (Elsavier's form) are melee; incubi have 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. The player's own minions ignore these speeds and the tier speed multiplier: their movement speed always equals the player character's, ranks and gear included. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%): succubi use the bow and incubi the blade. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubi (Elsavier's form) have 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. The player's own minions ignore these speeds and the tier speed multiplier: their movement speed always equals the player character's, ranks and gear included. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ### Minion tiers
 Each minion rolls a tier when the battle is made, with the loot drop chances (chests aside). Armour and wings take the tier's rarity colour in place of the enemy red. The multipliers apply to the Common numbers above, incubus or not.
@@ -321,7 +321,7 @@ Each minion rolls a tier when the battle is made, with the loot drop chances (ch
 | Legendary | 1% | 3.5× | 2× | 0.68× | 1.25× | 2.2 s | 3 | 80% |
 
 - Abilities are random and different, and use the AI's wind-up warning. Ability damage is a share of a hero's; stuns, slows and knockback are unchanged.
-- Dash follows the hero rules (stamina, momentum, 6 damage on contact). A minion dashes out of the way of shots (25% / 40% / 55% by tier), a melee one to close in from 4 to 9 away, a ranged one to get away from under 4.
+- Dash follows the hero rules (stamina, momentum, 6 damage on contact). A minion dashes out of the way of shots (25% / 40% / 55% by tier), an incubus to close in from 4 to 9 away, a succubus to get away from under 4.
 - A minion with a ready ability that needs close range walks in to use it.
 
 ## Modes and match flow

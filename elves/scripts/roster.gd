@@ -49,7 +49,7 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary,
 		var enemies: Array = []
 		if group.get("hero", false):
 			enemies.append({})
-		for minion: String in ["melee", "ranged", "incubus"]:
+		for minion: String in ["succubus", "incubus"]:
 			for i: int in group.get(minion, 0):
 				enemies.append({"minion": minion})
 		for enemy: Dictionary in enemies:
@@ -85,18 +85,14 @@ static func _harden(enemy: Dictionary, stats: Dictionary, level: int) -> void:
 		stats.attack_damage *= damage
 
 
-## Each minion fights with the blade or the bow, as chosen at the Monster Forge.
+## The player's minions, each of its coven's kind.
 static func _coven_fighters(covens: Array) -> Array:
 	var result := []
 	for coven: Dictionary in covens:
 		var members: Array = coven.minions.slice(0, Covens.MAX_MINIONS)
 		for i in members.size():
-			var ranged: bool = members[i].ranged
-			var form := "incubus"
-			if coven.kind == "succubus":
-				form = "ranged" if ranged else "melee"
+			var form: String = coven.kind
 			result.append({"team": 0, "peer": AI, "loadout": [], "minion": form,
-					"ranged": ranged,
 					"record": members[i],  # the coven's own entry, to count kills in
 					"tier": members[i].tier, "stats": Stats.compute({}, {},
 					"elsavier" if form == "incubus" else Stats.DEFAULT_HERO)})

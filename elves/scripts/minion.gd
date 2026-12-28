@@ -1,7 +1,8 @@
 extends "res://scripts/ai_fighter.gd"
-## A small enemy, melee or ranged, of a tier from Common to Legendary. Higher
-## tiers are stronger; Rare and up can dash and have abilities. No minion blocks
-## or flies. When beaten her body falls and stays where it lands.
+## A small fighter of a tier from Common to Legendary. A succubus's basic attack
+## is always the bow and an incubus's always the blade. Higher tiers are stronger;
+## Rare and up can dash and have abilities of any kind. No minion blocks or
+## flies. When beaten the body falls and stays where it lands.
 
 const Ragdoll := preload("res://scripts/ragdoll.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
@@ -11,7 +12,7 @@ const HEALTH := 22.0
 const DAMAGE := 0.45    # of a hero's basic attack
 const COOLDOWN := 2.5   # times a hero's
 const SPEED := 4.5
-## Elsavier's form: melee only, harder to kill and hits harder, but slower.
+## Elsavier's form: harder to kill and hits harder, but slower.
 const INCUBUS := {"health": 36.0, "damage": 0.6, "cooldown": 2.9, "speed": 3.7}
 
 ## Indexed like Loot.RARITIES, which also gives each tier its name, colour and
@@ -30,11 +31,11 @@ const TIERS: Array[Dictionary] = [
 	{"health": 3.5, "damage": 2.0, "cooldown": 0.68, "speed": 1.25,
 			"abilities": 3, "ability_power": 0.8, "dash_cooldown": 2.2, "dodge": 0.55},
 ]
-const GAP_CLOSE := Vector2(4.0, 9.0)  # a melee minion dashes in from this far
-const RETREAT := 4.0                  # a ranged one dashes away from this near
+const GAP_CLOSE := Vector2(4.0, 9.0)  # an incubus dashes in from this far
+const RETREAT := 4.0                  # a succubus dashes away from this near
 const CLOSE_RANGE := 2.0
 
-var ranged := false
+var incubus := false  # from the hero whose form this is
 var tier := 0  # set before adding to the scene
 var leader: Node3D  # the player, for her own minions; set before adding to the scene
 var record := {}   # this minion's entry in its coven, for her own minions
@@ -50,7 +51,7 @@ func _ready() -> void:
 	body_radius *= SCALE
 	body_height *= SCALE
 	stats = stats.duplicate()
-	var incubus: bool = stats.hero == "elsavier"
+	incubus = stats.hero == "elsavier"
 	var rank: Dictionary = TIERS[tier]
 	stats.max_health = (INCUBUS.health if incubus else HEALTH) * rank.health
 	stats.attack_damage = (INCUBUS.damage if incubus else DAMAGE) * rank.damage
@@ -75,8 +76,8 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * SCALE
 	if leader:
 		_add_ally_ring()
-	if ranged:
-		weapons.swap()
+	if not incubus:
+		weapons.swap()  # to the bow
 	_shot_wait = randf_range(0.5, 2.0)
 
 
@@ -167,8 +168,8 @@ func _think(delta: float) -> void:
 			caster.winding_up != null and not caster.winding_up.is_aimed())
 	if not committed:
 		facing_yaw = atan2(-offset.x, -offset.z)
-	var reach := 14.0 if ranged else CLOSE_RANGE
-	var backing_off := ranged and distance < 6.0
+	var reach := CLOSE_RANGE if incubus else 14.0
+	var backing_off := not incubus and distance < 6.0
 	if _wants_closer(distance):
 		reach = CLOSE_RANGE
 		backing_off = false
@@ -199,7 +200,7 @@ func _think(delta: float) -> void:
 				return
 
 	_shot_wait -= delta
-	if not ranged:
+	if incubus:
 		wants_attack = distance < 2.4 and absf(offset.y) < Weapons.BLADE_MAX_HEIGHT_GAP
 	elif sees and _shot_wait <= 0.0:
 		# Drawn in close by an ability, she still has only her bow.
@@ -214,7 +215,7 @@ func _wants_closer(distance: float) -> bool:
 				and a.is_useful(self, CLOSE_RANGE))
 
 
-## Dodges shots, closes in (melee) or gets away (ranged).
+## Dodges shots, closes in (incubus) or gets away (succubus).
 func _consider_dash(distance: float, forward: Vector3, sees: bool) -> void:
 	if dash_cooldown_left > 0.0 or stamina < DASH_COST:
 		return
@@ -235,9 +236,9 @@ func _consider_dash(distance: float, forward: Vector3, sees: bool) -> void:
 			return
 	if is_casting() or weapons.is_swinging() or not sees:
 		return
-	if not ranged and distance > GAP_CLOSE.x and distance < GAP_CLOSE.y:
+	if incubus and distance > GAP_CLOSE.x and distance < GAP_CLOSE.y:
 		move_direction = _steer(forward)
 		wants_dash = true
-	elif ranged and distance < RETREAT and not _wants_closer(distance):
+	elif not incubus and distance < RETREAT and not _wants_closer(distance):
 		move_direction = _steer(-forward)
 		wants_dash = true
