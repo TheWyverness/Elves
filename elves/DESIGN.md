@@ -142,6 +142,8 @@ Any character can put any ability in any slot.
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 
+Wyverness and succubus minions use her own model (`assets/characters/wyverness.glb`); the red of its armour and wings takes the team or tier colour. Elsavier and incubi are still placeholders.
+
 All characters' legs walk, run and backpedal with their movement, and tuck in the air. In flight they hang still.
 
 ## Hit feedback

@@ -1,8 +1,10 @@
 extends Node3D
-## Placeholder succubus (Wyverness) or incubus (Elsavier) built from simple
-## shapes. Models face -Z (Godot's forward).
+## Succubus (Wyverness) or incubus (Elsavier) with weapons and effects. She has
+## her own model; he is still a placeholder. Without the art both are built from
+## simple shapes. Models face -Z (Godot's forward).
 
 const CharacterSkin := preload("res://scripts/character_skin.gd")
+const WyvernessSkin := preload("res://scripts/wyverness_skin.gd")
 
 var armour_colour := Color(0.15, 0.35, 0.85)
 var solid_armour := false  # a flat colour, so that pale ones do not look bare
@@ -10,7 +12,7 @@ var hero := "wyverness"  # set before adding to the scene
 var ranged := "bow"  # or "prism"; set before adding to the scene
 var flying := false  # set by the player; makes the wings beat
 
-var _skin: CharacterSkin  # null without the placeholder art
+var _skin: CharacterSkin  # null without the art
 var _wings: Array[Node3D] = []
 var _flap_time := 0.0
 var _sword_pivot: Node3D
@@ -89,11 +91,13 @@ func _ready() -> void:
 		_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05), Vector3.ZERO, body)
 		_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0), body)
 
-	if CharacterSkin.available():
-		_wear_skin(male)
+	var own_model := not male and WyvernessSkin.has_model()
+	if own_model or CharacterSkin.available():
+		_wear_skin(male, own_model)
 
-	_add_wing(-1.0)
-	_add_wing(1.0)
+	if not own_model:  # hers has wings already
+		_add_wing(-1.0)
+		_add_wing(1.0)
 	_add_sword()
 	if ranged == "prism":
 		_add_prism()
@@ -112,10 +116,10 @@ func _ready() -> void:
 
 ## Hides the shapes built so far (the wings and weapons come after) and puts the
 ## animated body in their place.
-func _wear_skin(male: bool) -> void:
+func _wear_skin(male: bool, own_model: bool) -> void:
 	for shape: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		shape.visible = false
-	_skin = CharacterSkin.new()
+	_skin = WyvernessSkin.new() if own_model else CharacterSkin.new()
 	_skin.tint = armour_colour
 	_skin.solid = solid_armour
 	_skin.male = male
@@ -203,7 +207,10 @@ func kneel() -> void:
 func go_limp() -> Array:
 	_put_away()
 	_upper.rotation = Vector3.ZERO
-	if _skin:  # falls stiffly with the upper body, for now
+	if _skin is WyvernessSkin:  # her legs bend with the ragdoll's
+		(_skin as WyvernessSkin).go_limp(_hips, _knees)
+		_skin.reparent(_upper)
+	elif _skin:  # falls stiffly with the upper body, for now
 		_skin.freeze()
 		_skin.reparent(_upper)
 	for extra: Node3D in [_trail, _shield, _stun_ring, _orb]:
