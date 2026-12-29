@@ -3,6 +3,9 @@ extends Node3D
 ## her own model; he is still a placeholder. Without the art both are built from
 ## simple shapes. Models face -Z (Godot's forward).
 
+const WARD := preload("res://scripts/ward.gdshader")
+const WARD_EMBLEM := preload("res://assets/vfx/aim/emblem_ward.png")
+const WARD_SIGIL := preload("res://assets/vfx/aim/sigil.png")
 const Vfx := preload("res://scripts/vfx.gd")
 const CharacterSkin := preload("res://scripts/character_skin.gd")
 const WyvernessSkin := preload("res://scripts/wyverness_skin.gd")
@@ -20,7 +23,7 @@ var _sword_pivot: Node3D
 var _ranged_weapon: Node3D
 var _trail: MeshInstance3D
 var _shield: MeshInstance3D
-var _shield_material: StandardMaterial3D
+var _shield_material: ShaderMaterial
 var _stun_ring: MeshInstance3D
 var _orb: MeshInstance3D
 var _upper: Node3D  # everything above the hips
@@ -151,11 +154,13 @@ func trail_shown() -> bool:
 	return _trail.visible
 
 
-## The shield flashes white while a hit would be parried.
+## The shield turns bright gold while a hit would be parried.
 func set_guard(raised: bool, parrying: bool) -> void:
+	if raised and not _shield.visible:
+		_shield_material.set_shader_parameter("reveal", 0.2)
+		create_tween().tween_property(_shield_material, "shader_parameter/reveal", 1.0, 0.12)
 	_shield.visible = raised
-	_shield_material.albedo_color = Color(1, 1, 1, 0.65) if parrying \
-			else Color(0.4, 0.65, 1.0, 0.35)
+	_shield_material.set_shader_parameter("parry", 1.0 if parrying else 0.0)
 
 
 func set_stunned(stunned: bool) -> void:
@@ -247,21 +252,27 @@ func _joint(parent: Node3D, at: Vector3) -> Node3D:
 
 
 func _add_shield() -> void:
-	_shield_material = StandardMaterial3D.new()
-	_shield_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_shield_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_shield_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_shield_material = ShaderMaterial.new()
+	_shield_material.shader = WARD
+	_shield_material.set_shader_parameter("emblem", WARD_EMBLEM)
+	_shield_material.set_shader_parameter("sigil", WARD_SIGIL)
 
-	# A curved screen in front of her.
-	const STEPS := 12
+	# A curved screen in front of her. The shader cuts the shield's shape from it.
+	const STEPS := 24
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in STEPS:
 		var from := Vector3.FORWARD.rotated(Vector3.UP, lerpf(-1.2, 1.2, float(i) / STEPS)) * 0.75
 		var to := Vector3.FORWARD.rotated(Vector3.UP, lerpf(-1.2, 1.2, float(i + 1) / STEPS)) * 0.75
 		var up := Vector3.UP * 1.3
-		for point: Vector3 in [from, to, from + up, to, to + up, from + up]:
-			surface.add_vertex(point)
+		# Angles grow to her left, so U runs the other way: left to right for her.
+		var u_from := 1.0 - float(i) / STEPS
+		var u_to := 1.0 - float(i + 1) / STEPS
+		var corners := [[from, u_from, 0.0], [to, u_to, 0.0], [from + up, u_from, 1.0],
+				[to, u_to, 0.0], [to + up, u_to, 1.0], [from + up, u_from, 1.0]]
+		for corner: Array in corners:
+			surface.set_uv(Vector2(corner[1], corner[2]))
+			surface.add_vertex(corner[0])
 	_shield = MeshInstance3D.new()
 	_shield.mesh = surface.commit()
 	_shield.material_override = _shield_material

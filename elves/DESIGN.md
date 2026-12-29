@@ -139,6 +139,7 @@ Any character can put any ability in any slot.
 - Firebolt and Frost lance: hold the key to show a 3D damage path and reticle, release to fire. Block cancels.
 - Resurrection: hold the key to show the circle, release to use. With no fallen minion of yours inside, nothing is cast and no cooldown starts.
 - Cleave, Ground slam, Arrow rain, Inferno, Shield bash and Chain lightning: hold the key to show the area of effect, release to use. Block cancels.
+- Looks: reticles are see-through rune circles, fans and winding ribbons in the ability's colour, each with its own emblem, bright on a target and dimmed behind fighters. The raised shield is a clear blue elven ward that turns gold during the parry window. Art and credits are in `assets/vfx` (emblems are CC BY 3.0).
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 

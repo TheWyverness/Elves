@@ -4,3 +4,22 @@ Particle textures: Particle Pack by Kenney (kenney.nl), resized to 256 px.
 arrow.gltf, arrow.bin, rogue_texture.png: KayKit Adventurers Character Pack 1.0
   by Kay Lousberg (kaylousberg.com).
   Copied from github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+
+aim/ (ability reticles and the raised shield)
+---------------------------------------------
+These are NOT all CC0. The emblems are CC BY 3.0 and need credit wherever the
+game is shared (https://creativecommons.org/licenses/by/3.0/).
+Changes made: background removed, rendered to white-on-clear PNG at 256 px.
+Copied from github.com/game-icons/icons (game-icons.net).
+  Icons by Lorc (lorcblog.blogspot.com), CC BY 3.0:
+    emblem_firebolt (fireball), emblem_frost_lance (ice-bolt),
+    emblem_cleave (claw-slashes), emblem_ground_slam (quake-stomp),
+    emblem_arrow_rain (arrow-cluster), emblem_inferno (flame-spin),
+    emblem_chain_lightning (lightning-branches),
+    emblem_resurrection (angel-wings)
+  Icons by Delapouite (delapouite.com), CC BY 3.0:
+    emblem_shield_bash (shield-bash), emblem_ward (triquetra)
+ring_streaks.png: CC0. "Light Masks" by Kenney (kenney.nl), made white-on-clear
+  and resized. Copied from github.com/VuxSussy/EasyVFX (pack/cc0).
+rune_band.png, sigil.png: made for this game (Elder Futhark letters and simple
+  geometry), released as CC0.

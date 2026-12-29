@@ -58,6 +58,7 @@ func _physics_process(delta: float) -> void:
 		_announce_swap()
 		# A guest's own fighter: the host decides, but the preview is drawn here.
 		if local and _aiming_slot >= 0 and intent.ability_held[_aiming_slot]:
+			_preview.set_ability(caster.slots[_aiming_slot].display_name)
 			caster.slots[_aiming_slot].show_preview(_preview, self, intent.yaw, intent.aim)
 		return
 	if local:
@@ -165,6 +166,7 @@ func _use_abilities() -> void:
 	var held := caster.slots[_aiming_slot]
 	if intent.ability_held[_aiming_slot]:
 		if local:
+			_preview.set_ability(held.display_name)
 			held.show_preview(_preview, self, facing_yaw, aim_point)
 	else:
 		_aiming_slot = -1
