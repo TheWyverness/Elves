@@ -14,7 +14,7 @@ const Replicator := preload("res://scripts/net/replicator.gd")
 
 const ORANGE := Color(1.0, 0.65, 0.15)  # a hit
 const BLUE := Color(0.4, 0.65, 1.0)     # a block
-const WHITE := Color(1.0, 1.0, 1.0)     # a parry
+const WHITE := Color(0.1, 1.0, 0.85)    # a parry (no longer white)
 const YELLOW := Color(1.0, 0.9, 0.3)    # stuns and warnings
 const CRIT := Color(1.0, 0.3, 0.2)      # a critical hit
 const COMBO := Color(0.85, 0.45, 1.0)   # a hit with momentum behind it

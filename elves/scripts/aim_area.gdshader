@@ -97,8 +97,8 @@ void fragment() {
 	alpha *= mix(1.0, 0.35, hidden);
 
 	// Deep colour in the wash and pale in the lines, to read on snow and in the dark.
-	vec3 deep = rich(tint.rgb) * 0.62;
-	vec3 pale = mix(rich(tint.rgb), vec3(1.0), 0.3);
+	vec3 deep = rich(tint.rgb) * 0.9;
+	vec3 pale = rich(tint.rgb) * 1.5;
 	ALBEDO = mix(deep, pale, clamp(light * 1.2, 0.0, 1.0)) * (1.0 - contour * 1.6 * (1.0 - light));
 	ALPHA = alpha;
 }

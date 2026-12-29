@@ -5,7 +5,7 @@ const Replicator := preload("res://scripts/net/replicator.gd")
 
 const Vfx := preload("res://scripts/vfx.gd")
 
-const LIFETIME := 0.45
+const LIFETIME := 0.6
 
 
 ## A flat slice in front of the caster.
@@ -48,7 +48,7 @@ static func show_rain(parent: Node, at: Vector3, radius: float, colour: Color) -
 		holder.rotation.x = -PI / 2.0  # point down
 		parent.add_child(holder)
 		Vfx.arrow(holder)
-		Vfx.beam(holder, Vector3(0, 0, 0.2), Vector3(0, 0, 1.6), Color(colour, 0.7), 0.12)
+		Vfx.beam(holder, Vector3(0, 0, 0.2), Vector3(0, 0, 1.6), colour, 0.18)
 		var tween := holder.create_tween()
 		tween.tween_property(holder, "position:y", at.y + 0.45, LIFETIME * 0.6)
 		tween.tween_interval(LIFETIME * 0.4)
@@ -62,7 +62,7 @@ static func show_bolt(parent: Node, from: Vector3, to: Vector3, colour: Color) -
 		var next := from.lerp(to, float(i + 1) / PIECES)
 		if i < PIECES - 1:
 			next += Vector3(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3), randf_range(-0.3, 0.3))
-		for layer: Array in [[colour, 0.6], [Color.WHITE, 0.18]]:
+		for layer: Array in [[colour, 0.8], [Color(0.1, 1.0, 1.0), 0.25]]:
 			var piece := Vfx.beam(parent, last, next, layer[0], layer[1])
 			piece.create_tween().tween_callback(piece.queue_free).set_delay(LIFETIME * 0.5)
 		last = next
@@ -83,7 +83,7 @@ static func show_fan(parent: Node, at: Vector3, yaw: float, reach: float, arc: f
 			flames.spread = rad_to_deg(arc) / 2.0
 			flames.flatness = 0.8
 		return
-	for layer: Array in [[0.25, colour], [0.7, colour.lightened(0.6)]]:
+	for layer: Array in [[0.25, colour], [0.7, Color(1.0, 0.85, 0.0)]]:
 		var sweep := Vfx.mesh_node(parent, Vfx.arc_mesh(reach * layer[0], reach, arc),
 				Vfx.material(Vfx.TRACE, layer[1]), at + Vector3.UP)
 		sweep.rotation.y = yaw
@@ -114,5 +114,5 @@ static func show_ring(parent: Node, at: Vector3, radius: float, colour: Color,
 		Vfx.fade(Vfx.sprite(parent, at + Vector3.UP, Vfx.GLOW, colour, 3.0), LIFETIME * 2.0)
 	else:
 		var debris := Vfx.particles(parent, at + Vector3.UP * 0.2, Vfx.DIRT, Color(0.6, 0.45, 0.3),
-				24, 0.6, 0.5, radius * 1.5, Vector3.DOWN * 9.0, true, false)
+				30, 0.7, 0.6, radius * 1.5, Vector3.DOWN * 9.0)
 		debris.flatness = 0.6

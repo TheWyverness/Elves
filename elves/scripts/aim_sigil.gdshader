@@ -32,6 +32,6 @@ void fragment() {
 	float light = max(seal, mark * 0.85);
 
 	vec3 colour = rich(tint.rgb);
-	ALBEDO = mix(colour * 0.55, mix(colour, vec3(1.0), 0.3), light);
+	ALBEDO = colour * mix(0.8, 1.5, light);
 	ALPHA = clamp(light + ring * 0.55 * (1.0 - light), 0.0, 1.0) * strength;
 }

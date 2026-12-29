@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Resurrection"
-colour = Color(1, 0.92, 0.6, 1)
+colour = Color(1, 0.8, 0, 1)
 cooldown = 60.0
 sound = "mend"
 ai_usable = false

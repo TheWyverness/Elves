@@ -20,16 +20,56 @@ const ARROW := preload("res://assets/vfx/arrow.gltf")
 const GOLD := Color(1.0, 0.8, 0.35)
 
 
-static func material(texture: Texture2D, colour: Color, glow := true) -> StandardMaterial3D:
+## How far past full brightness effects go, so that the filmic sky does not dull them.
+const ENERGY := 1.5
+
+static var _bold := {}
+
+
+## Full strength colour. White and grey have no hue to keep, so they turn cyan.
+static func vivid(colour: Color) -> Color:
+	if colour.s < 0.08:
+		return Color(0.0, 0.85, 1.0, colour.a)
+	return Color.from_hsv(colour.h, clampf(colour.s * 1.35, 0.85, 1.0), 1.0, colour.a)
+
+
+static func _energised(colour: Color) -> Color:
+	return Color(colour.r * ENERGY, colour.g * ENERGY, colour.b * ENERGY, colour.a)
+
+
+## The textures are faint grey wisps. This makes their shapes solid and leaves
+## all the colour to the material.
+static func bold(texture: Texture2D) -> Texture2D:
+	if _bold.has(texture):
+		return _bold[texture]
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var size := image.get_size()
+	var data := image.get_data().slice(0, size.x * size.y * 4)
+	var soft := texture == GLOW  # a halo should stay a halo
+	for i in range(0, data.size(), 4):
+		data[i] = 255
+		data[i + 1] = 255
+		data[i + 2] = 255
+		if not soft:
+			data[i + 3] = mini(int(pow(data[i + 3] / 255.0, 0.65) * 385.0), 255)
+	var result := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
+	result.generate_mipmaps()
+	_bold[texture] = ImageTexture.create_from_image(result)
+	return _bold[texture]
+
+
+static func material(texture: Texture2D, colour: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = texture
-	m.albedo_color = colour
+	m.albedo_texture = bold(texture)
+	m.albedo_color = _energised(vivid(colour))
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
-	if glow:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_is_srgb = true
 	return m
 
 
@@ -69,11 +109,10 @@ static func sprite(parent: Node, at: Vector3, texture: Texture2D, colour: Color,
 
 
 ## A picture lying flat, such as a rune circle on the ground.
-static func decal(parent: Node, at: Vector3, texture: Texture2D, colour: Color, size: float,
-		glow := true) -> MeshInstance3D:
+static func decal(parent: Node, at: Vector3, texture: Texture2D, colour: Color, size: float) -> MeshInstance3D:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * size
-	return mesh_node(parent, plane, material(texture, colour, glow), at)
+	return mesh_node(parent, plane, material(texture, colour), at)
 
 
 ## A curved band around -Z. The texture runs across it, and fades out at both ends.
@@ -114,12 +153,12 @@ static func beam(parent: Node, from: Vector3, to: Vector3, colour: Color, width:
 
 ## A cloud of textured particles. A burst frees itself; otherwise it emits until freed.
 static func particles(parent: Node, at: Vector3, texture: Texture2D, colour: Color, count: int,
-		life: float, size: float, speed: float, gravity := Vector3.ZERO, burst := true,
-		glow := true) -> CPUParticles3D:
+		life: float, size: float, speed: float, gravity := Vector3.ZERO, burst := true) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * size
-	var mat := material(texture, Color.WHITE, glow)
+	var mat := material(texture, Color.WHITE)
+	mat.albedo_color = _energised(Color.WHITE)  # the ramp below gives the hue
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	quad.material = mat
 	p.mesh = quad
@@ -138,8 +177,8 @@ static func particles(parent: Node, at: Vector3, texture: Texture2D, colour: Col
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.2
 	var ramp := Gradient.new()
-	ramp.colors = PackedColorArray([colour.lightened(0.5), colour, Color(colour, 0.0)])
-	ramp.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	ramp.colors = PackedColorArray([vivid(colour), vivid(colour), Color(vivid(colour), 0.0)])
+	ramp.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
 	p.color_ramp = ramp
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

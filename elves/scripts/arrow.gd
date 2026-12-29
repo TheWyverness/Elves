@@ -44,7 +44,7 @@ func _ready() -> void:
 		_add_orb(0.4, PRISM_COLOUR, Vfx.STAR)
 	else:
 		Vfx.arrow(self)
-		Vfx.beam(self, Vector3(0, 0, 0.3), Vector3(0, 0, 1.5), Color(1.0, 0.9, 0.65, 0.35), 0.08)
+		Vfx.beam(self, Vector3(0, 0, 0.3), Vector3(0, 0, 1.5), Color(1.0, 0.6, 0.0, 0.9), 0.16)
 	reset_physics_interpolation()
 
 
@@ -106,8 +106,8 @@ func _point_along_path() -> void:
 
 func _add_orb(size: float, orb_colour: Color, mote: Texture2D) -> void:
 	Vfx.sprite(self, Vector3.ZERO, Vfx.GLOW, orb_colour, size * 1.8)
-	Vfx.sprite(self, Vector3.ZERO, Vfx.TWIRL, orb_colour.lightened(0.4), size)
-	Vfx.sprite(self, Vector3.ZERO, Vfx.STAR, Color.WHITE, size * 0.7)
+	Vfx.sprite(self, Vector3.ZERO, Vfx.TWIRL, orb_colour, size * 1.3)
+	Vfx.sprite(self, Vector3.ZERO, Vfx.STAR, Color(1.0, 0.9, 0.0), size * 0.9)
 	Vfx.beam(self, Vector3.ZERO, Vector3(0, 0, 1.4), orb_colour, size * 0.6)
 	Vfx.particles(self, Vector3.ZERO, mote, orb_colour, 24, 0.35, size * 0.6, 0.6,
 			Vector3.ZERO, false)

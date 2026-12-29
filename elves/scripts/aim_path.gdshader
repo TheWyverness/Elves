@@ -27,6 +27,6 @@ void fragment() {
 	// Clear near the caster, so it never hides what is being aimed at.
 	float fade = smoothstep(0.2, 2.5, along) * (1.0 - smoothstep(path_length - 0.5, path_length, along));
 
-	ALBEDO = mix(rich(tint.rgb) * 0.75, vec3(1.0), ribbon * 0.3);
+	ALBEDO = rich(tint.rgb) * (1.0 + ribbon * 0.5);
 	ALPHA = clamp(ribbon * 0.9 + edge * 0.4 + pulse * 0.2 + 0.05, 0.0, 1.0) * fade * strength;
 }

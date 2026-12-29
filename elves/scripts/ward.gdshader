@@ -50,6 +50,6 @@ void fragment() {
 	float grown = 1.0 - smoothstep(reveal * 1.2 - 0.12, reveal * 1.2, length(p));
 
 	vec3 colour = mix(tint.rgb, parry_tint.rgb, parry);
-	ALBEDO = mix(colour * 0.85, vec3(1.0), light * (0.2 + parry * 0.45));
+	ALBEDO = colour * (1.1 + light * (0.4 + parry * 0.4));
 	ALPHA = clamp(alpha * grown * mix(1.0, 1.55, parry), 0.0, 1.0);
 }

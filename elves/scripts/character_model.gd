@@ -170,7 +170,7 @@ func set_stunned(stunned: bool) -> void:
 ## A coloured orb overhead warns of a wind-up. Transparent hides it.
 func set_casting(colour: Color) -> void:
 	_orb.visible = colour.a > 0.0
-	_orb.material_override.albedo_color = colour
+	_orb.material_override.albedo_color = Vfx.vivid(colour)
 
 
 ## A quick rock backwards when hit.
@@ -350,10 +350,10 @@ func _add_prism() -> void:
 func _add_trail() -> void:
 	var arc := deg_to_rad(132.0)
 	_trail = Vfx.mesh_node(self, Vfx.arc_mesh(1.0, 2.8, arc),
-			Vfx.material(Vfx.TRACE, Color(0.6, 0.8, 1.0, 0.9)), Vector3(0, 1.0, 0))
+			Vfx.material(Vfx.TRACE, Color(0.0, 0.7, 1.0)), Vector3(0, 1.0, 0))
 	_trail.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
-	# A white-hot edge near the tip of the blade.
-	Vfx.mesh_node(_trail, Vfx.arc_mesh(2.2, 2.75, arc), Vfx.material(Vfx.TRACE, Color.WHITE))
+	# A hot magenta edge near the tip of the blade.
+	Vfx.mesh_node(_trail, Vfx.arc_mesh(2.2, 2.75, arc), Vfx.material(Vfx.TRACE, Color(1.0, 0.0, 0.75)))
 
 
 func _add_wing(side: float) -> void:
