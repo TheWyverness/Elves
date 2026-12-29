@@ -286,7 +286,7 @@ func _spring(band: int) -> void:
 		fighter.set_dormant(false)
 		Effects.show_ring(match_node, fighter.position, 1.5, Color(0.8, 0.15, 0.15))
 	match_node.announce("Ambush!", 1.5)
-	Sound.play_local("horn", 1.2)
+	Sound.play_local("ambush")
 
 
 func _check_chests() -> void:
@@ -352,7 +352,7 @@ func _alert(band: int) -> void:
 		fighter.unaware = false
 	match_node.announce("Patrol spotted you!" if _kinds[band] == "patrol"
 			else "Enemies sighted!", 1.2)
-	Sound.play_local("horn", 1.1)
+	Sound.play_local("spotted")
 
 
 ## Which way the closest unbeaten band lies, as the player is facing.

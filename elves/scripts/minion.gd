@@ -211,7 +211,9 @@ func _think(delta: float) -> void:
 	elif sees and _shot_wait <= 0.0:
 		# Drawn in close by an ability, she still has only her prism.
 		wants_attack = true
-		_shot_wait = randf_range(1.8, 3.0) * TIERS[tier].cooldown
+		# Never sooner than the prism is ready, or the try would be wasted.
+		_shot_wait = maxf(randf_range(2.6, 4.0) * TIERS[tier].cooldown,
+				Weapons.BOW_INTERVAL * stats.attack_cooldown + 0.1)
 
 
 ## Where to aim so a shot of this speed meets the target. Aims for the middle of

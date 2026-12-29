@@ -1,3 +1,5 @@
+start_1, ambush_1 and spotted_1 were synthesised for this game.
+
 Sound effects: CC0 1.0 (public domain). No credit is required; this list records
 where each came from. All were cut, layered and level-matched for this game.
 Downloaded from the GitHub mirror github.com/zuujis-cc0 (OpenGameArt CC0 sets).

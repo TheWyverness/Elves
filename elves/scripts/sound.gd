@@ -9,10 +9,10 @@ const FOLDER := "res://assets/sounds/"
 const NAMES: Array[String] = [
 	"swing", "draw_blade", "draw_bow", "cleave", "dash", "wing", "shot", "prism_shot",
 	"hit", "block", "parry", "yip", "grunt", "fire", "frost", "slam", "mend", "rain",
-	"inferno", "bash", "zap", "horn", "victory", "defeat", "chest", "portal", "forge",
+	"inferno", "bash", "zap", "start", "ambush", "spotted", "victory", "defeat", "chest", "portal", "forge",
 ]
 ## Music and signals, which would sound out of tune if their pitch wandered.
-const STEADY: Array[String] = ["horn", "victory", "defeat"]
+const STEADY: Array[String] = ["start", "ambush", "spotted", "victory", "defeat"]
 const VOICES := 16
 
 static var _instance: Node

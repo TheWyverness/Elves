@@ -21,7 +21,7 @@ const DEFS := {
 	"max_stamina": {"label": "Stamina", "base": 100.0, "step": 8.0, "min": 1.0},
 	"stamina_regen": {"label": "Stamina regen", "base": 7.0, "step": 0.5, "min": 0.0},
 	"dash_distance": {"label": "Dash distance", "base": 5.04, "step": 0.25, "min": 0.0, "max": 12.0},
-	"dash_cooldown": {"label": "Dash cooldown", "base": 1.5, "step": -0.08, "min": 0.5},
+	"dash_cooldown": {"label": "Dash cooldown", "base": 2.2, "step": -0.08, "min": 0.5},
 	"attack_damage": {"label": "Attack damage", "base": 1.0, "step": 0.04, "min": 0.0},
 	"attack_cooldown": {"label": "Attack cooldown", "base": 1.0, "step": -0.03, "min": 0.6},
 	# A fraction per rank, as with Healing Charges.
@@ -47,7 +47,7 @@ const HEROES := {
 				"max_health": 135.0, "attack_damage": 1.15, "block_charges": 6.0,
 				# ...and less agile.
 				"max_stamina": 80.0, "stamina_regen": 6.0, "dash_distance": 4.2,
-				"dash_cooldown": 1.9, "move_speed": 6.4, "flight_speed": 8.4,
+				"dash_cooldown": 2.6, "move_speed": 6.4, "flight_speed": 8.4,
 				"flight_cost": 20.0,
 			}},
 }

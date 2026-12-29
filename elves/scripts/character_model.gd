@@ -134,10 +134,10 @@ func show_weapon(blade: bool) -> void:
 	set_swing(0.0, false)
 
 
-## angle turns the sword around the body: negative is to her right.
+## angle turns the blade (or claws) around the body: negative is to her right.
 func set_swing(angle: float, show_trail: bool) -> void:
 	if _skin and angle != 0.0 and is_zero_approx(_sword_pivot.rotation.y):
-		_skin.once("Sword_Attack", 0.45)
+		_skin.once("Sword_Attack", 0.55)
 	_sword_pivot.rotation.y = angle
 	_trail.visible = show_trail
 
@@ -288,6 +288,10 @@ func _add_sword() -> void:
 	_sword_pivot = Node3D.new()
 	_sword_pivot.position = Vector3(0, 1.0, 0)
 	_body().add_child(_sword_pivot)
+	# She fights with her claws, so there is nothing to draw. The pivot stays,
+	# as it still times the slash.
+	if hero == "wyverness":
+		return
 
 	var sword := Node3D.new()
 	sword.position = Vector3(0.45, 0, -0.1)

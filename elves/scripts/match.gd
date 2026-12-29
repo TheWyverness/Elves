@@ -262,7 +262,7 @@ func _intro() -> void:
 	for fighter in fighters:
 		fighter.controls_enabled = false
 	_hud.announce("Level %d" % run.level if run else "Engage!", INTRO_TIME + 0.5)
-	Sound.play_local("horn")
+	Sound.play_local("start")
 	await _wait(INTRO_TIME)
 	for fighter in fighters:
 		fighter.controls_enabled = true

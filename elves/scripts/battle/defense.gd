@@ -66,7 +66,7 @@ func _rest() -> void:
 	match_node.player.healing_locked = false
 	_send(_wave + 1)
 	match_node.announce("Wave %d" % (_wave + 1), 1.5)
-	Sound.play_local("horn")
+	Sound.play_local("start")
 	_resting = false
 
 

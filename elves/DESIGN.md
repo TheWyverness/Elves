@@ -40,9 +40,9 @@ Every hero has these gameplay stats. Each can be improved on its own, by gear or
 | Stamina total | 100 | +8 |
 | Stamina regeneration rate | 7 /s | +0.5 |
 | Dash distance | 5.04 | +0.25 (max 12) |
-| Dash cooldown | 1.5 s | −0.08 (min 0.5 s) |
+| Dash cooldown | 2.2 s | −0.08 (min 0.5 s) |
 | Basic attack damage | 100% (blade 11, bow or prism 9) | +4% |
-| Basic attack cooldown | 100% (blade 0.55 s, bow or prism 0.7 s) | −3% (min 60%) |
+| Basic attack cooldown | 100% (blade 0.8 s, bow or prism 1.0 s) | −3% (min 60%) |
 | Block charges | 4 | +0.25, whole charges only, rounded down (max 20) |
 | Parry window | 0.15 s | +0.01 (max 0.4 s) |
 | Movement speed | 7 | +0.2 (max 14) |
@@ -68,7 +68,7 @@ The table above is Wyverness. Elsavier is tougher and less agile. Each hero has 
 | Stamina | 100 | 80 |
 | Stamina regeneration | 7 /s | 6 /s |
 | Dash distance | 5.04 | 4.2 |
-| Dash cooldown | 1.5 s | 1.9 s |
+| Dash cooldown | 2.2 s | 2.6 s |
 | Movement speed | 7 | 6.4 |
 | Flight speed | 9.8 | 8.4 |
 | Flight stamina cost | 16 /s | 20 /s |
@@ -80,7 +80,7 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 - Movement multipliers: blocking 0.4, slowed 0.5, casting 0.6. They apply to both running and flying.
 - Jump: 10 stamina, launch speed 26, gravity 135.
 - Flight: uses the flight speed and stamina cost. Ends on release or empty stamina.
-- Dash: 25 stamina, lasts 0.18 s, covers the dash distance, then cools down. No invincibility. Leaves wind streaks and dust.
+- Dash: 25 stamina, lasts 0.26 s, covers the dash distance, then cools down. No invincibility. Leaves wind streaks and dust.
 - A dash stops on contact with any character, friend or foe. The momentum window after it starts from the stop.
 - The dash hitbox is wider against enemies: it also catches one up to 0.6 to either side of body contact, and the dasher stops level with them.
 - Dashing into an enemy does 6 damage with no knockback. It can be blocked or parried (a parry stuns the dasher). It never crits or gets the combo bonus.
@@ -98,15 +98,15 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 ## Basic attacks
 | Weapon | Base damage | Base cooldown | Reach |
 |---|---|---|---|
-| Blade | 11 | 0.55 s | Range 2.8, 132° arc, 0.12 s wind-up, live for 0.18 s, hits one enemy |
-| Bow | 9 | 0.7 s | Arrow speed 38, range 40, radius 0.12 |
-| Prism | 9 | 0.7 s | Magic shard speed 38, range 40, radius 0.12 |
+| Blade | 11 | 0.8 s | Range 2.8, 132° arc, 0.2 s wind-up, live for 0.22 s, hits one enemy |
+| Bow | 9 | 1.0 s | Arrow speed 30, range 40, radius 0.12 |
+| Prism | 9 | 1.0 s | Magic shard speed 30, range 40, radius 0.12 |
 
 The **Prism** is the magical ranged weapon. Its shard follows every arrow rule (crits, momentum, block, parry and reflect, cover, sticking where it lands, how a beaten minion falls) and differs only in looks and sound. A hero uses it by equipping a Prism in the Ranged slot; with that slot empty she or he has the basic Bow.
 
 A blade swing hits only the first enemy it meets (the closest in the arc), even if blocked or parried.
 
-Swapping takes 0.25 s. The AI’s blade wind-up is 0.35 s so it can be read and parried.
+Swapping takes 0.25 s. The AI’s blade wind-up is 0.45 s so it can be read and parried.
 
 ## Momentum combo
 Any damaging basic attack or ability, spells included, deals **+20% damage** when delivered with momentum, and shows "Combo".
@@ -142,7 +142,7 @@ Any character can put any ability in any slot.
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 
-Wyverness and succubus minions use her own model (`assets/characters/wyverness.glb`); the red of its armour and wings takes the team or tier colour. Elsavier and incubi are still placeholders.
+Wyverness and succubus minions use her own model (`assets/characters/wyverness.glb`); the red of its armour and wings takes the team or tier colour. She has no sword model: her blade attacks are claw slashes, with the same numbers, sword slot, bonuses, sound and sweep. Elsavier and incubi are still placeholders.
 
 All characters' legs walk, run and backpedal with their movement, and tuck in the air. In flight they hang still.
 
@@ -150,7 +150,7 @@ All characters' legs walk, run and backpedal with their movement, and tuck in th
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
 - The body jolts, sparks fly, the camera shakes and the game freezes briefly. Orange is a hit, blue a block, white a parry.
 - Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, Healing Charge restored, No healing charges, Full health, No stamina, Combo.
-- Sounds: weapon swap (your own only), swing, shot, hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, victory and defeat. All are recordings in `assets/sounds` (CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
+- Sounds: weapon swap (your own only), swing, shot, hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start, ambush, enemies sighted, victory and defeat. All are recordings in `assets/sounds` (CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
 
 ## Interface
 Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers.
@@ -332,7 +332,7 @@ Each minion rolls a tier when the battle is made, with the loot drop chances (ch
 - Minions aim better than a computer hero: at the middle of the body, leading a running target, with little random miss. Numbers in `scripts/minion.gd`.
 
 ## Modes and match flow
-- **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then the results screen appears.
+- **Duel:** “Engage!” with a soft chime, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then the results screen appears.
 - **Training:** three stationary scarecrows that show damage numbers and never die.
 
 ## Results screen

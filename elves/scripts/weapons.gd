@@ -9,22 +9,22 @@ const Arrow := preload("res://scripts/arrow.gd")
 const SWAP_TIME := 0.25
 
 const BLADE_DAMAGE := 11.0
-const BLADE_INTERVAL := 0.55
+const BLADE_INTERVAL := 0.8
 const BLADE_RANGE := 2.8
 const BLADE_ARC := deg_to_rad(132.0)
-const BLADE_LIVE := 0.18
+const BLADE_LIVE := 0.22
 const BLADE_MAX_HEIGHT_GAP := 2.0
 
 # A prism shares the bow's numbers: it differs only in looks and sound.
 const BOW_DAMAGE := 9.0
-const BOW_INTERVAL := 0.7
+const BOW_INTERVAL := 1.0
 const BOW_RANGE := 40.0
-const ARROW_SPEED := 38.0
+const ARROW_SPEED := 30.0
 const BASIC_KNOCKBACK := 0.3
 
 var wielder: CharacterBody3D
 var model: Node3D
-var blade_windup := 0.12  # the AI will use 0.35 so it can be read
+var blade_windup := 0.2  # the AI uses 0.45 so it can be read
 var using_blade := true
 var damage_multiplier := 1.0    # from the wielder's stats
 var cooldown_multiplier := 1.0

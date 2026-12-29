@@ -4,14 +4,14 @@ extends "res://scripts/fighter.gd"
 
 const Fighter := preload("res://scripts/fighter.gd")
 
-const BLADE_WINDUP := 0.35          # slow enough to read and parry
+const BLADE_WINDUP := 0.45          # slow enough to read and parry
 const BLOCK_ARROW_CHANCE := 0.3
 const DODGE_ARROW_CHANCE := 0.3
 const BLOCK_BLADE_CHANCE := 0.3
 const AIM_ERROR := 0.6              # metres of random miss
 const LEAD := 0.6                   # how much it allows for your movement
 const EXTRA_SHOT_DELAY := Vector2(0.2, 0.8)
-const ABILITY_DELAY := Vector2(1.5, 3.5)
+const ABILITY_DELAY := Vector2(2.5, 4.5)
 const FLIGHT_CHANCE := 0.35
 const SWITCH_MARGIN := 3.0         # how much nearer another enemy must be
 const HEAL_BELOW := 0.5            # of max HP, when she spends a Healing Charge
