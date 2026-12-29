@@ -1,10 +1,12 @@
 extends Node3D
-## The courtyard behind the lobby, built in code like the arena. Each building
-## grows a little with every level.
+## The courtyard behind the lobby, built in code like the arena. Every building
+## stands at its full size.
 
 signal picked(id: String)
 
 const Module := preload("res://scripts/fortress/module.gd")
+
+const GRANDEUR := 3  # how many chimneys, windows, chests and so on
 
 const SPOTS := {
 	"blacksmith": Vector3(-9.5, 0, 0),
@@ -42,8 +44,8 @@ func label_position(id: String) -> Vector2:
 	return get_viewport().get_camera_3d().unproject_position(at)
 
 
-## (Re)builds one building at the given level.
-func build(module: Module, level: int) -> void:
+## Builds one building.
+func build(module: Module) -> void:
 	var id := module.id
 	if _buildings.has(id):
 		_buildings[id].queue_free()
@@ -52,70 +54,70 @@ func build(module: Module, level: int) -> void:
 	add_child(root)
 	_buildings[id] = root
 	match id:
-		"blacksmith": _blacksmith(root, level)
-		"scholar": _scholar(root, level)
-		"vaultkeeper": _vault(root, level)
-		"world_map": _map_table(root, level)
-		"monster_forge": _monster_forge(root, level)
+		"blacksmith": _blacksmith(root)
+		"scholar": _scholar(root)
+		"vaultkeeper": _vault(root)
+		"world_map": _map_table(root)
+		"monster_forge": _monster_forge(root)
 	_add_click_area(root, id)
 	var light := OmniLight3D.new()
 	light.light_color = module.colour
-	light.light_energy = 1.0 + level
+	light.light_energy = 1.0 + GRANDEUR
 	light.omni_range = 7.0
 	light.position = Vector3(0, 2.5, 3)
 	root.add_child(light)
 
 
-func _blacksmith(root: Node3D, level: int) -> void:
+func _blacksmith(root: Node3D) -> void:
 	_box(root, Vector3(4.5, 2.6, 3), Vector3(0, 1.3, -0.5), _stone)
 	_prism(root, Vector3(5, 1.6, 3.6), Vector3(0, 3.4, -0.5), _roof)
-	for i in level:  # one more chimney per level
+	for i in GRANDEUR:  # chimneys
 		_box(root, Vector3(0.6, 2.4, 0.6), Vector3(-1.6 + i * 0.9, 3.8, -1.2), _dark)
 	_box(root, Vector3(1.4, 1.4, 0.2), Vector3(-0.8, 0.9, 1.0), _glow(Color(1, 0.45, 0.1)))
 	_box(root, Vector3(0.5, 0.7, 0.5), Vector3(1.2, 0.35, 1.8), _wood)
 	_box(root, Vector3(1.2, 0.35, 0.5), Vector3(1.2, 0.87, 1.8), _dark)  # anvil
 
 
-func _scholar(root: Node3D, level: int) -> void:
-	var height := 3.5 + level * 1.0
+func _scholar(root: Node3D) -> void:
+	var height := 3.5 + GRANDEUR * 1.0
 	_cylinder(root, 1.8, 1.8, height, Vector3(0, height / 2, 0), _stone)
 	_cylinder(root, 0.0, 2.3, 2.2, Vector3(0, height + 1.1, 0), _material(Color(0.24, 0.18, 0.45)))
-	for i in level + 1:
+	for i in GRANDEUR + 1:
 		_box(root, Vector3(0.5, 0.8, 0.2), Vector3(0, 1.0 + i * 1.2, 1.8),
 				_glow(Color(0.65, 0.55, 1)))
 
 
-func _vault(root: Node3D, level: int) -> void:
+func _vault(root: Node3D) -> void:
 	_box(root, Vector3(4.2, 2.8, 3.4), Vector3(0, 1.4, 0), _dark)
 	_box(root, Vector3(4.6, 0.5, 3.8), Vector3(0, 3.05, 0), _stone)
 	_box(root, Vector3(1.6, 2.0, 0.2), Vector3(0, 1.0, 1.75), _wood)
 	_box(root, Vector3(1.8, 0.18, 0.25), Vector3(0, 1.3, 1.8), _gold)
-	for i in level * 2:  # more chests outside as it grows
+	for i in GRANDEUR * 2:  # chests outside
 		var at := Vector3((-1.6 if i % 2 == 0 else 1.6), 0.3 + floorf(i / 2.0) * 0.62, 2.4)
 		_box(root, Vector3(0.9, 0.55, 0.6), at, _wood)
 		_box(root, Vector3(0.95, 0.1, 0.65), at + Vector3(0, 0.12, 0), _gold)
 
 
-func _map_table(root: Node3D, level: int) -> void:
+func _map_table(root: Node3D) -> void:
 	_cylinder(root, 2.4, 2.4, 0.3, Vector3(0, 1.0, 0), _wood)
 	_cylinder(root, 0.6, 0.9, 0.9, Vector3(0, 0.45, 0), _dark)
 	_cylinder(root, 2.0, 2.0, 0.08, Vector3(0, 1.19, 0), _material(Color(0.72, 0.62, 0.42)))
 	var marks: Array[Vector2] = [Vector2(-0.9, 0.5), Vector2(0.7, -0.6), Vector2(0.9, 0.8),
 			Vector2(-0.6, -0.9), Vector2(0, 0.1)]
-	for i in level + 2:
+	for i in GRANDEUR + 2:
 		_cylinder(root, 0.0, 0.18, 0.5, Vector3(marks[i].x, 1.45, marks[i].y),
 				_glow(Color(0.35, 0.7, 1)))
 
 
-## A summoning circle around a cauldron, with more horned stones per level.
-func _monster_forge(root: Node3D, level: int) -> void:
+## A summoning circle around a cauldron, with more horned stones.
+func _monster_forge(root: Node3D) -> void:
 	_cylinder(root, 2.3, 2.5, 0.3, Vector3(0, 0.15, 0), _dark)
 	_cylinder(root, 1.7, 1.7, 0.06, Vector3(0, 0.33, 0), _glow(Color(0.55, 0.05, 0.2)))
 	_cylinder(root, 1.1, 0.8, 1.1, Vector3(0, 0.9, 0), _material(Color(0.12, 0.1, 0.13), 0.7))
 	_cylinder(root, 0.95, 0.95, 0.08, Vector3(0, 1.48, 0), _glow(Color(1, 0.25, 0.5)))
 	var spots: Array[Vector2] = [Vector2(-1.7, -0.9), Vector2(1.7, -0.9), Vector2(-1.9, 0.8),
 			Vector2(1.9, 0.8), Vector2(-0.7, -1.9), Vector2(0.7, -1.9)]
-	for i in level * 2:
+	for i in GRANDEUR * 2:
 		var at := Vector3(spots[i].x, 0, spots[i].y)
 		_cylinder(root, 0.22, 0.34, 2.0, at + Vector3(0, 1.3, 0), _stone)
 		_cylinder(root, 0.0, 0.22, 0.8, at + Vector3(0, 2.7, 0), _roof)

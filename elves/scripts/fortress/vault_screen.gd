@@ -3,7 +3,6 @@ extends CanvasLayer
 ## name, with a filter for the effect it gives.
 
 signal closed
-signal upgrade_requested
 
 const Equipment := preload("res://scripts/fortress/equipment.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
@@ -32,8 +31,6 @@ const ALL := "All effects"
 var profile: Profile
 var module: Module
 
-var _level: Label
-var _upgrade: Button
 var _crystals: Label
 var _filter: OptionButton
 var _count: Label
@@ -64,8 +61,6 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", module.colour)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_crystals = _label(header, "")
-	_level = _label(header, "")
-	_upgrade = _button(header, "", func() -> void: upgrade_requested.emit())
 	_button(header, "Done", func() -> void: closed.emit()).grab_focus()
 
 	var toolbar := HBoxContainer.new()
@@ -106,15 +101,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		closed.emit()
 
 
-## Updates the Crystals, level and upgrade button.
+## Updates the Crystals.
 func refresh() -> void:
 	_crystals.text = "Crystals: %d" % profile.crystals
-	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
-	var cost := profile.upgrade_cost(module)
-	_upgrade.visible = cost > 0
-	_upgrade.text = "Upgrade for %d Crystals" % cost
-	_upgrade.disabled = profile.crystals < cost
-	_upgrade.tooltip_text = "Upgrades change the building."
 
 
 ## Rebuilds the cards for the chosen filter.

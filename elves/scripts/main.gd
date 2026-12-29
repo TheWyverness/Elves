@@ -26,6 +26,7 @@ var _guest := 0            # host: the friend's number once she has said hello
 var _guest_loadout := []
 var _guest_stats := {}
 var _matches := 0          # host: numbers each online match
+var _banked := [0, 0]      # hero and minion kills of this match already saved
 
 
 func _ready() -> void:
@@ -41,7 +42,8 @@ func _ready() -> void:
 
 func show_lobby() -> void:
 	if _match:
-		profile.save()  # keeps minions' kills even if the battle was quit
+		_bank_kills()  # kept even if the battle was quit
+		profile.save()  # and minions' kills
 	_run = null  # quitting a run part way forfeits its loot
 	_leave_online()
 	_clear_match()
@@ -89,14 +91,15 @@ func _start_level() -> void:
 func _next_level() -> void:
 	if not _run:
 		return
-	_run.leave_level(_match.player, _match.spoils)
+	_bank_kills()
+	_run.leave_level(_match.player, _match.spoils, _match.ally_kills())
 	_run.level += 1
 	_start_level()
 
 
 ## The hero fell, came home by Fortress Portal or cleared the last level.
 func _end_run() -> void:
-	_run.leave_level(_match.player, _match.spoils)
+	_run.leave_level(_match.player, _match.spoils, _match.ally_kills())
 	var lost := _run.lose_half() if _match.player.down else ""
 	profile.crystals += _run.crystals
 	profile.stash.append_array(_run.items)
@@ -104,7 +107,8 @@ func _end_run() -> void:
 		profile.ingots[rarity] += 1
 	profile.record_battle(_run.covens)
 	profile.save()
-	_match.show_summary(_run.summary(lost))
+	_match.rewards = {"items": _run.items, "ingots": _run.ingots, "crystals": _run.crystals,
+			"note": _run.headline(lost), "allies": _run.allies}
 	_run = null
 
 
@@ -212,6 +216,10 @@ func _begin(config: Dictionary, run: Run = null) -> void:
 	_match.left.connect(show_lobby)
 	_match.won.connect(_reward)
 	_match.rematch_requested.connect(_start_online)
+	_match.ended.connect(_record_battle)
+	_match.level_cleared.connect(func() -> void:
+		profile.add_hero_record(_match.player.stats.hero, {"levels": 1}))
+	_banked = [0, 0]
 	add_child(_match)
 
 
@@ -223,22 +231,40 @@ func _clear_match() -> void:
 		_match = null
 
 
+## Saves the kills the hero has made since they were last saved.
+func _bank_kills() -> void:
+	if not _match or _match.training or not _match.player:
+		return
+	var hero := _match.player
+	profile.add_hero_record(hero.stats.hero, {"heroes": hero.hero_kills - _banked[0],
+			"minions": hero.minion_kills - _banked[1]})
+	_banked = [hero.hero_kills, hero.minion_kills]
+
+
+## A fight was seen through. A whole exploration run counts as one battle.
+func _record_battle() -> void:
+	_bank_kills()
+	profile.add_hero_record(_match.player.stats.hero, {"battles": 1})
+
+
 func _reward() -> void:
 	if _match.run:
 		return  # a run pays out when it ends
 	profile.crystals += Profile.DUEL_REWARD
-	for found: Dictionary in _match.spoils.items:
-		profile.stash.append(found)
-	for rarity: int in _match.spoils.ingots:
-		profile.ingots[rarity] += 1
 	var items: Array[Dictionary] = []
+	items.append_array(_match.spoils.items)
 	for i in Loot.drop_count(_match.defeated_tiers()):
 		items.append(Loot.roll())
 	for i in Loot.EXTRA_COMMONS:
 		items.append(Loot.roll(0))
 	for item in items:
 		profile.add_item(item)  # also saves
-	_match.show_loot(items)
+	for rarity: int in _match.spoils.ingots:
+		profile.ingots[rarity] += 1
+	profile.save()
+	_match.rewards.items = items
+	_match.rewards.ingots = _match.spoils.ingots
+	_match.rewards.crystals = Profile.DUEL_REWARD
 
 
 func _unhandled_input(event: InputEvent) -> void:

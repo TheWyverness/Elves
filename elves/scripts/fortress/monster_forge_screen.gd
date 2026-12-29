@@ -3,7 +3,6 @@ extends CanvasLayer
 ## on the right.
 
 signal closed
-signal upgrade_requested
 
 const Covens := preload("res://scripts/fortress/covens.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
@@ -18,8 +17,6 @@ const LEFT_WIDTH := 320.0
 var profile: Profile
 var module: Module
 
-var _level: Label
-var _upgrade: Button
 var _crystals: Label
 var _held: Label
 var _created: Label  # says who was made last
@@ -50,8 +47,6 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", module.colour)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_crystals = _label(header, "")
-	_level = _label(header, "")
-	_upgrade = _button(header, "", func() -> void: upgrade_requested.emit())
 	_button(header, "Done", func() -> void: closed.emit()).grab_focus()
 
 	var body := HBoxContainer.new()
@@ -74,15 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		closed.emit()
 
 
-## Updates the Crystals, level and upgrade button.
+## Updates the Crystals.
 func refresh() -> void:
 	_crystals.text = "Crystals: %d" % profile.crystals
-	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
-	var cost := profile.upgrade_cost(module)
-	_upgrade.visible = cost > 0
-	_upgrade.text = "Upgrade for %d Crystals" % cost
-	_upgrade.disabled = profile.crystals < cost
-	_upgrade.tooltip_text = "Upgrades change the building."
 
 
 func _build_create(parent: Node) -> void:

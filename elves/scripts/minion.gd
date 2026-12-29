@@ -34,6 +34,10 @@ const TIERS: Array[Dictionary] = [
 const GAP_CLOSE := Vector2(4.0, 9.0)  # an incubus dashes in from this far
 const RETREAT := 4.0                  # a succubus dashes away from this near
 const CLOSE_RANGE := 2.0
+# Aim, tighter than a computer hero's (see ai_fighter.gd).
+const MINION_AIM_ERROR := 0.35  # metres of random miss
+const MINION_LEAD := 0.85       # how much it allows for the target's movement
+const AIM_HEIGHT := 0.55        # of the target's height: the middle of the body
 
 var incubus := false  # from the hero whose form this is
 var tier := 0  # set before adding to the scene
@@ -208,6 +212,19 @@ func _think(delta: float) -> void:
 		# Drawn in close by an ability, she still has only her prism.
 		wants_attack = true
 		_shot_wait = randf_range(1.8, 3.0) * TIERS[tier].cooldown
+
+
+## Where to aim so a shot of this speed meets the target. Aims for the middle of
+## the body, so small targets are not overshot.
+func _predict(speed: float) -> Vector3:
+	var middle := target.global_position + Vector3.UP * target.body_height * AIM_HEIGHT
+	var travel := Combat.muzzle(self).distance_to(middle) / speed
+	# A dash is far faster than running and soon over, so it is not led in full.
+	var run := Vector3(target.velocity.x, 0.0, target.velocity.z) \
+			.limit_length(target.stats.move_speed)
+	var time := Time.get_ticks_msec() / 1000.0
+	var error := Vector3(sin(time * 2.3), sin(time * 3.1) * 0.5, cos(time * 1.7))
+	return middle + run * travel * MINION_LEAD + error * MINION_AIM_ERROR
 
 
 ## Whether an ability is ready that is no use from here but would be up close.

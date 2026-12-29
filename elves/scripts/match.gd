@@ -8,6 +8,8 @@ extends Node3D
 signal left
 signal won  # this computer's player beat the computer
 signal finished  # a world map battle was fought to the end, won or lost
+signal ended     # any fight was seen through to the end, training aside
+signal level_cleared  # exploration: every enemy on the level has fallen
 signal rematch_requested
 signal portal_entered  # exploration: on to the next level
 
@@ -32,6 +34,8 @@ const Wilds := preload("res://scripts/wilds.gd")
 const Defense := preload("res://scripts/battle/defense.gd")
 const Exploration := preload("res://scripts/battle/exploration.gd")
 const Run := preload("res://scripts/run.gd")
+const ResultsScreen := preload("res://scripts/results_screen.gd")
+const Stats := preload("res://scripts/stats.gd")
 
 const GAME_SPEED := 0.8
 const SPAWN_DISTANCE := 14.0  # from the middle, team 0 south and team 1 north
@@ -55,7 +59,11 @@ var over := false
 # rarities.
 var spoils := {"items": [], "ingots": [], "crystals": 0}
 var arena: Arena
+# What the results screen lists. main.gd fills it in as the match ends. Ingots
+# are rarities; "allies" is only set for an exploration run, to cover every level.
+var rewards := {"items": [], "ingots": [], "crystals": 0, "note": "", "allies": []}
 
+var _results: ResultsScreen  # null until the fight is over
 var _battle: Node  # defense.gd or exploration.gd; null in an arena fight
 var _camera_rig: CameraRig
 var _hud: Hud
@@ -279,28 +287,40 @@ func defeated_tiers() -> int:
 	return total
 
 
-## Names the items this computer's player just found, the sure drop first.
-## Common extras are only counted, or the list would run off the screen.
-func show_loot(items: Array[Dictionary]) -> void:
-	var item := items[0]
-	var text := "%s\n%s" % [Loot.title(item), Loot.describe(item)]
-	var commons := 0
-	for extra in items.slice(1):
-		if extra.rarity == 0:
-			commons += 1
-		else:
-			text += "\nBonus: %s" % Loot.title(extra)
-	if commons > 0:
-		text += "\nBonus: %d Common item%s" % [commons, "" if commons == 1 else "s"]
-	if not spoils.items.is_empty() or not spoils.ingots.is_empty():
-		text += "\nPicked up on the way: %d item(s), %d ingot(s)" \
-				% [spoils.items.size(), spoils.ingots.size()]
-	_hud.show_loot(text, Loot.colour(item))
+## The kills of everyone on this computer's side in this match: heroes, then
+## minions, always in the same order.
+func ally_kills() -> Array:
+	var rows := []
+	for minions: bool in [false, true]:
+		for fighter in fighters:
+			if fighter.team != player.team or fighter.is_minion != minions:
+				continue
+			var title := ""
+			var colour := Color.WHITE
+			if fighter is Minion:
+				title = fighter.record.get("name", "Minion")
+				colour = Loot.RARITIES[fighter.tier].colour
+			else:
+				title = fighter.stats.hero.capitalize()
+				if fighter == player:
+					title += " (you)"
+				elif fighter.peer >= 0:
+					title += " (friend)"
+				else:
+					title += " (computer)"
+			rows.append({"name": title, "colour": colour,
+					"kills": fighter.hero_kills + fighter.minion_kills})
+	return rows
 
 
-## What an exploration run brought home.
-func show_summary(text: String) -> void:
-	_hud.show_loot(text, Color.WHITE)
+func _show_results(title: String, buttons: Array) -> void:
+	_hud.hide_banner()
+	_results = ResultsScreen.new()
+	_results.title = title
+	_results.rewards = rewards
+	_results.allies = rewards.allies if run else ally_kills()
+	add_child(_results)
+	_results.set_buttons(buttons)
 
 
 ## Into the red portal. The level is frozen until the next one replaces it.
@@ -323,11 +343,11 @@ func return_home() -> void:
 	_pause.close()
 	_pause.allowed = false
 	_hud.show_fight = false
-	_hud.announce("Home safe", 0.0)
 	Sound.play_local("victory")
+	ended.emit()
 	finished.emit()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_hud.set_buttons([["Continue", func() -> void: left.emit()]])
+	_show_results("Home safe", [["Continue", func() -> void: left.emit()]])
 
 
 ## Sparks, shake and freeze for a hit. The sound is made only where the game
@@ -368,8 +388,7 @@ func _on_died(fallen: Fighter) -> void:
 		return
 	fallen.fall()
 	Replicator.record(["down", fallen.index])
-	if fallen.team != player.team:
-		_count_kill(fallen)
+	_count_kill(fallen)
 	# In a world map battle the player's minions do not fight on without her.
 	if not (config.mode == "battle" and fallen == player):
 		for fighter in fighters:
@@ -378,20 +397,29 @@ func _on_died(fallen: Fighter) -> void:
 	var winning_team := 1 - fallen.team
 	if run and winning_team == player.team:
 		_reward_level()
+		level_cleared.emit()
 		if run.level < Run.MAX_LEVEL:  # the run goes on: she chooses when to leave
 			announce("Level cleared", 2.0)
 			Sound.play_local("victory")
 			return
-	Replicator.record(["end", winning_team, fallen.index])
+	var tally := fighters.map(func(f: Fighter) -> Array: return [f.hero_kills, f.minion_kills])
+	Replicator.record(["end", winning_team, fallen.index, tally])
 	end(winning_team, fallen)
 
 
-## Credits the last hit to the player's minion that dealt it, and lets a beaten
-## enemy minion leave a Common item behind.
+## Credits the last hit to whoever dealt it, and lets a beaten enemy minion leave
+## a Common item behind.
 func _count_kill(fallen: Fighter) -> void:
-	var slayer := fallen.killer
-	if slayer is Minion and slayer.team == player.team and not slayer.record.is_empty():
-		slayer.record.kills += 1
+	var slayer := fallen.killer as Fighter
+	if slayer and slayer.team != fallen.team:
+		if fallen is Minion:
+			slayer.minion_kills += 1
+		else:
+			slayer.hero_kills += 1
+		if slayer is Minion and slayer.team == player.team and not slayer.record.is_empty():
+			slayer.record.kills += 1
+	if fallen.team == player.team:
+		return
 	if config.mode == "battle" and fallen is Minion and randf() < Loot.COMMON_PER_MINION:
 		var item := Loot.roll(0)
 		spoils.items.append(item)
@@ -412,6 +440,7 @@ func end(winning_team: int, loser: Fighter) -> void:
 	if over:
 		return
 	over = true
+	ended.emit()
 	if config.mode == "battle":
 		finished.emit()
 	var victory := player.team == winning_team
@@ -444,13 +473,15 @@ func end(winning_team: int, loser: Fighter) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if sync == null and session != null:
 		return  # the friend left meanwhile, and that screen is already up
+	var buttons: Array
 	if session == null:
-		_hud.set_buttons([["Continue", func() -> void: left.emit()]])
+		buttons = [["Continue", func() -> void: left.emit()]]
 	elif session.is_host:
-		_hud.set_buttons([["Rematch", func() -> void: rematch_requested.emit()],
-				["Leave", func() -> void: left.emit()]])
+		buttons = [["Rematch", func() -> void: rematch_requested.emit()],
+				["Leave", func() -> void: left.emit()]]
 	else:
-		_hud.set_buttons([["Leave (or wait for a rematch)", func() -> void: left.emit()]])
+		buttons = [["Leave (or wait for a rematch)", func() -> void: left.emit()]]
+	_show_results("Victory" if victory else "Defeat", buttons)
 
 
 ## A friend has gone, so there is nothing more to do here.
@@ -458,6 +489,11 @@ func connection_lost(reason: String) -> void:
 	if sync:
 		sync.queue_free()
 		sync = null
+	if over:  # the fight was already decided: keep its results
+		if _results:
+			_results.set_note(reason)
+			_results.set_buttons([["Return to fortress", func() -> void: left.emit()]])
+		return
 	over = true
 	for fighter in fighters:
 		fighter.end_fight()

@@ -124,4 +124,7 @@ func _play(event: Array) -> void:
 		"down":
 			match_node.fighters[event[1]].fall()
 		"end":
+			for i in mini(event[3].size(), match_node.fighters.size()):
+				match_node.fighters[i].hero_kills = event[3][i][0]
+				match_node.fighters[i].minion_kills = event[3][i][1]
 			match_node.end(event[1], match_node.fighters[event[2]])

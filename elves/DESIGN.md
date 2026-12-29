@@ -6,7 +6,7 @@ This records the browser prototype’s rules as the target for the Godot version
 
 ## Design pillars
 - **Skill decides fights.** Aim, timing, movement and reading the opponent matter more than gear.
-- **No XP grinding and no character levels.** (Fortress buildings have levels; characters do not.)
+- **No XP grinding and no character levels.** (Fortress buildings have none either.)
 - **No attribute stats.** There is lots of gear to come, and its bonuses change gameplay stats directly.
 
 ## Controls
@@ -203,7 +203,7 @@ The Duelling ground, Co-op and Versus pick a biome at random. Lava is scenery an
 Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has a photographed sky (CC0, `assets/environment/CREDITS.txt`). Without that folder the flat colours and the plain sky come back.
 
 ## Crystals
-The one in-game currency. It buys stat ranks and building upgrades. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
+The one in-game currency. It buys stat ranks. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.
 
 ## Loot
 Each win against the computer drops at least one item per player, of a random type (Sword, Bow, Prism, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet), with random different stats. Weapons share the rarities, stats and naming of gear. Their bonuses count whichever weapon is in hand. Versus and Training drop nothing.
@@ -248,7 +248,7 @@ As in Diablo, each bonus is a prefix or a suffix and adds a word to the name. An
 Example: **Master King's Ring of Swift Assault** is parry window, HP, move speed and attack damage.
 
 ## Fortress (lobby)
-The player's base between battles. Click a building or its sign; Esc closes it. Five modules, each with 3 levels (100 then 250 Crystals):
+The player's base between battles. Click a building or its sign; Esc closes it. Five modules, with no levels: everything each one does is always available.
 
 | Module | Now | Later |
 |---|---|---|
@@ -258,7 +258,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
 | Monster Forge | Full screen: creating minions and naming them and their covens (below) | Upgrading minions; more ways to command them |
 
-Upgrades currently change only the look. A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
+A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
 ### Blacksmith: gear crafting
 - **Melt:** any weapon or gear that no hero has equipped becomes 1 ingot of its own rarity.
@@ -268,7 +268,7 @@ Upgrades currently change only the look. A new profile has 100 Crystals. Progres
 - **Forge:** 4 ingots of one rarity become 1 item of the next rarity up. The player picks the item type (Sword, Bow, Prism, Helm, Armor, Pants, Gloves, Boots, Ring or Amulet); the stats roll as they would on a drop of that rarity. The new item is shown in a popup.
 - **Forge an ingot:** choosing Ingot as the type turns 4 ingots of one rarity into 1 ingot of the next rarity up (4 Common make 1 Uncommon).
 - Legendary ingots can be collected but not forged yet, as nothing is above Legendary.
-- Melting and forging cost no Crystals and need no building level. Ingots are saved with the profile.
+- Melting and forging cost no Crystals. Ingots are saved with the profile.
 
 ### Vaultkeeper: the stash
 A 2D full screen. Done or Esc returns to the fortress.
@@ -285,12 +285,13 @@ A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
 - **Weapons:** one melee (Sword) and one ranged (Bow or Prism). Each slot takes items from the stash. An empty slot is the basic weapon, with no bonuses.
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.
+- **Hero record:** under the character, that hero's counts (see Hero tracking).
 - **Per hero:** weapons, gear and stat ranks belong to the chosen character. An item can only be on one hero; picking one the other hero wears moves it.
 
 ### Monster Forge: minions and covens
 A 2D full screen. Done or Esc returns to the fortress.
 
-- **Create:** 10 Common ingots make 1 Common minion, a Succubus (always female) or an Incubus (always male). Only Commons can be created. It costs no Crystals and needs no building level.
+- **Create:** 10 Common ingots make 1 Common minion, a Succubus (always female) or an Incubus (always male). Only Commons can be created. It costs no Crystals.
 - **Names:** each minion gets a random name, which the player can change at any time. Minion and coven names show as fixed text with a small Edit button. Enter, Save or clicking elsewhere keeps a new name; Esc drops it.
 - **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven holds at most 10 minions.
 - **Basic attack:** set by kind and cannot be changed. A succubus's is always ranged (prism) and an incubus's always melee (blade). Rare and higher minions can still have any ability.
@@ -326,10 +327,25 @@ Each minion rolls a tier when the battle is made, with the loot drop chances (ch
 - Abilities are random and different, and use the AI's wind-up warning. Ability damage is a share of a hero's; stuns, slows and knockback are unchanged.
 - Dash follows the hero rules (stamina, momentum, 6 damage on contact). A minion dashes out of the way of shots (25% / 40% / 55% by tier), an incubus to close in from 4 to 9 away, a succubus to get away from under 4.
 - A minion with a ready ability that needs close range walks in to use it.
+- Minions aim better than a computer hero: at the middle of the body, leading a running target, with little random miss. Numbers in `scripts/minion.gd`.
 
 ## Modes and match flow
-- **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then a Continue button returns to the fortress.
+- **Duel:** “Engage!” with a horn, then the fight starts. At the end the loser kneels, the winner bows, the camera swings to the side, then the results screen appears.
 - **Training:** three stationary scarecrows that show damage numbers and never die.
+
+## Results screen
+Shown at the end of every fight except Training (a whole exploration run is one fight, and going home by Fortress Portal ends it). A battle quit from the pause menu shows none.
+
+- **Kills:** every allied hero and minion, fallen or not, with the enemies each dealt the last hit to. An exploration run adds up all its levels. In Versus only your own hero is listed.
+- **Acquired:** Crystals, ingots counted by rarity, and every item with its bonuses, best first. After a lost run it lists what was kept, and says what was lost.
+- Continue returns to the fortress. Online, the host has Rematch and Leave.
+
+## Hero tracking
+Saved for each hero and shown at the Scholar.
+
+- **Battles:** fights seen through, won or lost, Training aside. A run counts as one.
+- **Heroes defeated** and **Minions defeated:** enemies the hero dealt the last hit to. Kept even if the battle is quit (an online guest's are saved only when the fight ends).
+- **Levels cleared:** exploration levels where every enemy fell. Kept even if the run is then lost or quit.
 
 ## Multiplayer
 Two players, joined by a five-character share code from the World map. These rules are a first pass.

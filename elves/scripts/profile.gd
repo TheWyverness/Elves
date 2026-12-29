@@ -1,9 +1,8 @@
 extends RefCounted
-## What carries over between sessions: Crystals, building levels, stat upgrades,
+## What carries over between sessions: Crystals, stat upgrades,
 ## character setup, gear, ingots and minions. Upgrades and gear belong to one
 ## hero each; Crystals, the stash, ingots and covens are shared.
 
-const Module := preload("res://scripts/fortress/module.gd")
 const Equipment := preload("res://scripts/fortress/equipment.gd")
 const Stats := preload("res://scripts/stats.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
@@ -14,12 +13,14 @@ const DUEL_REWARD := 50
 const FORGE_COST := 4  # ingots of one rarity for an item or ingot of the next
 const MINION_COST := 10  # Common ingots for one Common minion
 const OLD_MEND := 4    # where the removed Mend ability was in Caster.ALL
+# What is tracked for each hero: key -> label.
+const HERO_RECORD := {"battles": "Battles", "heroes": "Heroes defeated",
+		"minions": "Minions defeated", "levels": "Levels cleared"}
 # Bought ranks saved under an older number are reset to none.
 const UPGRADES_VERSION := 2
 
-var crystals := 100  # enough for one upgrade straight away
+var crystals := 100
 var upgrades := _per_hero()  # hero id -> {stat id -> rank bought}
-var levels := {}  # module id -> level, missing means 1
 var loadout: Array[int] = [0, 1, 2]  # which abilities are on Q, E and R
 var character := "wyverness"
 var stash: Array[Dictionary] = []  # every item owned, worn or not
@@ -27,6 +28,7 @@ var gear := _per_hero()  # hero id -> {slot id -> index into stash}, missing mea
 var ingots: Array[int] = [0, 0, 0, 0, 0]  # how many of each rarity, as in loot.gd
 var covens: Array[Dictionary] = []  # the minions, as in covens.gd
 var bring_covens := false  # take the minions into world map battles
+var hero_records := _per_hero()  # hero id -> {HERO_RECORD key -> count}
 var server := "ws://127.0.0.1:9080"  # the share-code relay
 
 
@@ -35,25 +37,6 @@ static func _per_hero() -> Dictionary:
 	for hero: String in Stats.HEROES:
 		result[hero] = {}
 	return result
-
-
-func level(module: Module) -> int:
-	return clampi(levels.get(module.id, 1), 1, module.max_level())
-
-
-func upgrade_cost(module: Module) -> int:
-	var at := level(module)
-	return 0 if at >= module.max_level() else module.upgrade_costs[at - 1]
-
-
-func upgrade(module: Module) -> bool:
-	var cost := upgrade_cost(module)
-	if cost == 0 or crystals < cost:
-		return false
-	crystals -= cost
-	levels[module.id] = level(module) + 1
-	save()
-	return true
 
 
 ## The stats of a hero, or of the chosen one if none is named.
@@ -201,6 +184,18 @@ func record_battle(brought: Array) -> void:
 	save()
 
 
+## One of a hero's HERO_RECORD counts.
+func hero_record(key: String, hero := character) -> int:
+	return hero_records[hero].get(key, 0)
+
+
+## Adds to a hero's counts: {HERO_RECORD key -> how many more}.
+func add_hero_record(hero: String, gains: Dictionary) -> void:
+	for key: String in gains:
+		hero_records[hero][key] = hero_record(key, hero) + gains[key]
+	save()
+
+
 ## Spends Common ingots on a Common minion, who joins the coven of its kind. The
 ## first of a kind founds that coven. Returns the minion, or {} if it cannot be
 ## made.
@@ -255,7 +250,6 @@ func save() -> void:
 	file.set_value("fortress", "crystals", crystals)
 	file.set_value("fortress", "hero_upgrades", upgrades)
 	file.set_value("fortress", "upgrades_version", UPGRADES_VERSION)
-	file.set_value("fortress", "levels", levels)
 	file.set_value("fortress", "loadout", loadout)
 	file.set_value("fortress", "abilities_version", 2)
 	file.set_value("fortress", "character", character)
@@ -264,6 +258,7 @@ func save() -> void:
 	file.set_value("fortress", "ingots", ingots)
 	file.set_value("fortress", "covens", covens)
 	file.set_value("fortress", "bring_covens", bring_covens)
+	file.set_value("fortress", "hero_records", hero_records)
 	file.set_value("online", "server", server)
 	file.save(PATH)
 
@@ -276,7 +271,6 @@ func load_saved() -> void:
 	crystals = file.get_value("fortress", "crystals",
 			file.get_value("fortress", "gold", crystals))
 	_load_upgrades(file)
-	levels = file.get_value("fortress", "levels", levels)
 	server = file.get_value("online", "server", server)
 	var saved: Array = file.get_value("fortress", "loadout", loadout)
 	if saved.size() == 3:
@@ -285,6 +279,7 @@ func load_saved() -> void:
 		loadout.assign(saved)
 	_load_equipment(file)
 	_load_ingots(file)
+	_load_hero_records(file)
 	covens = Covens.checked(file.get_value("fortress", "covens", []))
 	bring_covens = file.get_value("fortress", "bring_covens", false) == true
 
@@ -314,6 +309,21 @@ func _load_upgrades(file: ConfigFile) -> void:
 		return
 	for hero: String in Stats.HEROES:
 		upgrades[hero] = Stats.checked_upgrades(saved.get(hero, {}))
+
+
+## Saves from before tracking start every count at none.
+func _load_hero_records(file: ConfigFile) -> void:
+	hero_records = _per_hero()
+	var saved: Variant = file.get_value("fortress", "hero_records", {})
+	if not saved is Dictionary:
+		return
+	for hero: String in Stats.HEROES:
+		var counts: Variant = saved.get(hero, {})
+		if not counts is Dictionary:
+			continue
+		for key: String in HERO_RECORD:
+			if counts.get(key) is int:
+				hero_records[hero][key] = maxi(counts[key], 0)
 
 
 ## Saves from before crafting have no ingots.

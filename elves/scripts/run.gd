@@ -15,10 +15,17 @@ var healing_charges := 0
 var items: Array[Dictionary] = []
 var ingots: Array[int] = []  # one rarity for each ingot
 var crystals := 0
+var allies: Array = []  # kills over all levels, as match.ally_kills() gives them
 
 
-## Remembers how the hero is and takes what was found on the level.
-func leave_level(hero: Node3D, spoils: Dictionary) -> void:
+## Remembers how the hero is, takes what was found on the level and adds up its
+## kills. The same allies come to every level, in the same order.
+func leave_level(hero: Node3D, spoils: Dictionary, kills: Array) -> void:
+	if allies.is_empty():
+		allies = kills
+	else:
+		for i in mini(allies.size(), kills.size()):
+			allies[i].kills += kills[i].kills
 	health = hero.health
 	healing_charges = hero.healing_charges
 	items.append_array(spoils.items)
@@ -46,16 +53,9 @@ func lose_half() -> String:
 	return "Lost: %d items, %d ingots, %d Crystals" % [lost_items, lost_ingots, lost_crystals]
 
 
-## What comes home. Commons are counted; anything better is named.
-func summary(lost: String) -> String:
-	var text := "Reached level %d\nKept: %d items, %d ingots, %d Crystals" \
-			% [level, items.size(), ingots.size(), crystals]
+## How the run went, above the lists on the results screen.
+func headline(lost: String) -> String:
+	var text := "Reached level %d" % level
 	if lost != "":
 		text += "\n" + lost
-	var better := items.filter(func(item: Dictionary) -> bool: return item.rarity > 0)
-	better.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.rarity > b.rarity)
-	for item: Dictionary in better.slice(0, 8):
-		text += "\n%s (%s)" % [Loot.title(item), Loot.RARITIES[item.rarity].name]
-	if better.size() > 8:
-		text += "\nand %d more above Common" % (better.size() - 8)
 	return text

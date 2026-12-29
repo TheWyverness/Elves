@@ -3,7 +3,6 @@ extends CanvasLayer
 ## Every choice is saved as soon as it is made.
 
 signal closed
-signal upgrade_requested
 
 const Caster := preload("res://scripts/caster.gd")
 const CharacterModel := preload("res://scripts/character_model.gd")
@@ -19,10 +18,9 @@ const PANEL := Color(0.14, 0.11, 0.2)
 var profile: Profile
 var module: Module
 
-var _level: Label
-var _upgrade: Button
 var _abilities: Array[OptionButton] = []
 var _crystals: Label
+var _record: Label  # the chosen hero's battles and kills
 var _gear_pickers := {}  # slot id -> OptionButton
 var _stat_rows := {}  # stat id -> [value label, upgrade button]
 var _preview_world: SubViewport
@@ -51,8 +49,6 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", module.colour)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_crystals = _label(header, "")
-	_level = _label(header, "")
-	_upgrade = _button(header, "", func() -> void: upgrade_requested.emit())
 	_button(header, "Done", func() -> void: closed.emit()).grab_focus()
 
 	var columns := HBoxContainer.new()
@@ -75,9 +71,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		closed.emit()
 
 
-## Updates the Crystals, stats, level and upgrade buttons.
+## Updates the Crystals and stats.
 func refresh() -> void:
 	_crystals.text = "Crystals: %d" % profile.crystals
+	var lines := PackedStringArray()
+	for key: String in Profile.HERO_RECORD:
+		lines.append("%s: %d" % [Profile.HERO_RECORD[key], profile.hero_record(key)])
+	_record.text = "\n".join(lines)
 	var stats := profile.stats()
 	for id: String in _stat_rows:
 		var rank: int = profile.upgrades[profile.character].get(id, 0)
@@ -91,12 +91,6 @@ func refresh() -> void:
 		button.tooltip_text = "%s: rank %d of %d. Costs Crystals." % [
 				Equipment.CHARACTERS[profile.character], rank,
 				Stats.max_rank(id, profile.character)]
-	_level.text = "Level %d of %d" % [profile.level(module), module.max_level()]
-	var cost := profile.upgrade_cost(module)
-	_upgrade.visible = cost > 0
-	_upgrade.text = "Upgrade for %d Crystals" % cost
-	_upgrade.disabled = profile.crystals < cost
-	_upgrade.tooltip_text = "Upgrades change the building."
 
 
 func _character_column(column: VBoxContainer) -> void:
@@ -126,6 +120,7 @@ func _character_column(column: VBoxContainer) -> void:
 	frame.add_child(view)
 	_preview_world = view
 	_show_model()
+	_record = _label(column, "")
 	var camera := Camera3D.new()
 	camera.fov = 35.0
 	camera.position = Vector3(0, 1.15, 4.6)

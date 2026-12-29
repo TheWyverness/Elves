@@ -68,6 +68,8 @@ var healing_charges := 0      # left for this battle, waves included
 var max_healing_charges := 0
 var last_blow := {}    # the unblocked hit she took most recently
 var killer: Node3D     # who dealt the last hit, once she has no health left
+var hero_kills := 0    # enemy heroes she dealt the last hit to, this match
+var minion_kills := 0  # enemy minions, likewise
 var guard := Guard.new()
 var caster := Caster.new()
 var weapons: Weapons

@@ -14,7 +14,6 @@ const WorldMapScreen := preload("res://scripts/world/world_map_screen.gd")
 const Module := preload("res://scripts/fortress/module.gd")
 const FortressView := preload("res://scripts/fortress/fortress_view.gd")
 const Profile := preload("res://scripts/profile.gd")
-const Sound := preload("res://scripts/sound.gd")
 
 const MODULES: Array[Module] = [
 	preload("res://modules/blacksmith.tres"),
@@ -59,7 +58,7 @@ func _ready() -> void:
 	_ui.add_child(_crystals)
 
 	for module in MODULES:
-		_view.build(module, profile.level(module))
+		_view.build(module)
 		var button := Button.new()
 		button.pressed.connect(_show_module.bind(module))
 		_ui.add_child(button)
@@ -118,7 +117,7 @@ func set_online(status: String, share_code := "", busy := false) -> void:
 func _refresh_signs() -> void:
 	_crystals.text = "Crystals: %d" % profile.crystals
 	for module: Module in _signs:
-		_signs[module].text = "%s  (level %d)" % [module.display_name, profile.level(module)]
+		_signs[module].text = module.display_name
 		_signs[module].reset_size()
 
 
@@ -151,29 +150,7 @@ func _show_module(module: Module) -> void:
 	match module.id:
 		"world_map": _map_page()
 	_content.add_child(HSeparator.new())
-
-	var level := profile.level(module)
-	_label("Level %d of %d" % [level, module.max_level()])
-	var cost := profile.upgrade_cost(module)
-	if cost == 0:
-		_label("Fully upgraded.")
-	else:
-		var upgrade := _button("Upgrade for %d Crystals" % cost, _upgrade.bind(module))
-		upgrade.disabled = profile.crystals < cost
-		if upgrade.disabled:
-			_label("Win duels to earn %d more Crystals." % (cost - profile.crystals), 13)
-		_label("Upgrades change the building. New services are still to come.", 13)
 	_button("Close", _close)
-
-
-func _upgrade(module: Module) -> void:
-	if not profile.upgrade(module):
-		return
-	Sound.play("mend")
-	_view.build(module, profile.level(module))
-	_refresh_signs()
-	if module.id not in ["blacksmith", "scholar", "vaultkeeper", "monster_forge"]:
-		_show_module.call_deferred(module)
 
 
 func _open_scholar(module: Module) -> void:
@@ -185,9 +162,6 @@ func _open_scholar(module: Module) -> void:
 	_scholar.profile = profile
 	_scholar.module = module
 	_scholar.closed.connect(_close_scholar)
-	_scholar.upgrade_requested.connect(func() -> void:
-		_upgrade(module)
-		_scholar.refresh())
 	add_child(_scholar)
 
 
@@ -206,9 +180,6 @@ func _open_vault(module: Module) -> void:
 	_vault.profile = profile
 	_vault.module = module
 	_vault.closed.connect(_close_vault)
-	_vault.upgrade_requested.connect(func() -> void:
-		_upgrade(module)
-		_vault.refresh())
 	add_child(_vault)
 
 
@@ -227,9 +198,6 @@ func _open_blacksmith(module: Module) -> void:
 	_blacksmith.profile = profile
 	_blacksmith.module = module
 	_blacksmith.closed.connect(_close_blacksmith)
-	_blacksmith.upgrade_requested.connect(func() -> void:
-		_upgrade(module)
-		_blacksmith.refresh())
 	add_child(_blacksmith)
 
 
@@ -248,9 +216,6 @@ func _open_monster_forge(module: Module) -> void:
 	_monster_forge.profile = profile
 	_monster_forge.module = module
 	_monster_forge.closed.connect(_close_monster_forge)
-	_monster_forge.upgrade_requested.connect(func() -> void:
-		_upgrade(module)
-		_monster_forge.refresh())
 	add_child(_monster_forge)
 
 
