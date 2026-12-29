@@ -1,0 +1,72 @@
+Sound effects: CC0 1.0 (public domain). No credit is required; this list records
+where each came from. All were cut, layered and level-matched for this game.
+Downloaded from the GitHub mirror github.com/zuujis-cc0 (OpenGameArt CC0 sets).
+
+Medieval sound effects - Weapon Textures - MedicineStorm
+  https://opengameart.org/content/medieval-sound-effects-weapon-textures
+  Used in: swing, cleave, draw_blade, draw_bow, shot, rain
+
+Medieval sound effects - Weapon impacts - MedicineStorm
+  https://opengameart.org/content/medieval-sound-effects-weapon-impacts
+  Used in: parry
+
+10 Impact/Shield Blocks - StarNinjas
+  https://opengameart.org/content/10-impactshield-blocks
+  Used in: block, bash
+
+150 Combat Sound Effects - untamedpixels
+  https://opengameart.org/content/150-combat-sound-effects
+  Used in: hit, bash, slam, fire, frost, zap, mend, inferno, prism_shot
+
+Fire Staff Sound Effects - LEGIT Audio
+  https://opengameart.org/content/fire-staff-sound-effects
+  Used in: inferno
+
+RPG Sound Pack - artisticdude
+  https://opengameart.org/content/rpg-sound-pack
+  Used in: prism_shot
+
+Wind, hit, time morph - qubodup
+  https://opengameart.org/content/wind-hit-time-morph
+  Used in: cleave, dash
+
+Large Wings Flap - AntumDeluge
+  https://opengameart.org/content/large-wings-flap
+  Used in: wing
+
+Female RPG Voice Starter Pack - cicifyre
+  https://opengameart.org/content/female-rpg-voice-starter-pack
+  Used in: yip
+
+Voice Clip Pack - Male Adventurer RPG - wolfwoot
+  https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg
+  Used in: grunt
+
+Their Coming (generic horn sound) - StumpyStrust
+  https://opengameart.org/content/their-coming-generic-horn-sound
+  Used in: horn, defeat
+
+Horde War Drums loop - William Hector
+  https://opengameart.org/content/horde-war-drums-loop
+  Used in: defeat
+
+Superpowers assets sound effects - MedicineStorm
+  https://opengameart.org/content/superpowers-assets-sound-effects
+  Used in: victory
+
+open chest SFX - Oiboo
+  https://opengameart.org/content/open-chest-sfx
+  Used in: chest
+
+Teleport Spell - Ogrebane
+  https://opengameart.org/content/teleport-spell
+  Used in: portal
+
+Hammer on Anvil - themightyglider
+  https://opengameart.org/content/hammer-on-anvil
+  Used in: forge (first take)
+
+Blacksmith's Hammer (second forge take): https://opengameart.org/content/blacksmiths-hammer
+
+The 150 Combat Sound Effects set draws on CC0 work by Kenney (impacts, knife
+slice) and lentikula (spell impacts).

@@ -234,8 +234,9 @@ func _jump() -> void:
 	velocity.y = JUMP_SPEED
 	_in_jump = true
 	_can_hover = true
-	var pitch: float = Stats.HEROES[stats.hero].pitch
-	Sound.play("yip", pitch * (1.0 if armour_colour.b > armour_colour.r else 0.85))
+	# Each hero has a voice of their own; red fighters speak a little lower.
+	Sound.play("grunt" if stats.hero == "elsavier" else "yip",
+			1.0 if armour_colour.b > armour_colour.r else 0.94)
 
 
 ## Holding jump from take-off turns the top of the jump into a hover.

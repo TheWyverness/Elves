@@ -19,7 +19,7 @@ This records the browser prototype’s rules as the target for the Godot version
 | Right click | Dash in the movement direction |
 | Shift (hold) | Block |
 | Space | Tap to jump, hold to hover at the top of the jump |
-| F | Swap blade and ranged weapon (a rising ring means blade, a falling pluck means bow or prism) |
+| F | Swap blade and ranged weapon (a blade sliding from its sheath means blade, an arrow being nocked means bow or prism) |
 | Q, E, R | Abilities |
 | C | Use a Healing Charge |
 | B | Channel a Fortress Portal (exploration only) |
@@ -150,7 +150,7 @@ All characters' legs walk, run and backpedal with their movement, and tuck in th
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
 - The body jolts, sparks fly, the camera shakes and the game freezes briefly. Orange is a hit, blue a block, white a parry.
 - Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, Healing Charge restored, No healing charges, Full health, No stamina, Combo.
-- Sounds: weapon swap (your own only), swing, shot, hit, block, parry, dash, jump “yip”, wingbeats, abilities, victory and defeat.
+- Sounds: weapon swap (your own only), swing, shot, hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, victory and defeat. All are recordings in `assets/sounds` (CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
 
 ## Interface
 Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers.

@@ -222,13 +222,13 @@ func _card(index: int) -> void:
 func _forge(rarity: int) -> void:
 	if _forge_kind == INGOT:
 		if profile.forge_ingot(rarity):
-			Sound.play("mend")
+			Sound.play("forge")
 			_update.call_deferred()
 		return
 	var item := profile.forge(rarity, _forge_kind)
 	if item.is_empty():
 		return
-	Sound.play("mend")
+	Sound.play("forge")
 	_update.call_deferred()
 	var popup := ItemPopup.new()
 	popup.item = item

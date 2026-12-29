@@ -39,9 +39,9 @@ const DEFAULT_HERO := "wyverness"
 ## Hero id -> name, body size (times the usual capsule), voice pitch and the base
 ## stats that differ from DEFS.
 const HEROES := {
-	"wyverness": {"label": "Wyverness", "radius": 1.0, "height": 1.0, "pitch": 1.0,
+	"wyverness": {"label": "Wyverness", "radius": 1.0, "height": 1.0,
 			"base": {}},
-	"elsavier": {"label": "Elsavier", "radius": 1.12, "height": 1.05, "pitch": 0.65,
+	"elsavier": {"label": "Elsavier", "radius": 1.12, "height": 1.05,
 			"base": {
 				# Tougher...
 				"max_health": 135.0, "attack_damage": 1.15, "block_charges": 6.0,

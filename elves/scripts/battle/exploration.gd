@@ -190,7 +190,7 @@ func _update_channel(delta: float) -> void:
 			match_node.notice("Stand still to open a Fortress Portal", Combat.YELLOW)
 			return
 		channel = 0.0
-		Sound.play_local("mend", 0.6)
+		Sound.play_local("portal")
 	if channel < 0.0:
 		return
 	if _is_busy():
@@ -286,7 +286,7 @@ func _spring(band: int) -> void:
 		fighter.set_dormant(false)
 		Effects.show_ring(match_node, fighter.position, 1.5, Color(0.8, 0.15, 0.15))
 	match_node.announce("Ambush!", 1.5)
-	Sound.play_local("horn", 1.6)
+	Sound.play_local("horn", 1.2)
 
 
 func _check_chests() -> void:
@@ -327,7 +327,7 @@ func _loot(chest: Chest, player: Fighter) -> void:
 				match_node.notice("Healing Rune: your charges are full, so it stays here",
 						Color(0.4, 1.0, 0.5))
 	if first:
-		Sound.play_local("horn", 2.0)
+		Sound.play_local("chest")
 
 
 func _notices(fighter: Fighter) -> bool:
@@ -352,7 +352,7 @@ func _alert(band: int) -> void:
 		fighter.unaware = false
 	match_node.announce("Patrol spotted you!" if _kinds[band] == "patrol"
 			else "Enemies sighted!", 1.2)
-	Sound.play_local("horn", 1.3)
+	Sound.play_local("horn", 1.1)
 
 
 ## Which way the closest unbeaten band lies, as the player is facing.
