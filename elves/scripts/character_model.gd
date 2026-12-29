@@ -3,6 +3,7 @@ extends Node3D
 ## her own model; he is still a placeholder. Without the art both are built from
 ## simple shapes. Models face -Z (Godot's forward).
 
+const Vfx := preload("res://scripts/vfx.gd")
 const CharacterSkin := preload("res://scripts/character_skin.gd")
 const WyvernessSkin := preload("res://scripts/wyverness_skin.gd")
 
@@ -336,32 +337,12 @@ func _add_prism() -> void:
 
 ## A faint fan showing the blade's full reach: 132 degrees, 2.8 units.
 func _add_trail() -> void:
-	const STEPS := 20
-	var half := deg_to_rad(66.0)
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in STEPS:
-		var from := lerpf(-half, half, float(i) / STEPS)
-		var to := lerpf(-half, half, float(i + 1) / STEPS)
-		var inner_from := Vector3.FORWARD.rotated(Vector3.UP, from)
-		var inner_to := Vector3.FORWARD.rotated(Vector3.UP, to)
-		for point: Vector3 in [
-			inner_from * 1.2, inner_from * 2.8, inner_to * 2.8,
-			inner_from * 1.2, inner_to * 2.8, inner_to * 1.2,
-		]:
-			surface.add_vertex(point)
-
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.85, 0.92, 1.0, 0.3)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_trail = MeshInstance3D.new()
-	_trail.mesh = surface.commit()
-	_trail.material_override = material
-	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_trail.position.y = 1.0
-	add_child(_trail)
+	var arc := deg_to_rad(132.0)
+	_trail = Vfx.mesh_node(self, Vfx.arc_mesh(1.0, 2.8, arc),
+			Vfx.material(Vfx.TRACE, Color(0.6, 0.8, 1.0, 0.9)), Vector3(0, 1.0, 0))
+	_trail.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	# A white-hot edge near the tip of the blade.
+	Vfx.mesh_node(_trail, Vfx.arc_mesh(2.2, 2.75, arc), Vfx.material(Vfx.TRACE, Color.WHITE))
 
 
 func _add_wing(side: float) -> void:

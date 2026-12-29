@@ -11,5 +11,5 @@ func is_useful(caster: Node3D, _distance: float) -> bool:
 
 
 func use(caster: Node3D, _aim_point: Vector3) -> void:
-	Effects.ring(caster, 1.2, colour)
+	Effects.ring(caster, 1.2, colour, true)
 	caster.heal(amount)

@@ -102,9 +102,9 @@ func _play(event: Array) -> void:
 		"popup":
 			Combat.popup(match_node, event[1], event[2], event[3])
 		"fan":
-			Effects.show_fan(match_node, event[1], event[2], event[3], event[4], event[5])
+			Effects.show_fan(match_node, event[1], event[2], event[3], event[4], event[5], event[6])
 		"ring":
-			Effects.show_ring(match_node, event[1], event[2], event[3])
+			Effects.show_ring(match_node, event[1], event[2], event[3], event[4])
 		"rain":
 			Effects.show_rain(match_node, event[1], event[2], event[3])
 		"bolt":

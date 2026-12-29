@@ -24,7 +24,7 @@ func _physics_process(delta: float) -> void:
 	if _flicker_wait <= 0.0:
 		_flicker_wait += FLICKER
 		var colour: Color = ability.colour.lightened(randf() * 0.35)
-		Effects.fan(caster, ability.reach * randf_range(0.9, 1.0), arc, colour)
+		Effects.fan(caster, ability.reach * randf_range(0.9, 1.0), arc, colour, true)
 	_burn_wait -= delta
 	if _burn_wait > 0.0:
 		return

@@ -6,6 +6,7 @@ const Combat := preload("res://scripts/combat.gd")
 
 const STUCK_TIME := 1.5
 const REFLECT_SPEED_MULTIPLIER := 1.3
+const Vfx := preload("res://scripts/vfx.gd")
 const PRISM_COLOUR := Color(0.75, 0.45, 1.0)
 
 static var _last_id := 0
@@ -37,18 +38,13 @@ func _ready() -> void:
 	net_id = _last_id
 	_point_along_path()
 	if is_spell:
-		# A glowing head with a tail.
-		_add_box(Vector3.ONE * radius * 1.4, colour, Vector3.ZERO)
-		_add_box(Vector3(radius * 0.7, radius * 0.7, 0.9), colour.lightened(0.4), Vector3(0, 0, 0.5))
+		# A blazing or freezing orb shedding embers or frost.
+		_add_orb(radius * 3.5, colour, Vfx.FLAME if slow_time <= 0.0 else Vfx.STAR)
 	elif magic:
-		# A glowing crystal shard trailing two colours of light.
-		_add_box(Vector3(0.11, 0.11, 0.28), PRISM_COLOUR.lightened(0.5), Vector3(0, 0, -0.3))
-		_add_box(Vector3(0.05, 0.05, 0.5), PRISM_COLOUR, Vector3(0, 0, 0.06))
-		_add_box(Vector3(0.03, 0.03, 0.3), Color(0.4, 0.9, 1.0), Vector3(0, 0, 0.42))
+		_add_orb(0.4, PRISM_COLOUR, Vfx.STAR)
 	else:
-		_add_box(Vector3(0.04, 0.04, 0.8), Color(0.75, 0.6, 0.35), Vector3.ZERO)
-		_add_box(Vector3(0.09, 0.09, 0.14), Color(0.85, 0.88, 0.92), Vector3(0, 0, -0.42))
-		_add_box(Vector3(0.16, 0.02, 0.18), Color(0.9, 0.9, 0.95), Vector3(0, 0, 0.36))
+		Vfx.arrow(self)
+		Vfx.beam(self, Vector3(0, 0, 0.3), Vector3(0, 0, 1.5), Color(1.0, 0.9, 0.65, 0.35), 0.08)
 	reset_physics_interpolation()
 
 
@@ -108,15 +104,10 @@ func _point_along_path() -> void:
 	basis = Basis.looking_at(direction, up)
 
 
-func _add_box(size: Vector3, box_colour: Color, at: Vector3) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = box_colour
-	if is_spell or magic:
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = at
-	add_child(instance)
+func _add_orb(size: float, orb_colour: Color, mote: Texture2D) -> void:
+	Vfx.sprite(self, Vector3.ZERO, Vfx.GLOW, orb_colour, size * 1.8)
+	Vfx.sprite(self, Vector3.ZERO, Vfx.TWIRL, orb_colour.lightened(0.4), size)
+	Vfx.sprite(self, Vector3.ZERO, Vfx.STAR, Color.WHITE, size * 0.7)
+	Vfx.beam(self, Vector3.ZERO, Vector3(0, 0, 1.4), orb_colour, size * 0.6)
+	Vfx.particles(self, Vector3.ZERO, mote, orb_colour, 24, 0.35, size * 0.6, 0.6,
+			Vector3.ZERO, false)

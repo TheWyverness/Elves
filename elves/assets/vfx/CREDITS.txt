@@ -1,0 +1,6 @@
+All CC0 1.0 (public domain).
+Particle textures: Particle Pack by Kenney (kenney.nl), resized to 256 px.
+  Copied from github.com/Calinou/kenney-particle-pack
+arrow.gltf, arrow.bin, rogue_texture.png: KayKit Adventurers Character Pack 1.0
+  by Kay Lousberg (kaylousberg.com).
+  Copied from github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0

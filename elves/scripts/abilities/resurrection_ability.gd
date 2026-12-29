@@ -24,10 +24,10 @@ func can_use(caster: Node3D, aim_point: Vector3) -> bool:
 
 func use(caster: Node3D, aim_point: Vector3) -> void:
 	var at := _spot(caster, aim_point)
-	Effects.ring_at(caster, at, radius, colour)
+	Effects.ring_at(caster, at, radius, colour, true)
 	for minion: Node3D in _fallen(caster, at):
 		minion.revive()
-		Effects.ring_at(caster, minion.position, 1.2, colour)
+		Effects.ring_at(caster, minion.position, 1.2, colour, true)
 
 
 ## The caster's side's minions whose bodies lie in the circle.
