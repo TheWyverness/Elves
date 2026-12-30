@@ -259,7 +259,7 @@ The player's base between battles. Click a building or its sign; Esc closes it. 
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
 | World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
-| Monster Forge | Full screen: creating minions and naming them and their covens (below) | Upgrading minions; more ways to command them |
+| Monster Forge | Full screen: creating, upgrading and naming minions, and naming their covens (below) | Upgrades above Uncommon; more ways to command them |
 
 A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
 
@@ -299,7 +299,9 @@ A 2D full screen. Done or Esc returns to the fortress.
 - **Covens:** a coven is like a platoon of one kind. There are 2 slots. The first minion of a kind founds its coven, with a random fantasy name that the player can change. Later ones of that kind join it. A coven holds at most 10 minions.
 - **Basic attack:** set by kind and cannot be changed. A succubus's is always ranged (prism) and an incubus's always melee (blade). Rare and higher minions can still have any ability.
 - Minions and covens are saved with the profile, shared between the heroes.
-- **Later:** each minion is upgraded in rarity on its own, with ingots of higher rarities. Minions fight for the player when brought (below).
+- **Upgrade:** a Common minion with 50 Power or more can be made Uncommon for 20 Uncommon ingots. The **Upgrade** button appears beside the rarity once the minion has the Power, and can be pressed once there are enough ingots. The minion keeps its name, battles and kills, and fights at the Uncommon tier (see Minion tiers).
+- **Name colour:** a minion's name is shown in the colour of its rarity.
+- **Later:** upgrades to Rare and above, with ingots of higher rarities.
 
 ### Bringing covens into battle
 - On the world map, **Bring minion covens** is in the window for the chosen place (not for Training). It is off at first and the choice is saved.
@@ -307,9 +309,9 @@ A 2D full screen. Done or Esc returns to the fortress.
 - They fight the nearest enemy and otherwise follow you. In exploration they leave a camp alone until it has noticed you.
 - If your hero falls, the battle is lost, even with minions standing.
 - A minion that falls in battle is not lost from her coven.
-- Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and shown at the Monster Forge; upgrades will use it later.
+- Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and shown at the Monster Forge; it counts towards Power.
 - Each minion also counts **kills**: enemies it dealt the last hit to. Shown at the Monster Forge, and kept even if the battle is quit.
-- **Power:** a minion's battles plus its kills, in its own column at the Monster Forge. It is only shown; nothing in a fight uses it.
+- **Power:** a minion's battles plus its kills, in its own column at the Monster Forge. It unlocks upgrades; nothing in a fight uses it.
 - Co-op and Versus do not bring minions.
 
 ## World map and minions

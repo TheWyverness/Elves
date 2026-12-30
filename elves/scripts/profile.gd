@@ -12,6 +12,8 @@ const PATH := "user://fortress.cfg"
 const DUEL_REWARD := 50
 const FORGE_COST := 4  # ingots of one rarity for an item or ingot of the next
 const MINION_COST := 10  # Common ingots for one Common minion
+const UPGRADE_POWER := 50  # battles plus kills before a Common minion can rise
+const UPGRADE_COST := 20  # Uncommon ingots to make a Common minion Uncommon
 const OLD_MEND := 4    # where the removed Mend ability was in Caster.ALL
 # What is tracked for each hero: key -> label.
 const HERO_RECORD := {"battles": "Battles", "heroes": "Heroes defeated",
@@ -215,6 +217,34 @@ func create_minion(kind: String) -> Dictionary:
 	ingots[0] -= MINION_COST
 	save()
 	return minion
+
+
+## A minion's Power: the battles it has been brought into plus its kills.
+static func minion_power(minion: Dictionary) -> int:
+	return minion.battles + minion.kills
+
+
+## Whether this minion has the Power to be upgraded, whatever the ingots. Only
+## Common to Uncommon so far.
+func ready_to_upgrade(coven: int, index: int) -> bool:
+	var minion: Dictionary = covens[coven].minions[index]
+	return minion.tier == 0 and minion_power(minion) >= UPGRADE_POWER
+
+
+## Whether this minion is ready and there are enough Uncommon ingots.
+func can_upgrade_minion(coven: int, index: int) -> bool:
+	return ready_to_upgrade(coven, index) and ingots[1] >= UPGRADE_COST
+
+
+## Spends Uncommon ingots to make a Common minion Uncommon. Returns false if it
+## cannot.
+func upgrade_minion(coven: int, index: int) -> bool:
+	if not can_upgrade_minion(coven, index):
+		return false
+	ingots[1] -= UPGRADE_COST
+	covens[coven].minions[index].tier = 1
+	save()
+	return true
 
 
 ## A blank name is ignored, so the old one stays.

@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Full-screen Monster Forge: creating minions on the left, the covens they join
-## on the right.
+## on the right, where minions are also upgraded.
 
 signal closed
 
@@ -20,6 +20,7 @@ var module: Module
 
 var _crystals: Label
 var _held: Label
+var _held_uncommon: Label
 var _created: Label  # says who was made last
 var _create_buttons := {}  # kind -> Button
 var _slots: HBoxContainer
@@ -90,11 +91,17 @@ func _build_create(parent: Node) -> void:
 				% [Covens.KINDS[kind].name, Covens.KINDS[kind].sex.to_lower()],
 				_create.bind(kind))
 	_created = _note(column, "")
+	_label(column, "Upgrade a minion", 22)
+	_held_uncommon = _label(column, "", 18)
+	_held_uncommon.add_theme_color_override("font_color", Loot.RARITIES[1].colour)
+	_note(column, "A Common minion with %d Power can become Uncommon for %d Uncommon ingots."
+			% [Profile.UPGRADE_POWER, Profile.UPGRADE_COST])
 
 
 ## Brings the ingots, buttons and covens up to date with the profile.
 func _update() -> void:
 	_held.text = "Common ingots: %d" % profile.ingots[0]
+	_held_uncommon.text = "Uncommon ingots: %d" % profile.ingots[1]
 	for kind: String in _create_buttons:
 		_create_buttons[kind].disabled = not profile.can_create_minion(kind)
 		var at := profile.coven_of(kind)
@@ -176,14 +183,20 @@ func _slot(index: int) -> void:
 		who.add_theme_constant_override("separation", 0)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(who)
+		var tier: Dictionary = Loot.RARITIES[coven.minions[i].tier]
 		var edit := _name_field(who,
 				func() -> String: return profile.covens[index].minions[i].name,
-				func(text: String) -> void: profile.rename_minion(index, i, text))
+				func(text: String) -> void: profile.rename_minion(index, i, text),
+				16, tier.colour)
 		edit.tooltip_text = "Rename this minion."
 		buttons.append(edit)
-		var tier: Dictionary = Loot.RARITIES[coven.minions[i].tier]
-		var rank := _label(who, tier.name, 14)
+		var standing := HBoxContainer.new()  # the rarity, and Upgrade once ready
+		standing.add_theme_constant_override("separation", 8)
+		who.add_child(standing)
+		var rank := _label(standing, tier.name, 14)
 		rank.add_theme_color_override("font_color", tier.colour)
+		if profile.ready_to_upgrade(index, i):
+			_upgrade_button(standing, index, i)
 		var info := VBoxContainer.new()  # stacked, to leave the name its room
 		info.add_theme_constant_override("separation", 0)
 		info.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -193,22 +206,35 @@ func _slot(index: int) -> void:
 		_label(info, "%d %s" % [fought, "battle" if fought == 1 else "battles"], 13)
 		var slain: int = coven.minions[i].kills
 		_label(info, "%d %s" % [slain, "kill" if slain == 1 else "kills"], 13)
-		var power := _label(row, str(fought + slain), 18)
+		var power := _label(row, str(Profile.minion_power(coven.minions[i])), 18)
 		power.custom_minimum_size.x = POWER_WIDTH
 		power.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		power.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_edit_buttons.append(buttons)
 
 
+func _upgrade_button(parent: Node, coven: int, index: int) -> void:
+	var button := Button.new()
+	button.text = "Upgrade (%d ingots)" % Profile.UPGRADE_COST
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", Loot.RARITIES[1].colour)
+	button.disabled = not profile.can_upgrade_minion(coven, index)
+	button.tooltip_text = "Become Uncommon for %d Uncommon ingots." % Profile.UPGRADE_COST
+	button.pressed.connect(_upgrade.bind(coven, index))
+	parent.add_child(button)
+
+
 ## A name shown as fixed text, with a small Edit button that swaps in a text
 ## box. Enter, Save or clicking elsewhere keeps the new name, Esc drops it, and
 ## a blank name keeps the old one. Returns the button.
-func _name_field(parent: Node, current: Callable, rename: Callable, font_size := 16) -> Button:
+func _name_field(parent: Node, current: Callable, rename: Callable, font_size := 16,
+		colour := Color.WHITE) -> Button:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(box)
 	var label := _label(box, current.call(), font_size)
+	label.add_theme_color_override("font_color", colour)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var field := LineEdit.new()
@@ -270,8 +296,21 @@ func _create(kind: String) -> void:
 	_created.text = "%s has joined %s. Press Edit to change the name." \
 			% [minion.name, profile.covens[at].name]
 	_update()
-	# Scrolls to the newcomer, once the list has been laid out.
-	var button: Button = _edit_buttons[at].back()
+	_show_minion(at, profile.covens[at].minions.size() - 1)
+
+
+func _upgrade(coven: int, index: int) -> void:
+	if not profile.upgrade_minion(coven, index):
+		return
+	Sound.play("forge")
+	_update()
+	_show_minion(coven, index)
+
+
+## Focuses a minion's Edit button, which scrolls to it, once the list has been
+## laid out.
+func _show_minion(coven: int, index: int) -> void:
+	var button: Button = _edit_buttons[coven][index]
 	await get_tree().process_frame
 	if is_instance_valid(button):
 		button.grab_focus()
