@@ -7,7 +7,7 @@ extends "res://scripts/ai_fighter.gd"
 const Ragdoll := preload("res://scripts/ragdoll.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
 
-const SCALE := 0.65
+const SCALE := 0.80
 const HEALTH := 22.0
 const DAMAGE := 0.45    # of a hero's basic attack
 const COOLDOWN := 2.5   # times a hero's
