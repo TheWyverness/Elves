@@ -318,30 +318,25 @@ func _add_bow() -> void:
 	_part(_box(Vector3(0.01, 1.18, 0.01)), _material(Color.WHITE), Vector3.ZERO, Vector3.ZERO, _ranged_weapon)
 
 
-## A crystal with two points, hovering where a bow would be held.
+## A red crystal hovering where a bow would be held.
 func _add_prism() -> void:
 	_ranged_weapon = Node3D.new()
 	_ranged_weapon.position = Vector3(-0.45, 1.0, -0.15)
 	_body().add_child(_ranged_weapon)
 
-	var crystal := _material(Color(0.75, 0.45, 1.0))
-	crystal.emission_enabled = true
-	crystal.emission = Color(0.45, 0.2, 0.8)
-	for end: float in [-1.0, 1.0]:
-		var point := _cone(0.11, 0.24)
-		point.radial_segments = 6
-		_part(point, crystal, Vector3(0, 0.12 * end, 0),
-				Vector3(180 if end < 0.0 else 0, 0, 0), _ranged_weapon)
+	var crystal := Vfx.crystal(_ranged_weapon)
+	crystal.scale = Vector3.ONE * 0.4
+	crystal.rotation.y = 0.5  # show more than one face
 
 
 ## A faint fan showing the blade's full reach: 132 degrees, 2.8 units.
 func _add_trail() -> void:
 	var arc := deg_to_rad(132.0)
 	_trail = Vfx.mesh_node(self, Vfx.arc_mesh(1.0, 2.8, arc),
-			Vfx.material(Vfx.TRACE, Color(0.0, 0.7, 1.0)), Vector3(0, 1.0, 0))
+			Vfx.material(Vfx.TRACE, Color(1.0, 0.0, 0.0)), Vector3(0, 1.0, 0))
 	_trail.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
-	# A hot magenta edge near the tip of the blade.
-	Vfx.mesh_node(_trail, Vfx.arc_mesh(2.2, 2.75, arc), Vfx.material(Vfx.TRACE, Color(1.0, 0.0, 0.75)))
+	# A second red edge near the tip of the blade.
+	Vfx.mesh_node(_trail, Vfx.arc_mesh(2.2, 2.75, arc), Vfx.material(Vfx.TRACE, Color(1.0, 0.0, 0.0)))
 
 
 func _add_wing(side: float) -> void:

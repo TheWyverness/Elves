@@ -4,6 +4,10 @@ Particle textures: Particle Pack by Kenney (kenney.nl), resized to 256 px.
 arrow.gltf, arrow.bin, rogue_texture.png: KayKit Adventurers Character Pack 1.0
   by Kay Lousberg (kaylousberg.com).
   Copied from github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+prism_crystal.obj: "detail-crystal" from Tower Defense Kit 2.1 by Kenney
+  (kenney.nl/assets/tower-defense-kit). Converted from FBX to OBJ, centred and
+  scaled to 1 unit tall; coloured red in scripts/vfx.gd.
+  Copied from github.com/resuacode/tower-defense-pmdm
 
 aim/ (ability reticles and the raised shield)
 ---------------------------------------------

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Textured high fantasy effects, shared by abilities, weapons and hits.
-## Textures: Kenney (CC0). Arrow: KayKit (CC0). See assets/vfx/CREDITS.txt.
+## Textures: Kenney (CC0). Arrow: KayKit (CC0).
+## Prism crystal: Kenney (CC0). See assets/vfx/CREDITS.txt.
 
 const TRACE := preload("res://assets/vfx/trace_01.png")
 const SLASH := preload("res://assets/vfx/slash_02.png")
@@ -16,8 +17,11 @@ const TWIRL := preload("res://assets/vfx/twirl_02.png")
 const SCORCH := preload("res://assets/vfx/scorch_01.png")
 const DIRT := preload("res://assets/vfx/dirt_02.png")
 const ARROW := preload("res://assets/vfx/arrow.gltf")
+const CRYSTAL := preload("res://assets/vfx/prism_crystal.obj")
 
 const GOLD := Color(1.0, 0.8, 0.35)
+# Red, so that a Prism is never mistaken for a rarity colour.
+const PRISM_RED := Color(1.0, 0.0, 0.0)
 
 
 ## How far past full brightness effects go, so that the filmic sky does not dull them.
@@ -197,3 +201,18 @@ static func arrow(parent: Node3D, at := Vector3.ZERO) -> Node3D:
 	model.position = at
 	parent.add_child(model)
 	return model
+
+
+## The Prism's faceted red crystal, 1 unit tall and upright.
+static func crystal(parent: Node3D) -> MeshInstance3D:
+	var glossy := StandardMaterial3D.new()
+	glossy.albedo_color = Color(0.85, 0.02, 0.02)
+	glossy.metallic = 0.3
+	glossy.roughness = 0.2
+	glossy.emission_enabled = true
+	glossy.emission = Color(0.16, 0.0, 0.0)  # low enough that the facets still show
+	var node := MeshInstance3D.new()
+	node.mesh = CRYSTAL
+	node.material_override = glossy
+	parent.add_child(node)
+	return node

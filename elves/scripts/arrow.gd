@@ -7,7 +7,6 @@ const Combat := preload("res://scripts/combat.gd")
 const STUCK_TIME := 1.5
 const REFLECT_SPEED_MULTIPLIER := 1.3
 const Vfx := preload("res://scripts/vfx.gd")
-const PRISM_COLOUR := Color(0.75, 0.45, 1.0)
 
 static var _last_id := 0
 
@@ -41,7 +40,7 @@ func _ready() -> void:
 		# A blazing or freezing orb shedding embers or frost.
 		_add_orb(radius * 3.5, colour, Vfx.FLAME if slow_time <= 0.0 else Vfx.STAR)
 	elif magic:
-		_add_orb(0.4, PRISM_COLOUR, Vfx.STAR)
+		_add_shard()
 	else:
 		Vfx.arrow(self)
 		Vfx.beam(self, Vector3(0, 0, 0.3), Vector3(0, 0, 1.5), Color(1.0, 0.6, 0.0, 0.9), 0.16)
@@ -102,6 +101,17 @@ func _hit(target: Node3D) -> void:
 func _point_along_path() -> void:
 	var up := Vector3.RIGHT if absf(direction.y) > 0.99 else Vector3.UP
 	basis = Basis.looking_at(direction, up)
+
+
+## A prism's shot: the crystal flying point first, with a red glow and wake.
+func _add_shard() -> void:
+	var shard := Vfx.crystal(self)
+	shard.rotation.x = -PI / 2.0  # its point towards -Z
+	shard.scale = Vector3(0.28, 0.5, 0.28)
+	Vfx.sprite(self, Vector3.ZERO, Vfx.GLOW, Vfx.PRISM_RED, 0.6)
+	Vfx.beam(self, Vector3(0, 0, 0.2), Vector3(0, 0, 1.4), Vfx.PRISM_RED, 0.2)
+	Vfx.particles(self, Vector3.ZERO, Vfx.STAR, Vfx.PRISM_RED, 16, 0.3, 0.2, 0.6,
+			Vector3.ZERO, false)
 
 
 func _add_orb(size: float, orb_colour: Color, mote: Texture2D) -> void:

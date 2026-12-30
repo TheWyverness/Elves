@@ -10,7 +10,9 @@ const PIVOT_HEIGHT := 2.0
 const SHOULDER_OFFSET := 0.8
 const DISTANCE := 3.2
 const FIELD_OF_VIEW := 65.0
-const MOUSE_SENSITIVITY := 0.0025
+# Radians per pixel of mouse travel. Turning left and right is slower than up and down.
+const YAW_SENSITIVITY := 0.0022
+const PITCH_SENSITIVITY := 0.0025
 const MIN_PITCH := deg_to_rad(-70.0)
 const MAX_PITCH := deg_to_rad(60.0)
 const LEASH_RADIUS := 1.0   # how far she moves before the camera follows
@@ -62,8 +64,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventMouseMotion and captured:
 		# screen_relative ignores window scaling, so aim feels the same at any size.
-		yaw = wrapf(yaw - event.screen_relative.x * MOUSE_SENSITIVITY, -PI, PI)
-		pitch = clampf(pitch - event.screen_relative.y * MOUSE_SENSITIVITY, MIN_PITCH, MAX_PITCH)
+		yaw = wrapf(yaw - event.screen_relative.x * YAW_SENSITIVITY, -PI, PI)
+		pitch = clampf(pitch - event.screen_relative.y * PITCH_SENSITIVITY, MIN_PITCH, MAX_PITCH)
 	elif (event is InputEventMouseButton and event.pressed and not captured
 			and event.button_index == MOUSE_BUTTON_LEFT):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

@@ -28,7 +28,7 @@ This records the browser prototype’s rules as the target for the Godot version
 ## Camera
 Behind the right shoulder: pivot 2 up and 0.8 right, 3.2 back, field of view 65. Crosshair in the centre.
 
-The camera is leashed, so WASD visibly moves the character: she can move 1.0 from the camera's anchor before it follows (only 0.4 to the right, to keep her off the crosshair). The mouse turns the view around her. Height is followed at once. Numbers in `scripts/camera_rig.gd`.
+The camera is leashed, so WASD visibly moves the character: she can move 1.0 from the camera's anchor before it follows (only 0.4 to the right, to keep her off the crosshair). The mouse turns the view around her, more slowly left and right than up and down. Height is followed at once. Numbers in `scripts/camera_rig.gd`.
 
 ## Hero stats
 Every hero has these gameplay stats. Each can be improved on its own, by gear or by spending Crystals. Rank 1 costs 50 Crystals and each later rank 1.2× the one before (50, 60, 72, 86, 104…), rounded to a whole Crystal. HP, stamina, stamina regeneration, attack damage and critical damage go to rank 999. The others stop where more would break the game (limits below), which gear counts towards too. Gear bonuses add on top of ranks. The numbers live in `scripts/stats.gd`; loot in `scripts/fortress/loot.gd`.
@@ -102,7 +102,7 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 | Bow | 9 | 1.0 s | Arrow speed 30, range 40, radius 0.12 |
 | Prism | 9 | 1.0 s | Magic shard speed 30, range 40, radius 0.12 |
 
-The **Prism** is the magical ranged weapon. Its shard follows every arrow rule (crits, momentum, block, parry and reflect, cover, sticking where it lands, how a beaten minion falls) and differs only in looks and sound. A hero uses it by equipping a Prism in the Ranged slot; with that slot empty she or he has the basic Bow.
+The **Prism** is the magical ranged weapon. Its shard follows every arrow rule (crits, momentum, block, parry and reflect, cover, sticking where it lands, how a beaten minion falls) and differs only in looks and sound. The Prism and its shard are a red crystal, so that they are not read as a rarity colour. A hero uses it by equipping a Prism in the Ranged slot; with that slot empty she or he has the basic Bow.
 
 A blade swing hits only the first enemy it meets (the closest in the arc), even if blocked or parried.
 
