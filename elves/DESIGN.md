@@ -145,7 +145,7 @@ Any character can put any ability in any slot.
 
 Wyverness and succubus minions use her own model (`assets/characters/wyverness.glb`); Elsavier and incubi use his (`assets/characters/incubus.glb`). On both, the armour and wings (and his cloth and gems) take the team or tier colour; skin, hair and horns stay as painted, as does the metal trim on her armour. The dyed areas are marked in `assets/characters/wyverness_dye.png` and `incubus_dye.png`. Neither has a sword model: blade attacks are slashes (claws, for her), with the same numbers, sword slot, bonuses, sound and sweep.
 
-All characters' legs walk, run and backpedal with their movement, and tuck in the air. A dash uses the jump animation, on the ground or off it. In flight they hang still.
+All characters' legs walk, run and backpedal with their movement, and tuck in the air. A dash uses the jump animation, on the ground or off it. In flight the body ducks (leaning forward, knees drawn up) while the wings beat, and attacks and flinches in the air stay ducked. It is only a look: the hit box does not change.
 
 ## Hit feedback
 - Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
@@ -309,6 +309,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 - A minion that falls in battle is not lost from her coven.
 - Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and shown at the Monster Forge; upgrades will use it later.
 - Each minion also counts **kills**: enemies it dealt the last hit to. Shown at the Monster Forge, and kept even if the battle is quit.
+- **Power:** a minion's battles plus its kills, in its own column at the Monster Forge. It is only shown; nothing in a fight uses it.
 - Co-op and Versus do not bring minions.
 
 ## World map and minions

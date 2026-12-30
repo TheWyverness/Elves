@@ -14,12 +14,13 @@ var male := false        # incubus body; set before adding to the scene
 var tint := Color.WHITE  # team colour, or a minion's tier colour
 var solid := false       # paint the armour flat instead of tinting the skin
 var posed := false       # kneeling, bowing or limp: no more walking
-var flying := false      # set by the model; the legs hang still in flight
+var flying := false      # set by the model; she ducks while in flight
 var dashing := false     # set by the model; a dash uses the jump animation
 
 var _player: AnimationPlayer
 var _last_at := Vector3.ZERO
 var _busy := 0.0  # seconds left of an attack or flinch
+var _fly_clips := {}  # clip name -> the ducking one that replaces it in flight
 
 
 static func available() -> bool:
@@ -65,6 +66,7 @@ func _ready() -> void:
 				clip.track_set_path(i, "%s:%s" % [body.get_path_to(skeleton), joint])
 	_player.add_animation_library("", library)
 	source.free()
+	_fly_clips["Idle"] = "Crouch_Idle"
 	_player.play("Idle")
 
 
@@ -181,8 +183,8 @@ func _process(delta: float) -> void:
 	var flat := Vector3(moved.x, 0, moved.z)
 	if dashing or (not flying and absf(moved.y) > 1.5):  # dashing or jumping
 		_player.play("Jog_Fwd", 0.15, 0.15)  # legs nearly still in the air
-	elif flying:  # hovering or crossing the ground, no steps either way
-		_player.play("Idle", 0.2)
+	elif flying:  # hovering or crossing the ground, ducked and with no steps
+		_player.play(_fly_clips.get("Idle", "Idle"), 0.2)
 	elif flat.length() > 0.5 and flat.length() < 40.0:
 		var ahead := flat.dot(-global_basis.z.normalized()) > -0.5
 		_player.play("Jog_Fwd", 0.15, flat.length() / 5.0 * (1.0 if ahead else -1.0))
@@ -195,6 +197,8 @@ func once(clip: String, seconds: float) -> void:
 	if posed:
 		return
 	_busy = seconds
+	if flying:  # attacks and flinches in the air stay ducked
+		clip = _fly_clips.get(clip, clip)
 	_player.stop()
 	_player.play(clip, 0.05, _player.get_animation(clip).length / seconds)
 

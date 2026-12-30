@@ -2,7 +2,8 @@ extends "res://scripts/character_skin.gd"
 ## The heroes' own bodies: Wyverness's, worn by her and by succubus minions, and
 ## Elsavier's (male), worn by him and by incubi. Each model brings its hair,
 ## horns, wings and clips. Walking, attacks and posing come from
-## character_skin.gd; this adds the colours, the wing beats and a limp body.
+## character_skin.gd; this adds the colours, the wing beats, the ducking flight
+## pose and a limp body.
 
 const MODEL := "res://assets/characters/wyverness.glb"
 const MALE_MODEL := "res://assets/characters/incubus.glb"
@@ -16,6 +17,19 @@ const TINT := preload("res://scripts/wyverness_tint.gdshader")
 const FLAP_SPEED := 16.0
 const FLAP_ANGLE := 0.6
 const FOLDED := 0.3  # how far the wings close on a fallen body
+## The duck used in flight, as degrees each bone turns forward (or back, if
+## negative) on top of a clip. Each turn carries on to the bones further along.
+const DUCK := {
+	"spine": 35.0,  # the hips, and with them the whole body, lean forward
+	"spine.002": 15.0,  # the back curls
+	"spine.004": -30.0,  # the head stays up to look ahead
+	"thigh.L": -110.0, "thigh.R": -110.0,  # knees drawn up in front
+	"shin.L": 115.0, "shin.R": 115.0,  # feet tucked underneath
+	"foot.L": 10.0, "foot.R": 10.0,
+}
+const DUCK_DROP := 0.15  # how far the hips sink
+## These stay ducked while a slash or flinch plays above them.
+const DUCK_HELD := ["spine", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R"]
 
 var _skeleton: Skeleton3D
 var _wing_bones: Array[Dictionary] = []
@@ -48,7 +62,70 @@ func _ready() -> void:
 		})
 
 	_player = body.find_children("*", "AnimationPlayer", true, false)[0]
+	_add_duck_clips()
 	_player.play("Idle")
+
+
+## The models have no ducking clip, so copies of their standing, slashing and
+## flinching clips are bent into one. The imported clips are shared by everyone
+## wearing the model, so they are left alone.
+func _add_duck_clips() -> void:
+	var library := AnimationLibrary.new()
+	var idle := _ducked(_player.get_animation("Idle"))
+	library.add_animation("Idle", idle)
+	_fly_clips["Idle"] = "duck/Idle"
+	for clip_name: String in ["Sword_Attack", "Hit_Chest"]:
+		var clip := _ducked(_player.get_animation(clip_name))
+		_hold(clip, idle)
+		library.add_animation(clip_name, clip)
+		_fly_clips[clip_name] = "duck/" + clip_name
+	_player.add_animation_library("duck", library)
+
+
+func _ducked(source: Animation) -> Animation:
+	var clip: Animation = source.duplicate(true)
+	var root := _player.get_node(_player.root_node)
+	var path := String(root.get_path_to(_skeleton))
+	for blender_name: String in DUCK:
+		var bone := _skeleton.find_bone(_bone_name(blender_name))
+		var track_path := NodePath("%s:%s" % [path, _skeleton.get_bone_name(bone)])
+		var track := clip.find_track(track_path, Animation.TYPE_ROTATION_3D)
+		if track < 0:
+			track = clip.add_track(Animation.TYPE_ROTATION_3D)
+			clip.track_set_path(track, track_path)
+			clip.rotation_track_insert_key(track, 0.0,
+					_skeleton.get_bone_rest(bone).basis.get_rotation_quaternion())
+		# About the model's left-to-right axis, whichever way the bone itself lies.
+		var turn := Quaternion(Vector3.RIGHT, deg_to_rad(DUCK[blender_name]))
+		var above := _skeleton.get_bone_parent(bone)
+		var parent := Quaternion.IDENTITY if above < 0 \
+				else _skeleton.get_bone_global_rest(above).basis.get_rotation_quaternion()
+		for key in clip.track_get_key_count(track):
+			var posed_at: Quaternion = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, parent.inverse() * turn * parent * posed_at)
+
+	var hips := _skeleton.find_bone(_bone_name("spine"))
+	var lift := clip.find_track(NodePath("%s:%s" % [path, _skeleton.get_bone_name(hips)]),
+			Animation.TYPE_POSITION_3D)
+	if lift >= 0:
+		for key in clip.track_get_key_count(lift):
+			var at: Vector3 = clip.track_get_key_value(lift, key)
+			clip.track_set_key_value(lift, key, at + Vector3.DOWN * DUCK_DROP)
+	return clip
+
+
+## Swaps the clip's hip and leg movement for the still pose at the start of from.
+func _hold(clip: Animation, from: Animation) -> void:
+	for blender_name: String in DUCK_HELD:
+		var bone := ":" + _bone_name(blender_name)
+		for track in clip.get_track_count():
+			if not String(clip.track_get_path(track)).ends_with(bone):
+				continue
+			var type := clip.track_get_type(track)
+			var held := from.find_track(clip.track_get_path(track), type)
+			var value: Variant = from.track_get_key_value(held, 0)
+			for key in clip.track_get_key_count(track):
+				clip.track_set_key_value(track, key, value)
 
 
 ## Godot may replace the dots of Blender's bone names when importing.

@@ -13,6 +13,7 @@ const Sound := preload("res://scripts/sound.gd")
 const BACK := Color(0.09, 0.07, 0.12)
 const PANEL := Color(0.14, 0.11, 0.2)
 const LEFT_WIDTH := 320.0
+const POWER_WIDTH := 52.0
 
 var profile: Profile
 var module: Module
@@ -138,11 +139,29 @@ func _slot(index: int) -> void:
 		size_text += " (full)"
 	_label(column, size_text, 14)
 
+	var heading := HBoxContainer.new()  # over the Power column
+	heading.add_theme_constant_override("separation", 0)
+	column.add_child(heading)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(gap)
+	var power_title := _label(heading, "Power", 14)
+	power_title.custom_minimum_size.x = POWER_WIDTH
+	power_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	power_title.tooltip_text = "Battles plus kills."
+	power_title.mouse_filter = Control.MOUSE_FILTER_STOP  # or no tooltip
+	var beside_bar := Control.new()  # keeps the title clear of the scroll bar
+	heading.add_child(beside_bar)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	column.add_child(scroll)
+	var bar := scroll.get_v_scroll_bar()
+	var fit_heading := func() -> void:
+		beside_bar.custom_minimum_size.x = bar.get_combined_minimum_size().x if bar.visible else 0.0
+	bar.visibility_changed.connect(fit_heading)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 8)
@@ -153,22 +172,31 @@ func _slot(index: int) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		list.add_child(row)
-		var edit := _name_field(row,
+		var who := VBoxContainer.new()  # the name, with the rarity under it
+		who.add_theme_constant_override("separation", 0)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(who)
+		var edit := _name_field(who,
 				func() -> String: return profile.covens[index].minions[i].name,
 				func(text: String) -> void: profile.rename_minion(index, i, text))
 		edit.tooltip_text = "Rename this minion."
 		buttons.append(edit)
 		var tier: Dictionary = Loot.RARITIES[coven.minions[i].tier]
+		var rank := _label(who, tier.name, 14)
+		rank.add_theme_color_override("font_color", tier.colour)
 		var info := VBoxContainer.new()  # stacked, to leave the name its room
 		info.add_theme_constant_override("separation", 0)
-		info.custom_minimum_size.x = 116  # keeps the column straight
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
+		info.custom_minimum_size.x = 76  # keeps the column straight
 		row.add_child(info)
-		var rank := _label(info, tier.name, 14)
-		rank.add_theme_color_override("font_color", tier.colour)
 		var fought: int = coven.minions[i].battles
 		_label(info, "%d %s" % [fought, "battle" if fought == 1 else "battles"], 13)
 		var slain: int = coven.minions[i].kills
 		_label(info, "%d %s" % [slain, "kill" if slain == 1 else "kills"], 13)
+		var power := _label(row, str(fought + slain), 18)
+		power.custom_minimum_size.x = POWER_WIDTH
+		power.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		power.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_edit_buttons.append(buttons)
 
 
