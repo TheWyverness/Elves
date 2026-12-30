@@ -15,6 +15,7 @@ var tint := Color.WHITE  # team colour, or a minion's tier colour
 var solid := false       # paint the armour flat instead of tinting the skin
 var posed := false       # kneeling, bowing or limp: no more walking
 var flying := false      # set by the model; the legs hang still in flight
+var dashing := false     # set by the model; a dash uses the jump animation
 
 var _player: AnimationPlayer
 var _last_at := Vector3.ZERO
@@ -178,10 +179,10 @@ func _process(delta: float) -> void:
 	if posed or _busy > 0.0:
 		return
 	var flat := Vector3(moved.x, 0, moved.z)
-	if flying:  # hovering or crossing the ground, no steps either way
-		_player.play("Idle", 0.2)
-	elif absf(moved.y) > 1.5:
+	if dashing or (not flying and absf(moved.y) > 1.5):  # dashing or jumping
 		_player.play("Jog_Fwd", 0.15, 0.15)  # legs nearly still in the air
+	elif flying:  # hovering or crossing the ground, no steps either way
+		_player.play("Idle", 0.2)
 	elif flat.length() > 0.5 and flat.length() < 40.0:
 		var ahead := flat.dot(-global_basis.z.normalized()) > -0.5
 		_player.play("Jog_Fwd", 0.15, flat.length() / 5.0 * (1.0 if ahead else -1.0))

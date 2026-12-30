@@ -15,6 +15,7 @@ var solid_armour := false  # a flat colour, so that pale ones do not look bare
 var hero := "wyverness"  # set before adding to the scene
 var ranged := "bow"  # or "prism"; set before adding to the scene
 var flying := false  # set by the player; makes the wings beat
+var dashing := false  # set by the fighter; a dash looks like a jump
 
 var _skin: CharacterSkin  # null without the art
 var _wings: Array[Node3D] = []
@@ -102,7 +103,7 @@ func _ready() -> void:
 	if not own_model:  # theirs have wings already
 		_add_wing(-1.0)
 		_add_wing(1.0)
-	_add_sword()
+	_add_swing_pivot()
 	if ranged == "prism":
 		_add_prism()
 	else:
@@ -138,7 +139,7 @@ func show_weapon(blade: bool) -> void:
 	set_swing(0.0, false)
 
 
-## angle turns the blade (or claws) around the body: negative is to her right.
+## angle turns the slash around the body: negative is to her right.
 func set_swing(angle: float, show_trail: bool) -> void:
 	if _skin and angle != 0.0 and is_zero_approx(_sword_pivot.rotation.y):
 		_skin.once("Sword_Attack", 0.55)
@@ -296,25 +297,12 @@ func _add_stun_ring() -> void:
 	add_child(_stun_ring)
 
 
-func _add_sword() -> void:
+## No one carries a sword model: a blade attack is a slash with its trail. This
+## empty pivot still times it.
+func _add_swing_pivot() -> void:
 	_sword_pivot = Node3D.new()
 	_sword_pivot.position = Vector3(0, 1.0, 0)
 	_body().add_child(_sword_pivot)
-	# She fights with her claws, so there is nothing to draw. The pivot stays,
-	# as it still times the slash.
-	if hero == "wyverness":
-		return
-
-	var sword := Node3D.new()
-	sword.position = Vector3(0.45, 0, -0.1)
-	sword.rotation_degrees.x = 20  # tip raised
-	_sword_pivot.add_child(sword)
-
-	var steel := _material(Color(0.8, 0.83, 0.88), 0.8)
-	var leather := _material(LEATHER)
-	_part(_box(Vector3(0.05, 0.05, 0.22)), leather, Vector3.ZERO, Vector3.ZERO, sword)
-	_part(_box(Vector3(0.26, 0.05, 0.05)), steel, Vector3(0, 0, -0.13), Vector3.ZERO, sword)
-	_part(_box(Vector3(0.09, 0.025, 1.0)), steel, Vector3(0, 0, -0.65), Vector3.ZERO, sword)
 
 
 func _add_bow() -> void:
@@ -395,6 +383,7 @@ func _add_wing(side: float) -> void:
 func _process(delta: float) -> void:
 	if _skin:
 		_skin.flying = flying
+		_skin.dashing = dashing
 	_flap_time = _flap_time + delta if flying else 0.0
 	var angle := sin(_flap_time * 16.0) * 0.6
 	for i in _wings.size():
@@ -421,7 +410,7 @@ func _walk(delta: float) -> void:
 	var flat := Vector2(local.x, local.z)
 	var speed := flat.length()
 	# Judged from the movement, as puppets have no floor to ask about.
-	var grounded := not flying and absf(velocity.y) < 5.0
+	var grounded := not dashing and not flying and absf(velocity.y) < 5.0
 	var wanted := clampf(speed / 4.0, 0.0, 1.0) if grounded else 0.0
 	_stride = move_toward(_stride, wanted, delta * 8.0)
 	_air = move_toward(_air, 0.0 if grounded else 1.0, delta * 8.0)

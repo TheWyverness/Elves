@@ -568,6 +568,7 @@ func bow_to(other: Node3D) -> void:
 func _update_model() -> void:
 	_model.rotation.y = facing_yaw
 	_model.flying = _flying
+	_model.dashing = _dash_time_left > 0.0
 	_model.set_guard(guard.raised, guard.can_parry())
 	_model.set_stunned(is_stunned())
 	_model.set_casting(caster.winding_up.colour if caster.winding_up else Color.TRANSPARENT)
@@ -581,7 +582,8 @@ func net_state() -> Array:
 	return [position, facing_yaw, health, stamina, stun_left, dash_cooldown_left, _flying,
 			guard.raised, guard.can_parry(), caster.winding_up.colour if caster.winding_up
 			else Color.TRANSPARENT, weapons.using_blade, _model.swing_angle(),
-			_model.trail_shown(), cooldowns, guard.charges, guard.recharge, healing_charges]
+			_model.trail_shown(), cooldowns, guard.charges, guard.recharge, healing_charges,
+			_dash_time_left > 0.0]
 
 
 func apply_state(state: Array) -> void:
@@ -606,6 +608,7 @@ func apply_state(state: Array) -> void:
 	guard.charges = state[14]
 	guard.recharge = state[15]
 	healing_charges = state[16]
+	_model.dashing = state[17]
 
 
 func _process(delta: float) -> void:
