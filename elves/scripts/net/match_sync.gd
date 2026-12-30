@@ -116,8 +116,9 @@ func _play(event: Array) -> void:
 			effects.on_ground = event[3]
 			match_node.add_child(effects)
 		"jolt":
-			match_node.fighters[event[1]].jolt()
+			match_node.fighters[event[1]].jolt(event[2], event[3])
 		"struck":
+			match_node.fighters[event[1]].contact = event[3]
 			match_node.show_struck(event[2], match_node.fighters[event[1]])
 		"no_stamina":
 			match_node.fighters[event[1]].out_of_stamina.emit()

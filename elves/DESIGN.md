@@ -148,10 +148,13 @@ Wyverness and succubus minions use her own model (`assets/characters/wyverness.g
 All characters' legs walk, run and backpedal with their movement, and tuck in the air. A dash uses the jump animation, on the ground or off it. In flight the body ducks (leaning forward, knees drawn up) while the wings beat, and attacks and flinches in the air stay ducked. It is only a look: the hit box does not change.
 
 ## Hit feedback
-- Small knockback from basic attacks (about 0.3), larger from abilities (about 1.4). None on block or parry.
-- The body jolts, sparks fly, the camera shakes and the game freezes briefly. Orange is a hit, blue a block, white a parry.
+- Small knockback from basic attacks (blade 0.55, arrows and shards 0.3), larger from abilities (about 1.4). None on block or parry.
+- The body recoils away from the blow and flashes white. At the point of contact there is a burst of sparks and light, and for melee a cut streak. Orange is a hit, blue a block, white a parry.
+- Hits that the player gives or takes shake the camera, zoom it in for an instant and freeze the game briefly (longer for melee, heavy hits and parries). Minions in the battle do not turn this off. Online there is no freeze. Other fighters' hits only shake it a little.
+- A heavy hit (critical, combo, Cleave, Ground slam, Shield bash or a killing blow) recoils further and adds a low boom.
+- A blade swing has a white crescent that sweeps with it. Its swoosh starts just before the blade is live; a long (AI) wind-up also gets a quiet warning sound.
 - Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, Healing Charge restored, No healing charges, Full health, No stamina, Combo.
-- Sounds: weapon swap (your own only), swing, shot, hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start, ambush, enemies sighted, victory and defeat. All are recordings in `assets/sounds` (CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
+- Sounds: weapon swap (your own only), swing (and wind-up), shot, slash (melee hit), hit (ranged or spell), heavy hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start, ambush, enemies sighted, victory and defeat. They are in `assets/sounds` (recordings, with synthesised layers on the fighting sounds; CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
 
 ## Interface
 Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers.

@@ -69,6 +69,7 @@ var _camera_rig: CameraRig
 var _hud: Hud
 var _pause: PauseMenu
 var _freeze_id := 0
+var _freeze_until := 0  # real time in milliseconds
 
 
 func _ready() -> void:
@@ -350,35 +351,65 @@ func return_home() -> void:
 	_show_results("Home safe", [["Continue", func() -> void: left.emit()]])
 
 
-## Sparks, shake and freeze for a hit. The sound is made only where the game
+## Effects, shake and freeze for a hit. The sound is made only where the game
 ## runs; guests are sent it.
 func show_struck(result: Combat.Result, target: Node3D) -> void:
-	Replicator.record(["struck", fighters.find(target), result])
+	var contact: Dictionary = target.contact
+	if target is Fighter:  # scarecrows are not in the list, nor ever online
+		Replicator.record(["struck", fighters.find(target), result, contact])
+	var melee: bool = contact.get("melee", false)
+	var heavy: bool = contact.get("heavy", false) and result == Combat.Result.HIT
+	var away: Vector3 = contact.get("away", Vector3.ZERO)
 	var colour := Combat.ORANGE
-	var sound := "hit"
+	var sound := "slash" if melee else "hit"
 	if result == Combat.Result.BLOCKED:
 		colour = Combat.BLUE
 		sound = "block"
 	elif result == Combat.Result.PARRIED:
 		colour = Combat.WHITE
 		sound = "parry"
-	Feedback.sparks(self, target.global_position + Vector3.UP * 1.2, colour)
+	# On the side of the body the blow came from.
+	var at: Vector3 = target.global_position \
+			+ Vector3.UP * target.body_height * 0.65 - away * target.body_radius
+	Feedback.impact(self, at, away, colour, melee, heavy)
+	Feedback.sparks(self, at, colour)
+	if result == Combat.Result.HIT:
+		target.flash()
 	if session == null or session.is_host:
 		Sound.play(sound)
+		if heavy:
+			Sound.play("heavy")
+
+	# The full weight is kept for blows this computer's player gives or takes.
+	var taken := target == player
+	if taken or contact.get("by", -1) == player.index:
+		var force := 1.0 if melee else 0.6
+		if heavy or result == Combat.Result.PARRIED:
+			force *= 1.4
+		_camera_rig.shake(force * (1.2 if taken else 1.0))
+		_camera_rig.kick(minf(force * (0.8 if melee else 0.5), 1.0))
+		# Freezing would stall the game for everyone else, so only offline.
+		if session == null:
+			var stop := 0.04
+			if result == Combat.Result.PARRIED:
+				stop = 0.14
+			elif melee:
+				stop = 0.13 if heavy else 0.085
+			_freeze(stop)
 	# Blows on the player's own minions would keep the camera shaking.
-	if not (target is Minion and target.team == player.team):
-		_camera_rig.shake(1.0 if target == player else 0.5)
-	# Freezing would stall the game for everyone else, so only offline.
-	if session == null and not fighters.any(func(f: Fighter) -> bool: return f.is_minion):
-		_freeze(0.1 if result == Combat.Result.PARRIED else 0.05)
+	elif not (target is Minion and target.team == player.team):
+		_camera_rig.shake(0.25)
 
 
-## Slows the game almost to a stop for a few real milliseconds.
+## Slows the game almost to a stop for a few real milliseconds. A shorter freeze
+## never cuts a longer one off.
 func _freeze(seconds: float) -> void:
 	_freeze_id += 1
 	var id := _freeze_id
+	var now := Time.get_ticks_msec()
+	_freeze_until = maxi(_freeze_until, now + int(seconds * 1000.0))
 	Engine.time_scale = 0.05
-	await get_tree().create_timer(seconds, true, false, true).timeout
+	await get_tree().create_timer((_freeze_until - now) / 1000.0, true, false, true).timeout
 	if is_inside_tree() and id == _freeze_id:
 		Engine.time_scale = GAME_SPEED
 

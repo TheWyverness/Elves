@@ -4,11 +4,13 @@ extends StaticBody3D
 signal struck(result: Combat.Result)
 
 const Combat := preload("res://scripts/combat.gd")
+const Feedback := preload("res://scripts/feedback.gd")
 
 var team := 1
 var body_radius := 0.4
 var body_height := 1.9
 var damage_taken := 0.0
+var contact := {}  # how the latest hit met it, for the effects
 
 var _visual: Node3D
 var _wobble: Tween
@@ -42,11 +44,14 @@ func _ready() -> void:
 		_box(Vector3(0.18, 0.22, 0.14), straw, Vector3(0.64 * side, 1.28, 0))
 
 
-func take_hit(damage: float, attacker: Node3D, _from_direction: Vector3,
-		_projectile: bool, _push: float, can_crit := false, momentum := false,
-		_blow := Combat.Blow.SLASH, _remote := false) -> Combat.Result:
+func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
+		projectile: bool, _push: float, can_crit := false, momentum := false,
+		_blow := Combat.Blow.SLASH, remote := false) -> Combat.Result:
 	var rolled := Combat.roll_damage(damage, attacker, can_crit, momentum)
 	damage_taken += rolled[0]
+	contact = {"melee": not projectile and not remote, "heavy": rolled[1] or momentum,
+			"away": -Vector3(from_direction.x, 0.0, from_direction.z).normalized(),
+			"by": attacker.get("index") if attacker else -1}
 	if rolled[1]:
 		Combat.popup(get_parent(), position, "%d!" % roundi(rolled[0]), Combat.CRIT)
 	else:
@@ -57,12 +62,18 @@ func take_hit(damage: float, attacker: Node3D, _from_direction: Vector3,
 
 	if _wobble:
 		_wobble.kill()
-	_visual.rotation.x = 0.25
+	# Knocked away from whoever struck it.
+	var away: Vector3 = global_basis.inverse() * (contact.away as Vector3)
+	_visual.rotation = Vector3(away.z, 0.0, -away.x) * (0.55 if contact.heavy else 0.4)
 	_wobble = create_tween()
-	_wobble.tween_property(_visual, "rotation:x", 0.0, 0.5) \
+	_wobble.tween_property(_visual, "rotation", Vector3.ZERO, 0.5) \
 			.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	struck.emit(Combat.Result.HIT)
 	return Combat.Result.HIT
+
+
+func flash() -> void:
+	Feedback.flash(self, _visual.find_children("*", "MeshInstance3D", true, false))
 
 
 # Scarecrows cannot move, so these only show that the effect landed.

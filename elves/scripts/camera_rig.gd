@@ -27,6 +27,7 @@ var pitch := deg_to_rad(-8.0)
 var _arm: SpringArm3D
 var _camera: Camera3D
 var _shake := 0.0
+var _kick := 0.0  # a brief zoom-in on impact, 0 to 1
 var _watching := false
 var _lag := Vector3.ZERO      # her offset from the camera's anchor, in view space
 var _last_at := Vector3.ZERO  # where she was last frame
@@ -88,12 +89,19 @@ func _process(delta: float) -> void:
 	_shake = maxf(_shake - delta * 5.0, 0.0)
 	_camera.h_offset = randf_range(-1, 1) * _shake * 0.08
 	_camera.v_offset = randf_range(-1, 1) * _shake * 0.08
+	_kick = maxf(_kick - delta * 7.0, 0.0)
+	# Zooming leaves the crosshair on the same spot, so aim is not disturbed.
+	_camera.fov = FIELD_OF_VIEW - _kick * 4.0
 	if not _watching:
 		_follow()
 
 
 func shake(strength: float) -> void:
 	_shake = maxf(_shake, strength)
+
+
+func kick(strength: float) -> void:
+	_kick = maxf(_kick, strength)
 
 
 ## Swings round to view both duellists from the side.

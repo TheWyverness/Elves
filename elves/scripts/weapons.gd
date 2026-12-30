@@ -20,7 +20,12 @@ const BOW_DAMAGE := 9.0
 const BOW_INTERVAL := 1.0
 const BOW_RANGE := 40.0
 const ARROW_SPEED := 30.0
-const BASIC_KNOCKBACK := 0.3
+const BASIC_KNOCKBACK := 0.3   # arrows and shards
+const BLADE_KNOCKBACK := 0.55  # enough to see the blade move them
+# The swoosh starts this long before the blade is live, so that it leads into
+# the impact instead of being buried under it.
+const SWOOSH_LEAD := 0.06
+const READABLE_WINDUP := 0.3   # a wind-up this long gets a warning sound
 
 var wielder: CharacterBody3D
 var model: Node3D
@@ -33,6 +38,7 @@ var _cooldown := 0.0
 var _swap_left := 0.0
 var _swing_time := -1.0  # below zero means no swing in progress
 var _struck := false      # this swing has already hit someone
+var _swooshed := false    # this swing has made its sound
 var _swing_momentum := false  # the swing was begun with momentum
 
 
@@ -68,7 +74,9 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool
 			_swing_time = 0.0
 			_struck = false
 			_swing_momentum = wielder.has_momentum()
-			Sound.play("swing")
+			_swooshed = false
+			if blade_windup > READABLE_WINDUP:
+				Sound.play("windup")
 		else:
 			_cooldown += BOW_INTERVAL * cooldown_multiplier
 			_shoot(aim_point)
@@ -82,6 +90,9 @@ func tick(delta: float, attacking: bool, yaw: float, aim_point: Vector3) -> bool
 func _update_swing(delta: float, yaw: float) -> void:
 	_swing_time += delta
 	var half := BLADE_ARC / 2.0
+	if not _swooshed and _swing_time >= blade_windup - SWOOSH_LEAD:
+		_swooshed = true
+		Sound.play("swing")
 	if _swing_time < blade_windup:
 		model.set_swing(-half * _swing_time / blade_windup, false)
 	elif _swing_time < blade_windup + BLADE_LIVE:
@@ -110,7 +121,7 @@ func _cut(yaw: float) -> void:
 	_struck = true
 	var from := wielder.global_position - target.global_position
 	# Counts if she had momentum when she began the swing or as it lands.
-	target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BASIC_KNOCKBACK,
+	target.take_hit(BLADE_DAMAGE * damage_multiplier, wielder, from, false, BLADE_KNOCKBACK,
 			true, _swing_momentum or wielder.has_momentum(), Combat.Blow.SLASH)
 
 

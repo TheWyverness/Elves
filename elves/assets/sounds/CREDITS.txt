@@ -1,4 +1,6 @@
-start_1, ambush_1 and spotted_1 were synthesised for this game.
+start_1, ambush_1, spotted_1, heavy_* and windup_* were synthesised for this game.
+swing_*, hit_*, cleave_* and bash_* are the recordings below with synthesised
+layers added. slash_* is the hit recordings with synthesised layers.
 
 Sound effects: CC0 1.0 (public domain). No credit is required; this list records
 where each came from. All were cut, layered and level-matched for this game.

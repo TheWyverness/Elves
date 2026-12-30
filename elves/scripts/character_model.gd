@@ -9,6 +9,7 @@ const WARD_SIGIL := preload("res://assets/vfx/aim/sigil.png")
 const Vfx := preload("res://scripts/vfx.gd")
 const CharacterSkin := preload("res://scripts/character_skin.gd")
 const WyvernessSkin := preload("res://scripts/wyverness_skin.gd")
+const Feedback := preload("res://scripts/feedback.gd")
 
 var armour_colour := Color(0.15, 0.35, 0.85)
 var solid_armour := false  # a flat colour, so that pale ones do not look bare
@@ -31,6 +32,8 @@ var _upper: Node3D  # everything above the hips
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _jolt: Tween
+var _recoil: Tween
+var _slash: MeshInstance3D  # the bright edge that sweeps with a swing
 var _posed := false      # kneeling, bowing or limp: the legs stop walking
 var _step_phase := 0.0
 var _stride := 0.0       # 0 standing still, 1 in full stride
@@ -145,6 +148,8 @@ func set_swing(angle: float, show_trail: bool) -> void:
 		_skin.once("Sword_Attack", 0.55)
 	_sword_pivot.rotation.y = angle
 	_trail.visible = show_trail
+	_slash.visible = show_trail
+	_slash.rotation.y = angle
 
 
 func swing_angle() -> float:
@@ -174,15 +179,43 @@ func set_casting(colour: Color) -> void:
 	_orb.material_override.albedo_color = Vfx.vivid(colour)
 
 
-## A quick rock backwards when hit.
-func jolt() -> void:
+## A sharp recoil away from the blow. away is in world space.
+func jolt(away := Vector3.ZERO, strength := 1.0) -> void:
 	if _skin:
 		_skin.once("Hit_Chest", 0.3)
+		# Snaps back at once, then settles.
+		var local := Vector3.BACK if away.is_zero_approx() \
+				else global_basis.orthonormalized().inverse() * away
+		_stop_recoil()
+		_skin.rotation = Vector3(local.z, 0.0, -local.x) * 0.3 * strength
+		_skin.position = Vector3(local.x, 0.0, local.z) * 0.18 * strength
+		_recoil = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_recoil.tween_property(_skin, "rotation", Vector3.ZERO, 0.28)
+		_recoil.tween_property(_skin, "position", Vector3.ZERO, 0.28)
 	if _jolt:
 		_jolt.kill()
 	_upper.rotation.x = 0.3
 	_jolt = create_tween()
 	_jolt.tween_property(_upper, "rotation:x", 0.0, 0.25)
+
+
+## The body lights up for an instant.
+func flash() -> void:
+	var meshes: Array[Node] = []
+	if _skin:
+		meshes = _skin.find_children("*", "MeshInstance3D", true, false)
+	else:  # the plain shapes, without the shield, orb and other effects
+		for part: Node3D in [_upper] + _hips:
+			meshes.append_array(part.find_children("*", "MeshInstance3D", true, false))
+	Feedback.flash(self, meshes)
+
+
+func _stop_recoil() -> void:
+	if _recoil:
+		_recoil.kill()
+	if _skin and _skin.get_parent() == self:
+		_skin.rotation = Vector3.ZERO
+		_skin.position = Vector3.ZERO
 
 
 func bow() -> void:
@@ -234,6 +267,8 @@ func go_limp() -> Array:
 func _put_away() -> void:
 	if _jolt:
 		_jolt.kill()
+	_stop_recoil()
+	_slash.visible = false
 	_posed = true
 	for joint: Node3D in _hips + _knees:
 		joint.rotation = Vector3.ZERO
@@ -337,6 +372,14 @@ func _add_trail() -> void:
 	_trail.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	# A second red edge near the tip of the blade.
 	Vfx.mesh_node(_trail, Vfx.arc_mesh(2.2, 2.75, arc), Vfx.material(Vfx.TRACE, Color(1.0, 0.0, 0.0)))
+
+	# A narrow white-hot crescent that travels across the fan: the blade itself.
+	var edge := Vfx.material(Vfx.TRACE, Color(1.0, 0.0, 0.0))
+	edge.albedo_color = Color(2.4, 1.9, 1.6)
+	edge.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_slash = Vfx.mesh_node(self, Vfx.arc_mesh(1.3, 2.8, deg_to_rad(48.0)), edge, Vector3(0, 1.05, 0))
+	_slash.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	_slash.visible = false
 
 
 func _add_wing(side: float) -> void:

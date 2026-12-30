@@ -9,16 +9,24 @@ const FOLDER := "res://assets/sounds/"
 const NAMES: Array[String] = [
 	"swing", "draw_blade", "draw_bow", "cleave", "dash", "wing", "shot", "prism_shot",
 	"hit", "block", "parry", "yip", "grunt", "fire", "frost", "slam", "mend", "rain",
-	"inferno", "bash", "zap", "start", "ambush", "spotted", "victory", "defeat", "chest", "portal", "forge",
+	"inferno", "bash", "zap", "slash", "heavy", "windup", "start", "ambush", "spotted", "victory", "defeat", "chest", "portal", "forge",
 ]
 ## Music and signals, which would sound out of tune if their pitch wandered.
 const STEADY: Array[String] = ["start", "ambush", "spotted", "victory", "defeat"]
 const VOICES := 16
+## Loudness in dB. The fighting sounds sit above everything else.
+const DEFAULT_VOLUME := -6.0
+const VOLUMES := {"swing": -2.0, "slash": 0.0, "hit": -1.0, "heavy": -1.0, "cleave": 0.0,
+		"bash": 0.0, "block": -3.0, "parry": -3.0}
+## The same sound asked for again within this many milliseconds plays once, so
+## that a sweep through a crowd does not pile up into noise.
+const REPEAT_GAP := 30
 
 static var _instance: Node
 
 var _streams := {}  # sound -> Array of takes
 var _last := {}     # sound -> the take played last
+var _played_at := {}  # sound -> when it was last started, in milliseconds
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 
@@ -28,9 +36,12 @@ func _ready() -> void:
 	_instance = self
 	for i in VOICES:
 		var player := AudioStreamPlayer.new()
-		player.volume_db = -6.0
 		add_child(player)
 		_players.append(player)
+	# Keeps loud hits landing together from distorting.
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -0.5
+	AudioServer.add_bus_effect(0, limiter)
 	_load()
 
 
@@ -43,7 +54,12 @@ static func play(sound: String, pitch := 1.0) -> void:
 static func play_local(sound: String, pitch := 1.0) -> void:
 	if not is_instance_valid(_instance) or not _instance._streams.has(sound):
 		return
+	var now := Time.get_ticks_msec()
+	if now - _instance._played_at.get(sound, -REPEAT_GAP) < REPEAT_GAP:
+		return
+	_instance._played_at[sound] = now
 	var player: AudioStreamPlayer = _instance._free_player()
+	player.volume_db = VOLUMES.get(sound, DEFAULT_VOLUME)
 	player.stream = _instance._take(sound)
 	player.pitch_scale = pitch if sound in STEADY else pitch * randf_range(0.96, 1.04)
 	player.play()

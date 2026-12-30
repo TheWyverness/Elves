@@ -67,6 +67,7 @@ var healing_locked := false  # between waves of a defense
 var healing_charges := 0      # left for this battle, waves included
 var max_healing_charges := 0
 var last_blow := {}    # the unblocked hit she took most recently
+var contact := {}      # how the latest hit met her, for the effects
 var killer: Node3D     # who dealt the last hit, once she has no health left
 var hero_kills := 0    # enemy heroes she dealt the last hit to, this match
 var minion_kills := 0  # enemy minions, likewise
@@ -466,6 +467,10 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		blow := Combat.Blow.SLASH, remote := false) -> Combat.Result:
 	if fight_over:
 		return Combat.Result.HIT
+	var away := -Vector3(from_direction.x, 0.0, from_direction.z).normalized()
+	# "remote" covers spells and arrow rain, which no body or blade delivers.
+	contact = {"melee": not projectile and not remote, "heavy": false, "away": away,
+			"by": attacker.get("index") if attacker else -1}
 	if guard.raised and _is_in_front(from_direction):
 		if guard.can_parry():
 			_say("Parry", Combat.WHITE)
@@ -490,7 +495,6 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		_say("%d!" % roundi(rolled[0]), Combat.CRIT)
 	else:
 		_say(str(roundi(rolled[0])), Combat.ORANGE)
-	var away := -Vector3(from_direction.x, 0.0, from_direction.z).normalized()
 	_knock_velocity = away * (push / KNOCKBACK_TIME)
 	_knock_left = KNOCKBACK_TIME
 	last_blow = {"kind": blow, "away": away, "momentum": momentum}
@@ -498,8 +502,11 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 		_say("Combo", Combat.COMBO, 0.75)
 	if push >= 1.0:
 		_say("Knocked back", Combat.ORANGE, -0.4)
-	jolt()
-	Replicator.record(["jolt", index])
+	contact.heavy = rolled[1] or momentum or health == 0.0 \
+			or blow == Combat.Blow.CLEAVE or blow == Combat.Blow.SLAM
+	var strength := 1.6 if contact.heavy else 1.0
+	jolt(away, strength)
+	Replicator.record(["jolt", index, away, strength])
 	struck.emit(Combat.Result.HIT)
 	if health == 0.0:
 		killer = attacker
@@ -547,8 +554,12 @@ func set_dormant(value: bool) -> void:
 	set_physics_process(not value)
 
 
-func jolt() -> void:
-	_model.jolt()
+func jolt(away := Vector3.ZERO, strength := 1.0) -> void:
+	_model.jolt(away, strength)
+
+
+func flash() -> void:
+	_model.flash()
 
 
 func face(point: Vector3) -> void:
