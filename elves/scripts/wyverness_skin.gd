@@ -1,9 +1,14 @@
 extends "res://scripts/character_skin.gd"
-## Wyverness's own body, worn by her and by succubus minions. The model brings
-## its hair, horns, wings and clips. Walking, attacks and posing come from
+## The heroes' own bodies: Wyverness's, worn by her and by succubus minions, and
+## Elsavier's (male), worn by him and by incubi. Each model brings its hair,
+## horns, wings and clips. Walking, attacks and posing come from
 ## character_skin.gd; this adds the colours, the wing beats and a limp body.
 
 const MODEL := "res://assets/characters/wyverness.glb"
+const MALE_MODEL := "res://assets/characters/incubus.glb"
+## White where his paint takes the tint. Hers is worked out in the shader.
+const MALE_DYE := "res://assets/characters/incubus_dye.png"
+const MALE_GAIN := 1.25  # his reds are painted darker; this matches hers
 const TINT := preload("res://scripts/wyverness_tint.gdshader")
 const FLAP_SPEED := 16.0
 const FLAP_ANGLE := 0.6
@@ -15,12 +20,14 @@ var _flap_time := 0.0
 var _limbs: Array[Dictionary] = []  # leg bones carried by the ragdoll
 
 
-static func has_model() -> bool:
+static func has_model(of_male := false) -> bool:
+	if of_male:
+		return ResourceLoader.exists(MALE_MODEL) and ResourceLoader.exists(MALE_DYE)
 	return ResourceLoader.exists(MODEL)
 
 
 func _ready() -> void:
-	var body: Node3D = load(MODEL).instantiate()
+	var body: Node3D = load(MALE_MODEL if male else MODEL).instantiate()
 	body.rotation.y = PI  # glTF faces +Z, the game faces -Z
 	add_child(body)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
@@ -56,6 +63,10 @@ func _colour(mesh: MeshInstance3D) -> void:
 		material.set_shader_parameter("albedo", painted.albedo_texture)
 		material.set_shader_parameter("tint", tint)
 		material.set_shader_parameter("solid", solid)
+		if male:
+			material.set_shader_parameter("masked", true)
+			material.set_shader_parameter("dye_mask", load(MALE_DYE))
+			material.set_shader_parameter("gain", MALE_GAIN)
 		mesh.set_surface_override_material(i, material)
 
 

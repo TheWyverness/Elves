@@ -1,7 +1,7 @@
 extends Node3D
-## Succubus (Wyverness) or incubus (Elsavier) with weapons and effects. She has
-## her own model; he is still a placeholder. Without the art both are built from
-## simple shapes. Models face -Z (Godot's forward).
+## Succubus (Wyverness) or incubus (Elsavier) with weapons and effects. Each has
+## their own model. Without the art both are built from simple shapes. Models
+## face -Z (Godot's forward).
 
 const WARD := preload("res://scripts/ward.gdshader")
 const WARD_EMBLEM := preload("res://assets/vfx/aim/emblem_ward.png")
@@ -95,11 +95,11 @@ func _ready() -> void:
 		_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05), Vector3.ZERO, body)
 		_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0), body)
 
-	var own_model := not male and WyvernessSkin.has_model()
+	var own_model := WyvernessSkin.has_model(male)
 	if own_model or CharacterSkin.available():
 		_wear_skin(male, own_model)
 
-	if not own_model:  # hers has wings already
+	if not own_model:  # theirs have wings already
 		_add_wing(-1.0)
 		_add_wing(1.0)
 	_add_sword()
@@ -127,8 +127,8 @@ func _wear_skin(male: bool, own_model: bool) -> void:
 	_skin.tint = armour_colour
 	_skin.solid = solid_armour
 	_skin.male = male
-	if male:  # his mesh is already broader; this makes him 1.05 of her height
-		_skin.scale = Vector3.ONE * 1.025
+	if male:  # both of his meshes are broader; this makes him 1.05 of her height
+		_skin.scale = Vector3.ONE * (0.99 if own_model else 1.025)
 	add_child(_skin)
 
 
@@ -213,7 +213,7 @@ func kneel() -> void:
 func go_limp() -> Array:
 	_put_away()
 	_upper.rotation = Vector3.ZERO
-	if _skin is WyvernessSkin:  # her legs bend with the ragdoll's
+	if _skin is WyvernessSkin:  # the legs bend with the ragdoll's
 		(_skin as WyvernessSkin).go_limp(_hips, _knees)
 		_skin.reparent(_upper)
 	elif _skin:  # falls stiffly with the upper body, for now
