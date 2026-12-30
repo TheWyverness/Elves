@@ -2,20 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y33a8xaha8fu"
-path.s3tc="res://.godot/imported/wyverness_face.jpg-e0df2dc68787906a9f1fad638fcb7829.s3tc.ctex"
+uid="uid://8bv3tpm17f82"
+path.s3tc="res://.godot/imported/wyverness_dye.png-87f24ebb5cc51024e1710f1e38175bd0.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
-generator_parameters={
-"md5": "60d33e0df69b1c0552b466039fd6a03f"
-}
 
 [deps]
 
-source_file="res://assets/characters/wyverness_face.jpg"
-dest_files=["res://.godot/imported/wyverness_face.jpg-e0df2dc68787906a9f1fad638fcb7829.s3tc.ctex"]
+source_file="res://assets/characters/wyverness_dye.png"
+dest_files=["res://.godot/imported/wyverness_dye.png-87f24ebb5cc51024e1710f1e38175bd0.s3tc.ctex"]
 
 [params]
 

@@ -6,7 +6,10 @@ extends "res://scripts/character_skin.gd"
 
 const MODEL := "res://assets/characters/wyverness.glb"
 const MALE_MODEL := "res://assets/characters/incubus.glb"
-## White where his paint takes the tint. Hers is worked out in the shader.
+## Red marks the paint that takes the tint: armour and wings. Skin, hair and
+## horns are left out. Hers also holds, in green, a quarter of the brightening
+## each part needs, as her armour is painted much darker than her wings.
+const DYE := "res://assets/characters/wyverness_dye.png"
 const MALE_DYE := "res://assets/characters/incubus_dye.png"
 const MALE_GAIN := 1.25  # his reds are painted darker; this matches hers
 const TINT := preload("res://scripts/wyverness_tint.gdshader")
@@ -23,7 +26,7 @@ var _limbs: Array[Dictionary] = []  # leg bones carried by the ragdoll
 static func has_model(of_male := false) -> bool:
 	if of_male:
 		return ResourceLoader.exists(MALE_MODEL) and ResourceLoader.exists(MALE_DYE)
-	return ResourceLoader.exists(MODEL)
+	return ResourceLoader.exists(MODEL) and ResourceLoader.exists(DYE)
 
 
 func _ready() -> void:
@@ -63,9 +66,9 @@ func _colour(mesh: MeshInstance3D) -> void:
 		material.set_shader_parameter("albedo", painted.albedo_texture)
 		material.set_shader_parameter("tint", tint)
 		material.set_shader_parameter("solid", solid)
+		material.set_shader_parameter("dye_mask", load(MALE_DYE if male else DYE))
+		material.set_shader_parameter("gain_in_mask", not male)
 		if male:
-			material.set_shader_parameter("masked", true)
-			material.set_shader_parameter("dye_mask", load(MALE_DYE))
 			material.set_shader_parameter("gain", MALE_GAIN)
 		mesh.set_surface_override_material(i, material)
 

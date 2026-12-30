@@ -143,7 +143,7 @@ Any character can put any ability in any slot.
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 
-Wyverness and succubus minions use her own model (`assets/characters/wyverness.glb`); Elsavier and incubi use his (`assets/characters/incubus.glb`). On both, the red of the armour, wings (and his cloth and gems) takes the team or tier colour; skin, hair and horns stay as painted. His dyed areas are marked in `assets/characters/incubus_dye.png`. Neither has a sword model: blade attacks are slashes (claws, for her), with the same numbers, sword slot, bonuses, sound and sweep.
+Wyverness and succubus minions use her own model (`assets/characters/wyverness.glb`); Elsavier and incubi use his (`assets/characters/incubus.glb`). On both, the armour and wings (and his cloth and gems) take the team or tier colour; skin, hair and horns stay as painted, as does the metal trim on her armour. The dyed areas are marked in `assets/characters/wyverness_dye.png` and `incubus_dye.png`. Neither has a sword model: blade attacks are slashes (claws, for her), with the same numbers, sword slot, bonuses, sound and sweep.
 
 All characters' legs walk, run and backpedal with their movement, and tuck in the air. A dash uses the jump animation, on the ground or off it. In flight they hang still.
 
