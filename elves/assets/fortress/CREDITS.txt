@@ -1,0 +1,6 @@
+Structure and prop models by Kay Lousberg (KayKit, kaylousberg.com), CC0 1.0 (public domain).
+  medieval/   Medieval Hexagon Pack 1.0   github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0
+  halloween/  Halloween Bits 1.0          github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0
+  dungeon/    Dungeon Remastered 1.0      github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
+The files are unchanged, apart from dropping ".gltf" from the names of some .glb files.
+The fortress ground uses the Poly Haven textures in assets/environment.

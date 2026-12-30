@@ -7,7 +7,7 @@ extends "res://scripts/ai_fighter.gd"
 const Ragdoll := preload("res://scripts/ragdoll.gd")
 const Loot := preload("res://scripts/fortress/loot.gd")
 
-const SCALE := 0.80
+const SCALE := 0.75  # of a hero of the same form
 const HEALTH := 22.0
 const DAMAGE := 0.45    # of a hero's basic attack
 const COOLDOWN := 2.5   # times a hero's
@@ -133,8 +133,8 @@ func revive() -> void:
 ## A ring at her feet, as her armour shows her tier and not her side.
 func _add_ally_ring() -> void:
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.34
-	torus.outer_radius = 0.44
+	torus.inner_radius = 0.39
+	torus.outer_radius = 0.5
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.25, 0.55, 1.0)
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

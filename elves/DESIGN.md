@@ -253,6 +253,8 @@ Example: **Master King's Ring of Swift Assault** is parry window, HP, move speed
 ## Fortress (lobby)
 The player's base between battles. Click a building or its sign; Esc closes it. Five modules, with no levels: everything each one does is always available.
 
+The courtyard is built from CC0 models (`assets/fortress/CREDITS.txt`) on textured ground: a smithy for the Blacksmith, a tower for the Scholar, a gold-roofed house with chests for the Vaultkeeper, a table with a model of the land for the World map and a crypt for the Monster Forge, inside stone walls with corner towers.
+
 | Module | Now | Later |
 |---|---|---|
 | Blacksmith | Full screen: melting and forging (below) | Weapon upgrades |
@@ -317,7 +319,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 ## World map and minions
 Clicking a place opens a small window with its name, a description, its enemies (totals over all waves or camps), the choice to bring minions, **Start battle** and **Close**. Esc also closes the window.
 
-Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are small (65%): succubi use the prism and incubi the blade. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubi (Elsavier's form) have 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. The player's own minions ignore these speeds and the tier speed multiplier: their movement speed always equals the player character's, ranks and gear included. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow or prism shard tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
+Each location is a battle (see Battle types): minions only, one enemy hero only (Duelling ground), or one hero plus minions. Never more than one enemy hero. Minions are three quarters the size of a hero of the same form: succubi use the prism and incubi the blade. A Common one has 22 HP, 45% damage and a 2.5× cooldown. Incubi (Elsavier's form) have 36 HP, 60% damage, a 2.9× cooldown and speed 3.7. The player's own minions ignore these speeds and the tier speed multiplier: their movement speed always equals the player character's, ranks and gear included. Beat every enemy to win. A beaten minion does not kneel: her body falls as a ragdoll, thrown according to the blow (a blade spins her, an arrow or prism shard tips her over, spells and Cleave fling her, Ground slam launches her; momentum adds 35% more force), and lies there for the rest of the battle. Bodies block nothing. Numbers for the falls are in `scripts/ragdoll.gd`. Numbers live in `scripts/minion.gd` and `scripts/world/locations.gd`.
 
 ### Minion tiers
 Each minion rolls a tier when the battle is made, with the loot drop chances (chests aside). Armour and wings take the tier's rarity colour in place of the enemy red. The multipliers apply to the Common numbers above, incubus or not.
