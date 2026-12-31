@@ -102,7 +102,7 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 | Bow | 9 | 1.0 s | Arrow speed 30, range 40, radius 0.12 |
 | Prism | 9 | 1.0 s | Magic shard speed 30, range 40, radius 0.12 |
 
-The **Prism** is the magical ranged weapon. Its shard follows every arrow rule (crits, momentum, block, parry and reflect, cover, sticking where it lands, how a beaten minion falls) and differs only in looks and sound. The Prism and its shard are a red crystal, so that they are not read as a rarity colour. A hero uses it by equipping a Prism in the Ranged slot; with that slot empty she or he has the basic Bow.
+The **Prism** is the magical ranged weapon. Its shard follows every arrow rule (crits, momentum, block, parry and reflect, cover, sticking where it lands, how a beaten minion falls) and differs only in looks and sound. The Prism is a sphere of red magic circled by rune hoops and crystal splinters, and its shot is a smaller one with a wake. They are red, so that they are not read as a rarity colour. A hero uses it by equipping a Prism in the Ranged slot; with that slot empty she or he has the basic Bow.
 
 A blade swing hits only the first enemy it meets (the closest in the arc), even if blocked or parried.
 
@@ -139,7 +139,7 @@ Any character can put any ability in any slot.
 - Firebolt and Frost lance: hold the key to show a 3D damage path and reticle, release to fire. Block cancels.
 - Resurrection: hold the key to show the circle, release to use. With no fallen minion of yours inside, nothing is cast and no cooldown starts.
 - Cleave, Ground slam, Arrow rain, Inferno, Shield bash and Chain lightning: hold the key to show the area of effect, release to use. Block cancels.
-- Looks: reticles are see-through rune circles, fans and winding ribbons in the ability's colour, each with its own emblem, bright on a target and dimmed behind fighters. The raised shield is a clear blue elven ward that turns gold during the parry window. Art and credits are in `assets/vfx` (emblems are CC BY 3.0).
+- Looks: reticles are see-through rune circles, fans and winding ribbons in the ability's colour, each with its own emblem, bright on a target and dimmed behind fighters. The raised shield is a blue magical ward: a domed spell circle of turning runes, sigil and rings. It looks the same during the parry window. Art and credits are in `assets/vfx` (emblems are CC BY 3.0).
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
 

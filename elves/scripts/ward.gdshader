@@ -1,55 +1,70 @@
 shader_type spatial;
-// The raised shield: a clear elven ward in the shape of a heater shield.
+// The raised shield: a magical ward, a domed spell circle of rings, runes and light.
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 
-uniform vec4 tint : source_color = vec4(0.16, 0.45, 1.0, 1.0);
-uniform vec4 parry_tint : source_color = vec4(1.0, 0.76, 0.24, 1.0);
-uniform float parry = 0.0;   // 1.0 while a hit would be parried
-uniform float reveal = 1.0;  // grows from the middle as it is raised
-uniform vec2 size = vec2(1.8, 1.3);  // metres, along the curve and up
-uniform sampler2D emblem : filter_linear_mipmap, repeat_disable;
+uniform vec4 tint : source_color = vec4(0.13, 0.34, 1.0, 1.0);
+uniform float reveal = 1.0;  // the circle draws itself outwards as it is raised
+uniform sampler2D runes : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sigil : filter_linear_mipmap, repeat_disable;
 
-float line(float d, float half_width) {
-	float soft = max(fwidth(d), 0.003);
-	return 1.0 - smoothstep(max(half_width, soft) - soft, max(half_width, soft) + soft, abs(d));
+float ring(float r, float at, float half_width) {
+	float soft = max(fwidth(r), 0.004);
+	return 1.0 - smoothstep(half_width, half_width + soft * 1.5, abs(r - at));
 }
 
-float picture(sampler2D image, vec2 at, float across) {
-	vec2 uv = at / across + 0.5;
-	float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-	return texture(image, uv).a * inside;
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+			mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+vec2 turned(vec2 p, float a) {
+	return mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p;
 }
 
 void fragment() {
-	vec2 p = (UV - 0.5) * size;  // x across, y up
-	// Outline: a crest with a small peak, straight flanks, a pointed foot.
-	float top = 0.55 + 0.07 * pow(1.0 - clamp(abs(p.x) / 0.8, 0.0, 1.0), 2.0);
-	float low = clamp((0.05 - p.y) / 0.68, 0.0, 1.0);
-	float half_width = 0.80 * sqrt(max(1.0 - pow(low, 1.7), 0.0));
-	float edge = max(abs(p.x) - half_width, max(p.y - top, -0.63 - p.y));  // below 0 inside
+	vec2 p = (UV - 0.5) * 2.0;  // the rim is at radius 1
+	float r = length(p);
+	float a = atan(p.y, p.x);
 
-	float inside = 1.0 - smoothstep(-0.005, 0.02, edge);
-	float border = line(edge + 0.028, 0.022);
-	float fillet = line(edge + 0.09, 0.008) * 0.7;
-	float bloom = pow(clamp(1.0 + edge / 0.30, 0.0, 1.0), 2.0) * 0.46;
+	// Rings, with a wide soft halo around the outer one.
+	float lines = max(ring(r, 0.955, 0.012), ring(r, 0.76, 0.008));
+	lines = max(lines, ring(r, 0.54, 0.006) * 0.8);
+	float halo = exp(-pow((r - 0.955) * 13.0, 2.0)) * 0.45;
 
-	float turn = TIME * 0.3;
-	mat2 spin = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn)));
-	vec2 face = vec2(FRONT_FACING ? p.x : -p.x, -p.y + 0.02);
-	float seal = picture(sigil, spin * face, 0.98);
-	float mark = picture(emblem, face, 0.44);
+	// A band of runes turning between the two outer rings.
+	vec2 band_uv = vec2(fract(a / TAU + TIME * 0.05) * 2.0, (0.945 - r) / 0.175);
+	float band = step(0.0, band_uv.y) * step(band_uv.y, 1.0);
+	// Explicit gradients, so that no seam shows where the angle wraps.
+	float glyphs = textureGrad(runes, band_uv, dFdx(p) * 1.5, dFdy(p) * 1.5).a * band;
 
-	// A glint that crosses the ward now and then.
-	float sweep = fract(TIME * 0.45) * 4.0 - 2.0;
-	float glint = pow(clamp(1.0 - abs(p.x + p.y * 0.6 - sweep) * 5.0, 0.0, 1.0), 2.0) * 0.14;
+	// The sigil turns the other way at the heart.
+	vec2 s = turned(p, -TIME * 0.35) / 1.1 + 0.5;
+	float seal = texture(sigil, s).a * step(r, 0.54);
 
-	float light = max(max(border * 0.95, fillet), max(seal * 0.6, mark * 0.7));
-	float wash = 0.09 + bloom + glint + parry * 0.10;
-	float alpha = clamp(light + wash * (1.0 - light), 0.0, 1.0) * inside;
-	float grown = 1.0 - smoothstep(reveal * 1.2 - 0.12, reveal * 1.2, length(p));
+	// Spokes of light ticking round between the inner rings.
+	float spokes = pow(abs(cos((a - TIME * 0.6) * 6.0)), 60.0)
+			* smoothstep(0.54, 0.6, r) * (1.0 - smoothstep(0.68, 0.76, r));
 
-	vec3 colour = mix(tint.rgb, parry_tint.rgb, parry);
-	ALBEDO = colour * (1.1 + light * (0.4 + parry * 0.4));
-	ALPHA = clamp(alpha * grown * mix(1.0, 1.55, parry), 0.0, 1.0);
+	// Living energy drifting across the dome, and waves running outwards.
+	float flow = noise(turned(p, TIME * 0.4) * 3.5) * 0.6 + noise(p * 7.0 - TIME * 1.3) * 0.4;
+	float veins = pow(1.0 - abs(flow * 2.0 - 1.0), 6.0) * smoothstep(0.1, 0.9, r);
+	float wave = pow(fract(r * 1.6 - TIME * 0.8), 6.0);
+
+	float light = clamp(max(max(lines, glyphs), max(seal * 0.75, spokes * 0.7)), 0.0, 1.0);
+	float wash = 0.05 + 0.16 * r * r + veins * 0.3 + wave * 0.14;
+	float inside = 1.0 - smoothstep(0.955, 1.0, r);
+	float alpha = max(clamp(light + wash * (1.0 - light), 0.0, 1.0) * inside, halo);
+	float front = reveal * 1.15;
+	float grown = 1.0 - smoothstep(front - 0.1, front, r);
+	float pulse = 0.92 + 0.08 * sin(TIME * 4.0);
+
+	ALBEDO = tint.rgb * (1.2 + light * 1.1 + veins * 0.6);
+	ALPHA = clamp(alpha * grown * pulse, 0.0, 1.0);
 }

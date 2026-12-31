@@ -7,6 +7,7 @@ const Combat := preload("res://scripts/combat.gd")
 const STUCK_TIME := 1.5
 const REFLECT_SPEED_MULTIPLIER := 1.3
 const Vfx := preload("res://scripts/vfx.gd")
+const PrismOrb := preload("res://scripts/prism_orb.gd")
 
 static var _last_id := 0
 
@@ -103,15 +104,12 @@ func _point_along_path() -> void:
 	basis = Basis.looking_at(direction, up)
 
 
-## A prism's shot: the crystal flying point first, with a red glow and wake.
+## A prism's shot: a small flying sphere of its magic, with a red wake.
 func _add_shard() -> void:
-	var shard := Vfx.crystal(self)
-	shard.rotation.x = -PI / 2.0  # its point towards -Z
-	shard.scale = Vector3(0.28, 0.5, 0.28)
-	Vfx.sprite(self, Vector3.ZERO, Vfx.GLOW, Vfx.PRISM_RED, 0.6)
-	Vfx.beam(self, Vector3(0, 0, 0.2), Vector3(0, 0, 1.4), Vfx.PRISM_RED, 0.2)
-	Vfx.particles(self, Vector3.ZERO, Vfx.STAR, Vfx.PRISM_RED, 16, 0.3, 0.2, 0.6,
-			Vector3.ZERO, false)
+	var orb := PrismOrb.new()
+	orb.flying = true
+	add_child(orb)
+	Vfx.beam(self, Vector3(0, 0, 0.15), Vector3(0, 0, 1.5), Vfx.PRISM_RED, 0.22)
 
 
 func _add_orb(size: float, orb_colour: Color, mote: Texture2D) -> void:

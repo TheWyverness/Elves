@@ -203,7 +203,7 @@ static func arrow(parent: Node3D, at := Vector3.ZERO) -> Node3D:
 	return model
 
 
-## The Prism's faceted red crystal, 1 unit tall and upright.
+## A faceted red crystal, the Prism's splinters, 1 unit tall and upright.
 static func crystal(parent: Node3D) -> MeshInstance3D:
 	var glossy := StandardMaterial3D.new()
 	glossy.albedo_color = Color(0.85, 0.02, 0.02)

@@ -4,9 +4,10 @@ extends Node3D
 ## face -Z (Godot's forward).
 
 const WARD := preload("res://scripts/ward.gdshader")
-const WARD_EMBLEM := preload("res://assets/vfx/aim/emblem_ward.png")
+const WARD_RUNES := preload("res://assets/vfx/aim/rune_band.png")
 const WARD_SIGIL := preload("res://assets/vfx/aim/sigil.png")
 const Vfx := preload("res://scripts/vfx.gd")
+const PrismOrb := preload("res://scripts/prism_orb.gd")
 const CharacterSkin := preload("res://scripts/character_skin.gd")
 const WyvernessSkin := preload("res://scripts/wyverness_skin.gd")
 const Feedback := preload("res://scripts/feedback.gd")
@@ -160,13 +161,16 @@ func trail_shown() -> bool:
 	return _trail.visible
 
 
-## The shield turns bright gold while a hit would be parried.
-func set_guard(raised: bool, parrying: bool) -> void:
+## The ward looks the same throughout; the parry window is not shown on it.
+func set_guard(raised: bool, _parrying: bool) -> void:
 	if raised and not _shield.visible:
 		_shield_material.set_shader_parameter("reveal", 0.2)
-		create_tween().tween_property(_shield_material, "shader_parameter/reveal", 1.0, 0.12)
+		_shield.scale = Vector3.ONE * 0.8
+		var tween := create_tween().set_parallel()
+		tween.tween_property(_shield_material, "shader_parameter/reveal", 1.0, 0.14)
+		tween.tween_property(_shield, "scale", Vector3.ONE, 0.18) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_shield.visible = raised
-	_shield_material.set_shader_parameter("parry", 1.0 if parrying else 0.0)
 
 
 func set_stunned(stunned: bool) -> void:
@@ -290,32 +294,52 @@ func _joint(parent: Node3D, at: Vector3) -> Node3D:
 func _add_shield() -> void:
 	_shield_material = ShaderMaterial.new()
 	_shield_material.shader = WARD
-	_shield_material.set_shader_parameter("emblem", WARD_EMBLEM)
+	_shield_material.set_shader_parameter("runes", WARD_RUNES)
 	_shield_material.set_shader_parameter("sigil", WARD_SIGIL)
 
-	# A curved screen in front of her. The shader cuts the shield's shape from it.
-	const STEPS := 24
+	# A round dome in front of her: part of a sphere about her chest.
+	const RINGS := 10
+	const STEPS := 48
+	const REACH := 1.05  # the sphere's radius
+	const CAP := 1.05    # radians from the middle of the dome to its rim
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in STEPS:
-		var from := Vector3.FORWARD.rotated(Vector3.UP, lerpf(-1.2, 1.2, float(i) / STEPS)) * 0.75
-		var to := Vector3.FORWARD.rotated(Vector3.UP, lerpf(-1.2, 1.2, float(i + 1) / STEPS)) * 0.75
-		var up := Vector3.UP * 1.3
-		# Angles grow to her left, so U runs the other way: left to right for her.
-		var u_from := 1.0 - float(i) / STEPS
-		var u_to := 1.0 - float(i + 1) / STEPS
-		var corners := [[from, u_from, 0.0], [to, u_to, 0.0], [from + up, u_from, 1.0],
-				[to, u_to, 0.0], [to + up, u_to, 1.0], [from + up, u_from, 1.0]]
-		for corner: Array in corners:
-			surface.set_uv(Vector2(corner[1], corner[2]))
-			surface.add_vertex(corner[0])
+	for i in RINGS:
+		for j in STEPS:
+			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1),
+					Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var out := float(i + corner.x) / RINGS
+				var round_it := TAU * (j + corner.y) / STEPS
+				var flat := Vector2(cos(round_it), sin(round_it))
+				var lean := out * CAP
+				surface.set_uv(Vector2(0.5, 0.5) + Vector2(flat.x, -flat.y) * out * 0.5)
+				surface.add_vertex(Vector3(flat.x * sin(lean), flat.y * sin(lean),
+						-cos(lean)) * REACH)
 	_shield = MeshInstance3D.new()
 	_shield.mesh = surface.commit()
 	_shield.material_override = _shield_material
 	_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_shield.position.y = 0.4
+	_shield.position.y = 1.05
 	_shield.visible = false
 	add_child(_shield)
+
+	# Motes drifting up off the rim.
+	var rim := PackedVector3Array()
+	for j in STEPS:
+		var round_it := TAU * j / STEPS
+		rim.append(Vector3(cos(round_it) * sin(CAP), sin(round_it) * sin(CAP), -cos(CAP)) * REACH)
+	var motes := Vfx.particles(_shield, Vector3.ZERO, Vfx.STAR, Color(0.16, 0.45, 1.0),
+			28, 0.7, 0.09, 0.12, Vector3.UP * 0.5, false)
+	motes.local_coords = true  # they stay with the ward as she moves
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	motes.emission_points = rim
+
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.16, 0.45, 1.0)
+	light.light_energy = 0.9
+	light.omni_range = 2.4
+	light.position.z = -0.9
+	_shield.add_child(light)
 
 
 func _add_stun_ring() -> void:
@@ -353,15 +377,11 @@ func _add_bow() -> void:
 	_part(_box(Vector3(0.01, 1.18, 0.01)), _material(Color.WHITE), Vector3.ZERO, Vector3.ZERO, _ranged_weapon)
 
 
-## A red crystal hovering where a bow would be held.
+## A sphere of red magic hovering where a bow would be held.
 func _add_prism() -> void:
-	_ranged_weapon = Node3D.new()
-	_ranged_weapon.position = Vector3(-0.45, 1.0, -0.15)
+	_ranged_weapon = PrismOrb.new()
+	_ranged_weapon.position = Vector3(-0.48, 1.1, -0.18)
 	_body().add_child(_ranged_weapon)
-
-	var crystal := Vfx.crystal(_ranged_weapon)
-	crystal.scale = Vector3.ONE * 0.4
-	crystal.rotation.y = 0.5  # show more than one face
 
 
 ## A faint fan showing the blade's full reach: 132 degrees, 2.8 units.
