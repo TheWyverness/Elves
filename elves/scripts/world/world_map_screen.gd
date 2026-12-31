@@ -8,9 +8,7 @@ signal closed
 
 const Locations := preload("res://scripts/world/locations.gd")
 const Profile := preload("res://scripts/profile.gd")
-const COLOURS := {"camp": Color(0.75, 0.55, 0.3), "village": Color(0.45, 0.65, 0.3),
-		"city": Color(0.3, 0.5, 0.85), "ruin": Color(0.55, 0.55, 0.55), "dungeon": Color(0.55, 0.2, 0.55)}
-
+const MapArt := preload("res://scripts/world/world_map_art.gd")
 var profile: Profile  # set before adding to the scene
 
 var _map: Control
@@ -24,10 +22,8 @@ var _selected := ""
 
 
 func _ready() -> void:
-	_map = Control.new()
+	_map = MapArt.new()
 	_map.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_map.draw.connect(_draw_map)
-	_map.resized.connect(_map.queue_redraw)
 	add_child(_map)
 	for place in Locations.ALL:
 		var button := Button.new()
@@ -37,7 +33,8 @@ func _ready() -> void:
 		button.anchor_top = place.at.y
 		button.anchor_bottom = place.at.y
 		button.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		button.offset_top = 16
+		button.offset_top = 22
+		_style_name(button)
 		button.pressed.connect(_select.bind(place))
 		_map.add_child(button)
 
@@ -50,6 +47,8 @@ func _ready() -> void:
 	var hint := Label.new()
 	hint.text = "Choose a place."
 	hint.add_theme_font_size_override("font_size", 20)
+	hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	hint.add_theme_constant_override("outline_size", 6)
 	bar.add_child(hint)
 	_build_popup()
 
@@ -61,6 +60,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			_popup.visible = false
 		else:
 			closed.emit()
+
+
+## A place's name, as a small scroll on the map.
+func _style_name(button: Button) -> void:
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(1.0, 0.95, 0.76) if state in ["hover", "pressed"] else Color(0.93, 0.85, 0.64)
+		box.border_color = Color(0.32, 0.2, 0.1)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(4)
+		box.content_margin_left = 9
+		box.content_margin_right = 9
+		box.content_margin_top = 2
+		box.content_margin_bottom = 2
+		box.draw_center = state != "focus"
+		button.add_theme_stylebox_override(state, box)
+	for colour: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+			"font_hover_pressed_color"]:
+		button.add_theme_color_override(colour, Color(0.16, 0.11, 0.07))
+	button.add_theme_font_size_override("font_size", 15)
 
 
 ## A small window over the middle of the map, hidden until a place is picked.
@@ -160,25 +179,3 @@ func _enemy_text(place: Dictionary) -> String:
 		if totals[minion] > 0:
 			lines.append("  %s minions: %d" % [minion.capitalize(), totals[minion]])
 	return "\n".join(lines)
-
-
-func _draw_map() -> void:
-	var size := _map.size
-	_map.draw_rect(Rect2(Vector2.ZERO, size), Color(0.16, 0.28, 0.4))  # sea
-	var coast := PackedVector2Array()
-	for p: Vector2 in [Vector2(0.04, 0.2), Vector2(0.3, 0.11), Vector2(0.55, 0.15), Vector2(0.9, 0.12),
-			Vector2(0.96, 0.5), Vector2(0.8, 0.9), Vector2(0.5, 0.95), Vector2(0.06, 0.9)]:
-		coast.append(p * size)
-	_map.draw_colored_polygon(coast, Color(0.62, 0.56, 0.38))
-	for p: Vector2 in [Vector2(0.4, 0.26), Vector2(0.45, 0.22), Vector2(0.74, 0.46), Vector2(0.78, 0.4)]:
-		var at := p * size
-		_map.draw_colored_polygon(PackedVector2Array([at + Vector2(-34, 24), at + Vector2(0, -30),
-				at + Vector2(34, 24)]), Color(0.36, 0.3, 0.27))
-	for p: Vector2 in [Vector2(0.1, 0.55), Vector2(0.13, 0.58), Vector2(0.54, 0.66), Vector2(0.57, 0.63)]:
-		_map.draw_circle(p * size, 22, Color(0.2, 0.38, 0.2))
-	for i in Locations.ALL.size() - 1:  # roads
-		_map.draw_dashed_line(Locations.ALL[i].at * size, Locations.ALL[i + 1].at * size,
-				Color(0.35, 0.24, 0.14), 3.0, 10.0)
-	for place in Locations.ALL:
-		_map.draw_circle(place.at * size, 15, Color.BLACK)
-		_map.draw_circle(place.at * size, 12, COLOURS[place.kind])

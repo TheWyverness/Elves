@@ -1,4 +1,6 @@
-start_1, ambush_1, spotted_1, heavy_* and windup_* were synthesised for this game.
+ambush_1, spotted_1, heavy_* and windup_* were synthesised for this game.
+start_1 is a sword clash: the weapon impact recordings (parry) with synthesised
+blade ring and scrape.
 swing_*, hit_*, cleave_* and bash_* are the recordings below with synthesised
 layers added. slash_* is a sharp steel clang: the weapon impact recordings (parry), thinned
 and damped hard so they do not ring, with synthesised clang, click and scrape.
@@ -13,7 +15,7 @@ Medieval sound effects - Weapon Textures - MedicineStorm
 
 Medieval sound effects - Weapon impacts - MedicineStorm
   https://opengameart.org/content/medieval-sound-effects-weapon-impacts
-  Used in: parry, slash
+  Used in: parry, slash, start
 
 10 Impact/Shield Blocks - StarNinjas
   https://opengameart.org/content/10-impactshield-blocks
@@ -49,15 +51,7 @@ Voice Clip Pack - Male Adventurer RPG - wolfwoot
 
 Their Coming (generic horn sound) - StumpyStrust
   https://opengameart.org/content/their-coming-generic-horn-sound
-  Used in: horn, defeat
-
-Horde War Drums loop - William Hector
-  https://opengameart.org/content/horde-war-drums-loop
-  Used in: defeat
-
-Superpowers assets sound effects - MedicineStorm
-  https://opengameart.org/content/superpowers-assets-sound-effects
-  Used in: victory
+  Used in: horn
 
 open chest SFX - Oiboo
   https://opengameart.org/content/open-chest-sfx

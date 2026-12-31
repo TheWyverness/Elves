@@ -155,7 +155,7 @@ All characters' legs walk, run and backpedal with their movement, and tuck in th
 - A heavy hit (critical, combo, Cleave, Ground slam, Shield bash or a killing blow) recoils further and adds a low boom.
 - A blade swing has a white crescent that sweeps with it. Its swoosh starts just before the blade is live; a long (AI) wind-up also gets a quiet warning sound.
 - Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, Healing Charge restored, No healing charges, Full health, No stamina, Combo.
-- Sounds: weapon swap (your own only), swing (and wind-up), shot, slash (melee hit), hit (ranged or spell), heavy hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start, ambush, enemies sighted, victory and defeat. They are in `assets/sounds` (recordings, with synthesised layers on the fighting sounds; the slash is a clash of metal on metal; CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
+- Sounds: weapon swap (your own only), swing (and wind-up), shot, slash (melee hit), hit (ranged or spell), heavy hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start (a clash of swords, also at each new defense wave), ambush and enemies sighted. Winning and losing have no sound. They are in `assets/sounds` (recordings, with synthesised layers on the fighting sounds; the slash is a clash of metal on metal; CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
 
 ## Interface
 Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers.
@@ -264,7 +264,7 @@ The courtyard is built from CC0 models (`assets/fortress/CREDITS.txt`) on textur
 | Blacksmith | Full screen: melting and forging (below) | Weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
-| World map | Full-screen map of battle locations; friends panel | More locations, per-place arenas |
+| World map | Full-screen illustrated map (terrain, rivers, woods, mountains, roads) of battle locations; friends panel | More locations, per-place arenas |
 | Monster Forge | Full screen: creating, upgrading and naming minions, and naming their covens (below) | Upgrades above Uncommon; more ways to command them |
 
 A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.

@@ -9,10 +9,10 @@ const FOLDER := "res://assets/sounds/"
 const NAMES: Array[String] = [
 	"swing", "draw_blade", "draw_bow", "cleave", "dash", "wing", "shot", "prism_shot",
 	"hit", "block", "parry", "yip", "grunt", "fire", "frost", "slam", "mend", "rain",
-	"inferno", "bash", "zap", "slash", "heavy", "windup", "start", "ambush", "spotted", "victory", "defeat", "chest", "portal", "forge",
+	"inferno", "bash", "zap", "slash", "heavy", "windup", "start", "ambush", "spotted", "chest", "portal", "forge",
 ]
 ## Music and signals, which would sound out of tune if their pitch wandered.
-const STEADY: Array[String] = ["start", "ambush", "spotted", "victory", "defeat"]
+const STEADY: Array[String] = ["start", "ambush", "spotted"]
 const VOICES := 16
 ## Loudness in dB. The fighting sounds sit above everything else.
 const DEFAULT_VOLUME := -6.0
@@ -50,7 +50,7 @@ static func play(sound: String, pitch := 1.0) -> void:
 	play_local(sound, pitch)
 
 
-## For sounds that each computer makes for itself, such as victory or defeat.
+## For sounds that each computer makes for itself, such as the battle start.
 static func play_local(sound: String, pitch := 1.0) -> void:
 	if not is_instance_valid(_instance) or not _instance._streams.has(sound):
 		return

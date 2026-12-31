@@ -344,7 +344,6 @@ func return_home() -> void:
 	_pause.close()
 	_pause.allowed = false
 	_hud.show_fight = false
-	Sound.play_local("victory")
 	ended.emit()
 	finished.emit()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -431,7 +430,6 @@ func _on_died(fallen: Fighter) -> void:
 		level_cleared.emit()
 		if run.level < Run.MAX_LEVEL:  # the run goes on: she chooses when to leave
 			announce("Level cleared", 2.0)
-			Sound.play_local("victory")
 			return
 	var tally := fighters.map(func(f: Fighter) -> Array: return [f.hero_kills, f.minion_kills])
 	Replicator.record(["end", winning_team, fallen.index, tally])
@@ -495,7 +493,6 @@ func end(winning_team: int, loser: Fighter) -> void:
 	_pause.allowed = false
 	_hud.show_fight = false
 	_hud.announce("Victory" if victory else "Defeat", 0.0)
-	Sound.play_local("victory" if victory else "defeat")
 
 	await _wait(0.6)
 	if winner:
