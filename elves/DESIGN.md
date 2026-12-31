@@ -142,6 +142,7 @@ Any character can put any ability in any slot.
 - Looks: reticles are see-through rune circles, fans and winding ribbons in the ability's colour, each with its own emblem, bright on a target and dimmed behind fighters. The raised shield is a blue magical ward: a domed spell circle of turning runes, sigil and rings. It looks the same during the parry window. Art and credits are in `assets/vfx` (emblems are CC BY 3.0).
 - Cleave’s share is worked out before it lands: a blocker still takes up a share.
 - Shots are stopped by the ground and by cover.
+- Arrows, Arrow rain’s included, have a steel broadhead, a thin wooden shaft and three barred feather vanes, and leave a modest green trail.
 
 Wyverness and succubus minions use her own model (`assets/characters/wyverness.glb`); Elsavier and incubi use his (`assets/characters/incubus.glb`). On both, the armour and wings (and his cloth and gems) take the team or tier colour; skin, hair and horns stay as painted, as does the metal trim on her armour. The dyed areas are marked in `assets/characters/wyverness_dye.png` and `incubus_dye.png`. Neither has a sword model: blade attacks are slashes (claws, for her), with the same numbers, sword slot, bonuses, sound and sweep.
 
@@ -154,7 +155,7 @@ All characters' legs walk, run and backpedal with their movement, and tuck in th
 - A heavy hit (critical, combo, Cleave, Ground slam, Shield bash or a killing blow) recoils further and adds a low boom.
 - A blade swing has a white crescent that sweeps with it. Its swoosh starts just before the blade is live; a long (AI) wind-up also gets a quiet warning sound.
 - Floating text: Parry, Blocked, Reflected, Stunned, Guard broken, Knocked back, Slowed, Healed, Healing Charge restored, No healing charges, Full health, No stamina, Combo.
-- Sounds: weapon swap (your own only), swing (and wind-up), shot, slash (melee hit), hit (ranged or spell), heavy hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start, ambush, enemies sighted, victory and defeat. They are in `assets/sounds` (recordings, with synthesised layers on the fighting sounds; CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
+- Sounds: weapon swap (your own only), swing (and wind-up), shot, slash (melee hit), hit (ranged or spell), heavy hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start, ambush, enemies sighted, victory and defeat. They are in `assets/sounds` (recordings, with synthesised layers on the fighting sounds; the slash is a clash of metal on metal; CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
 
 ## Interface
 Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers.
@@ -206,7 +207,7 @@ Circle of radius 22, generated for each match from a biome and a seed (`scripts/
 
 The Duelling ground, Co-op and Versus pick a biome at random. Lava is scenery and does no damage.
 
-Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has a photographed sky (CC0, `assets/environment/CREDITS.txt`). Without that folder the flat colours and the plain sky come back.
+Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has a photographed sky (CC0, `assets/environment/CREDITS.txt`). Outdoors the sun is light orange, 15° above the horizon and mostly side on to the two starting sides. Shadows are cool blue and long, and soften the further they fall from what casts them. The sky’s photographed sun is dimmed and the low one drawn in its place (`scripts/low_sun_sky.gdshader`). Without that folder the flat colours and the plain sky come back.
 
 ## Crystals
 The one in-game currency. It buys stat ranks. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.

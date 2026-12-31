@@ -8,6 +8,7 @@ const STUCK_TIME := 1.5
 const REFLECT_SPEED_MULTIPLIER := 1.3
 const Vfx := preload("res://scripts/vfx.gd")
 const PrismOrb := preload("res://scripts/prism_orb.gd")
+const Trail := preload("res://scripts/arrow_trail.gd")
 
 static var _last_id := 0
 
@@ -44,7 +45,7 @@ func _ready() -> void:
 		_add_shard()
 	else:
 		Vfx.arrow(self)
-		Vfx.beam(self, Vector3(0, 0, 0.3), Vector3(0, 0, 1.5), Color(1.0, 0.6, 0.0, 0.9), 0.16)
+		add_child(Trail.new(self))
 	reset_physics_interpolation()
 
 

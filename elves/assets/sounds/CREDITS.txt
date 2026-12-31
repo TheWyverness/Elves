@@ -1,6 +1,7 @@
 start_1, ambush_1, spotted_1, heavy_* and windup_* were synthesised for this game.
 swing_*, hit_*, cleave_* and bash_* are the recordings below with synthesised
-layers added. slash_* is the hit recordings with synthesised layers.
+layers added. slash_* is a metal clash: the weapon impact recordings (parry), pitched down and
+damped, over the hit recordings, with synthesised crack and scrape.
 
 Sound effects: CC0 1.0 (public domain). No credit is required; this list records
 where each came from. All were cut, layered and level-matched for this game.
@@ -12,7 +13,7 @@ Medieval sound effects - Weapon Textures - MedicineStorm
 
 Medieval sound effects - Weapon impacts - MedicineStorm
   https://opengameart.org/content/medieval-sound-effects-weapon-impacts
-  Used in: parry
+  Used in: parry, slash
 
 10 Impact/Shield Blocks - StarNinjas
   https://opengameart.org/content/10-impactshield-blocks

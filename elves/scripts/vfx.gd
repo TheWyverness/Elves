@@ -1,6 +1,6 @@
 extends RefCounted
 ## Textured high fantasy effects, shared by abilities, weapons and hits.
-## Textures: Kenney (CC0). Arrow: KayKit (CC0).
+## Textures: Kenney (CC0). The arrow is built here in code.
 ## Prism crystal: Kenney (CC0). See assets/vfx/CREDITS.txt.
 
 const TRACE := preload("res://assets/vfx/trace_01.png")
@@ -16,7 +16,6 @@ const GLOW := preload("res://assets/vfx/light_01.png")
 const TWIRL := preload("res://assets/vfx/twirl_02.png")
 const SCORCH := preload("res://assets/vfx/scorch_01.png")
 const DIRT := preload("res://assets/vfx/dirt_02.png")
-const ARROW := preload("res://assets/vfx/arrow.gltf")
 const CRYSTAL := preload("res://assets/vfx/prism_crystal.obj")
 
 const GOLD := Color(1.0, 0.8, 0.35)
@@ -28,6 +27,7 @@ const PRISM_RED := Color(1.0, 0.0, 0.0)
 const ENERGY := 1.5
 
 static var _bold := {}
+static var _arrow_mesh: ArrayMesh
 
 
 ## Full strength colour. White and grey have no hue to keep, so they turn cyan.
@@ -193,14 +193,116 @@ static func particles(parent: Node, at: Vector3, texture: Texture2D, colour: Col
 	return p
 
 
-## A wooden arrow with its point towards -Z.
+## An arrow about 1.15 long with its point towards -Z: steel broadhead, thin ash
+## shaft, three barred feather vanes, thread bindings and a horn nock.
 static func arrow(parent: Node3D, at := Vector3.ZERO) -> Node3D:
-	var model: Node3D = ARROW.instantiate()
-	model.rotation.x = PI / 2.0
-	model.scale = Vector3.ONE * 1.3
+	if _arrow_mesh == null:
+		_arrow_mesh = _build_arrow()
+	var model := MeshInstance3D.new()
+	model.mesh = _arrow_mesh
+	model.scale = Vector3.ONE * 1.15
 	model.position = at
 	parent.add_child(model)
 	return model
+
+
+static func _build_arrow() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+
+	# Wood, thread and horn
+	var wood := _arrow_surface()
+	_rod(wood, -0.38, 0.47, 0.014, 0.012, Color(0.62, 0.45, 0.26))
+	for z: float in [-0.34, 0.262, 0.458]:
+		_rod(wood, z, z + 0.022, 0.016, 0.016, Color(0.3, 0.05, 0.04))
+	_rod(wood, 0.47, 0.505, 0.017, 0.013, Color(0.12, 0.09, 0.07))
+	_commit_arrow(mesh, wood, 0.0, 0.65)
+
+	# The head: four sharp facets to the point, four back to the socket
+	var steel := _arrow_surface()
+	var bright := Color(0.74, 0.76, 0.8)
+	var tip := Vector3(0, 0, -0.52)
+	var heel := Vector3(0, 0, -0.37)
+	var ring: Array[Vector3] = [Vector3(0.046, 0, -0.405), Vector3(0, 0.013, -0.42),
+			Vector3(-0.046, 0, -0.405), Vector3(0, -0.013, -0.42)]
+	for i in 4:
+		var one := ring[i]
+		var two := ring[(i + 1) % 4]
+		var out := Vector3(one.x + two.x, one.y + two.y, 0)
+		_face(steel, tip, one, two, out + Vector3.FORWARD * 0.01, bright)
+		_face(steel, heel, one, two, out + Vector3.BACK * 0.01, bright.darkened(0.25))
+	_rod(steel, -0.39, -0.335, 0.019, 0.016, Color(0.45, 0.47, 0.5))
+	_commit_arrow(mesh, steel, 0.85, 0.3)
+
+	# Three vanes, swept back and barred like a hawk's feather
+	var feather := _arrow_surface()
+	var outline: Array[Vector2] = [Vector2(0.285, 0.014), Vector2(0.31, 0.036),
+			Vector2(0.335, 0.049), Vector2(0.365, 0.057), Vector2(0.395, 0.061),
+			Vector2(0.42, 0.059), Vector2(0.445, 0.05), Vector2(0.455, 0.014)]  # z, height
+	for vane in 3:
+		var way := Vector3.UP.rotated(Vector3.BACK, TAU * vane / 3.0)
+		var side := way.cross(Vector3.BACK)
+		var pale := Color(0.82, 0.79, 0.72) if vane > 0 else Color(0.36, 0.26, 0.18)
+		for i in outline.size() - 1:
+			var colour := pale if i % 2 == 0 else pale.darkened(0.45)
+			var from := outline[i]
+			var to := outline[i + 1]
+			var root_from := way * 0.012 + Vector3(0, 0, from.x)
+			var root_to := way * 0.012 + Vector3(0, 0, to.x)
+			var top_from := way * from.y + Vector3(0, 0, from.x)
+			var top_to := way * to.y + Vector3(0, 0, to.x)
+			_face(feather, root_from, top_from, top_to, side, colour)
+			_face(feather, root_from, top_to, root_to, side, colour)
+	_commit_arrow(mesh, feather, 0.0, 0.9)
+	return mesh
+
+
+static func _arrow_surface() -> SurfaceTool:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	return surface
+
+
+static func _commit_arrow(mesh: ArrayMesh, surface: SurfaceTool, metallic: float,
+		roughness: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.metallic = metallic
+	mat.roughness = roughness
+	surface.commit(mesh)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+
+
+## One flat triangle facing the way given (Godot's front faces wind clockwise).
+static func _face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, out: Vector3,
+		colour: Color) -> void:
+	var normal := (c - a).cross(b - a).normalized()
+	if normal.dot(out) < 0.0:
+		var swap := b
+		b = c
+		c = swap
+		normal = -normal
+	for corner: Vector3 in [a, b, c]:
+		surface.set_color(colour)
+		surface.set_normal(normal)
+		surface.add_vertex(corner)
+
+
+## A round, slightly tapered length along Z.
+static func _rod(surface: SurfaceTool, from: float, to: float, from_radius: float,
+		to_radius: float, colour: Color) -> void:
+	const SIDES := 8
+	for i in SIDES:
+		var one := Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / SIDES)
+		var two := Vector3.RIGHT.rotated(Vector3.BACK, TAU * (i + 1) / SIDES)
+		var a := one * from_radius + Vector3(0, 0, from)
+		var b := two * from_radius + Vector3(0, 0, from)
+		var c := two * to_radius + Vector3(0, 0, to)
+		var d := one * to_radius + Vector3(0, 0, to)
+		_face(surface, a, b, c, one + two, colour)
+		_face(surface, a, c, d, one + two, colour)
+		_face(surface, Vector3(0, 0, to), d, c, Vector3.BACK, colour)
 
 
 ## A faceted red crystal, the Prism's splinters, 1 unit tall and upright.

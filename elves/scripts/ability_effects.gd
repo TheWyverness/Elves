@@ -4,6 +4,7 @@ extends RefCounted
 const Replicator := preload("res://scripts/net/replicator.gd")
 
 const Vfx := preload("res://scripts/vfx.gd")
+const Trail := preload("res://scripts/arrow_trail.gd")
 
 const LIFETIME := 0.6
 
@@ -48,7 +49,7 @@ static func show_rain(parent: Node, at: Vector3, radius: float, colour: Color) -
 		holder.rotation.x = -PI / 2.0  # point down
 		parent.add_child(holder)
 		Vfx.arrow(holder)
-		Vfx.beam(holder, Vector3(0, 0, 0.2), Vector3(0, 0, 1.6), colour, 0.18)
+		holder.add_child(Trail.new(holder))
 		var tween := holder.create_tween()
 		tween.tween_property(holder, "position:y", at.y + 0.45, LIFETIME * 0.6)
 		tween.tween_interval(LIFETIME * 0.4)

@@ -14,6 +14,17 @@ const HERO_SPOTS: Array[Vector2] = [Vector2(0, 14), Vector2(2.5, 14), Vector2(-2
 ## folder everything falls back to the flat colours below.
 const TEXTURES := "res://assets/environment/textures/%s_%s_1k.jpg"
 const SKIES := "res://assets/environment/sky/%s_2k.hdr"
+const LowSunSky := preload("res://scripts/low_sun_sky.gdshader")
+
+## The outdoor sun: low in the evening, mostly side on so that neither side of an
+## arena has to stare into it. Shadows are filled with cool blue light.
+const SUN_ELEVATION := 15.0
+const SUN_TURN := -75.0
+const SUN_COLOUR := Color(1.0, 0.72, 0.45)
+const SHADE_COLOUR := Color(0.48, 0.6, 0.86)
+## Apparent width of the sun in degrees. Above 0, a shadow is crisp where it
+## starts and grows softer the further it falls from what casts it.
+const SUN_SOFTNESS := 2.0
 
 ## ground, stone, rock, trim and plant are colours. cover lists what may be
 ## generated. Indoor biomes get walls, a ceiling and their own light.
@@ -22,7 +33,7 @@ const BIOMES := {
 		"ground": Color(0.27, 0.42, 0.2), "stone": Color(0.48, 0.47, 0.45),
 		"rock": Color(0.36, 0.35, 0.36), "trim": Color(0.5, 0.33, 0.17),
 		"plant": Color(0.14, 0.3, 0.16),
-		"sky": "kloofendal_48d_partly_cloudy_puresky", "sky_turn": -1.0, "fill": 0.45, "sun": 0.9,
+		"sky": "kloofendal_48d_partly_cloudy_puresky", "photo_sun": Vector2(0.595, 0.234), "fill": 0.65, "sun": 2.8,
 		"ground_art": ["leafy_grass", 3.0, Color(0.95, 1.0, 0.85)],
 		"stone_art": ["castle_wall_varriation", 3.0, Color.WHITE],
 		"rock_art": ["gray_rocks", 3.0, Color(0.9, 0.9, 0.9)]},
@@ -30,7 +41,7 @@ const BIOMES := {
 		"ground": Color(0.66, 0.52, 0.31), "stone": Color(0.72, 0.52, 0.32),
 		"rock": Color(0.6, 0.4, 0.27), "trim": Color(0.5, 0.33, 0.17),
 		"plant": Color(0.25, 0.45, 0.24),
-		"sky": "qwantani_afternoon_puresky", "sky_turn": 1.0, "fill": 0.5, "sun": 0.8,
+		"sky": "qwantani_afternoon_puresky", "photo_sun": Vector2(0.6, 0.273), "fill": 0.65, "sun": 2.5,
 		"ground_art": ["sand_01", 3.5, Color(1.0, 0.9, 0.72)],
 		"stone_art": ["castle_wall_varriation", 3.0, Color(1.0, 0.82, 0.62)],
 		"rock_art": ["cliff_side", 4.0, Color.WHITE]},
@@ -38,7 +49,7 @@ const BIOMES := {
 		"ground": Color(0.7, 0.75, 0.83), "stone": Color(0.45, 0.5, 0.58),
 		"rock": Color(0.55, 0.62, 0.72), "trim": Color(0.55, 0.78, 0.95),
 		"plant": Color(0.3, 0.47, 0.45),
-		"sky": "snow_field_puresky", "sky_turn": -4.0, "fill": 0.55, "sun": 0.45,
+		"sky": "snow_field_puresky", "photo_sun": Vector2(0.587, 0.314), "fill": 0.65, "sun": 2.0,
 		"ground_art": ["snow_02", 3.5, Color(0.92, 0.95, 1.0)],
 		"stone_art": ["castle_wall_varriation", 3.0, Color(0.78, 0.86, 1.0)],
 		"rock_art": ["gray_rocks", 3.0, Color(0.85, 0.93, 1.0)]},
@@ -169,23 +180,30 @@ func _add_environment() -> void:
 		var sky := Sky.new()
 		var panorama := SKIES % _look.sky
 		if ResourceLoader.exists(panorama):
-			var material := PanoramaSkyMaterial.new()
-			material.panorama = load(panorama)
+			var material := ShaderMaterial.new()
+			material.shader = LowSunSky
+			material.set_shader_parameter("panorama", load(panorama))
+			material.set_shader_parameter("photo_sun", _look.photo_sun)
 			sky.sky_material = material
-			# Turn the sky until its sun lines up with the light and shadows.
-			environment.sky_rotation.y = deg_to_rad(_look.sky_turn)
-			environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-			environment.tonemap_white = 4.0
-			# The HDR sky holds its own sun, so take less fill light from it.
-			environment.ambient_light_energy = _look.fill
-			sun.light_energy = _look.sun
 		else:
-			sky.sky_material = ProceduralSkyMaterial.new()
-			if biome == "snow":
-				sun.light_energy = 0.7  # or the snow glares
+			sky.sky_material = ProceduralSkyMaterial.new()  # draws the sun itself
 		environment.background_mode = Environment.BG_SKY
 		environment.sky = sky
-		environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		environment.tonemap_white = 4.0
+		# A flat blue fill, not the sky's own light, keeps the shadows cool.
+		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		environment.ambient_light_color = SHADE_COLOUR
+		environment.ambient_light_energy = _look.fill
+		environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		sun.rotation_degrees = Vector3(-SUN_ELEVATION, SUN_TURN, 0)
+		sun.light_color = SUN_COLOUR
+		sun.light_energy = _look.sun
+		sun.light_angular_distance = SUN_SOFTNESS
+		# Long shadows need reach, and a grazing light needs more bias.
+		sun.directional_shadow_max_distance = 90.0
+		sun.directional_shadow_blend_splits = true
+		sun.shadow_normal_bias = 2.0
 	_environment = environment
 	var world := WorldEnvironment.new()
 	world.environment = environment
@@ -221,6 +239,7 @@ func _add_ground() -> void:
 		_environment.fog_enabled = true
 		_environment.fog_density = 0.004
 		_environment.fog_aerial_perspective = 1.0  # fade into the sky's colours
+		_environment.fog_sun_scatter = 0.15
 		_environment.fog_sky_affect = 0.0
 
 	# A ring marking the edge of the fighting area
