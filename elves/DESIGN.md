@@ -316,7 +316,7 @@ A 2D full screen. Done or Esc returns to the fortress.
 - A minion that falls in battle is not lost from her coven.
 - Each minion keeps a count of the battles she or he has been brought into. It goes up when the battle is won or lost, fallen or not, but not if the player quits part way. It is saved and shown at the Monster Forge; it counts towards Power.
 - Each minion also counts **kills**: enemies it dealt the last hit to. Shown at the Monster Forge, and kept even if the battle is quit.
-- **Power:** a minion's battles plus its kills, in its own column at the Monster Forge. It unlocks upgrades; nothing in a fight uses it.
+- **Power:** a minion's battles plus its kills, in its own column at the Monster Forge, where each coven lists its minions from highest to lowest Power (equals in the order they joined). It unlocks upgrades; nothing in a fight uses it.
 - Co-op and Versus do not bring minions.
 
 ## World map and minions

@@ -175,7 +175,8 @@ func _slot(index: int) -> void:
 	scroll.add_child(list)
 
 	var buttons := []
-	for i in count:
+	buttons.resize(count)  # in the coven's own order, whatever the rows' order
+	for i in _by_power(coven.minions):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		list.add_child(row)
@@ -189,7 +190,7 @@ func _slot(index: int) -> void:
 				func(text: String) -> void: profile.rename_minion(index, i, text),
 				16, tier.colour)
 		edit.tooltip_text = "Rename this minion."
-		buttons.append(edit)
+		buttons[i] = edit
 		var standing := HBoxContainer.new()  # the rarity, and Upgrade once ready
 		standing.add_theme_constant_override("separation", 8)
 		who.add_child(standing)
@@ -211,6 +212,17 @@ func _slot(index: int) -> void:
 		power.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		power.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_edit_buttons.append(buttons)
+
+
+## The minions' places in their coven, highest Power first. Equals keep the
+## order they joined in.
+func _by_power(minions: Array) -> Array:
+	var order := range(minions.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var first := Profile.minion_power(minions[a])
+		var second := Profile.minion_power(minions[b])
+		return a < b if first == second else first > second)
+	return order
 
 
 func _upgrade_button(parent: Node, coven: int, index: int) -> void:
