@@ -53,9 +53,10 @@ Their Coming (generic horn sound) - StumpyStrust
   https://opengameart.org/content/their-coming-generic-horn-sound
   Used in: horn
 
-open chest SFX - Oiboo
-  https://opengameart.org/content/open-chest-sfx
-  Used in: chest
+RPG Audio - Kenney
+  https://kenney.nl/assets/rpg-audio
+  Copied from github.com/Boyquotes/kenney-rpg-audio-for-godot
+  Used in: chest (latch, creaking hinge and lid thud)
 
 Teleport Spell - Ogrebane
   https://opengameart.org/content/teleport-spell

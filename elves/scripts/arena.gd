@@ -16,6 +16,7 @@ const TEXTURES := "res://assets/environment/textures/%s_%s_1k.jpg"
 const SKIES := "res://assets/environment/sky/%s_2k.hdr"
 const LowSunSky := preload("res://scripts/low_sun_sky.gdshader")
 const Trees := preload("res://scripts/trees.gd")
+const Ruins := preload("res://scripts/ruins.gd")
 
 ## The outdoor sun: low in the evening, mostly side on so that neither side of an
 ## arena has to stare into it. Shadows are filled with cool blue light.
@@ -46,7 +47,7 @@ const BIOMES := {
 		"ground_art": ["sand_01", 3.5, Color(1.0, 0.9, 0.72)],
 		"stone_art": ["castle_wall_varriation", 3.0, Color(1.0, 0.82, 0.62)],
 		"rock_art": ["cliff_side", 4.0, Color.WHITE]},
-	"snow": {"indoor": false, "hills": 2.4, "cover": ["wall", "boulder", "tree", "spike"],
+	"snow": {"indoor": false, "hills": 2.4, "cover": ["wall", "boulder", "tree", "ruin"],
 		"ground": Color(0.7, 0.75, 0.83), "stone": Color(0.45, 0.5, 0.58),
 		"rock": Color(0.55, 0.62, 0.72), "trim": Color(0.55, 0.78, 0.95),
 		"plant": Color(0.3, 0.47, 0.45),
@@ -268,7 +269,7 @@ func _add_cover() -> void:
 		var size := _random.randf_range(0.8, 1.2)
 		var blocks := _random.randi_range(3, 4)
 		var footprint: float = {"wall": blocks * 0.6, "crates": 1.9, "boulder": 1.4 * size,
-				"tree": 0.9, "cactus": 0.9, "pillar": 1.0, "spike": 1.0}[kind]
+				"tree": 0.9, "cactus": 0.9, "pillar": 1.0, "spike": 1.0, "ruin": 2.0}[kind]
 		var at := Vector2.from_angle(_random.randf() * TAU) \
 				* sqrt(_random.randf()) * (RADIUS - footprint - 1.8)
 		if not _fits(at, footprint):
@@ -297,6 +298,8 @@ func _add_cover() -> void:
 				_pillar(at, size, degrees)
 			"spike":
 				_spike(at, size)
+			"ruin":
+				_ruin(at, degrees)
 
 
 ## Room for a piece and its twin, clear of each other, of other cover and of
@@ -456,7 +459,23 @@ func _pillar(at: Vector2, size: float, degrees: float) -> void:
 	_add_pair(cap, null, _rock, at, height - 0.3, degrees)
 
 
-## Ice in the snow, obsidian in the lava cavern.
+## Broken masonry under snow: an archway, a tower corner or fallen columns.
+func _ruin(at: Vector2, degrees: float) -> void:
+	# Picked from the spot, so that host, guest and both twins agree.
+	var variant := absi(hash(Vector2i((at * 10.0).round()))) % Ruins.VARIANTS
+	var ruin: Dictionary = Ruins.build(variant, _stone)
+	var ground := height_at(at.x, at.y)
+	for solid: Array in ruin.solids:
+		var part: Transform3D = solid[1]
+		var spot := at + Vector2(part.origin.x, part.origin.z).rotated(-deg_to_rad(degrees))
+		# Level with the middle of the ruin, whatever the slope under this part.
+		_add_pair(null, solid[0], null, spot,
+				part.origin.y + ground - height_at(spot.x, spot.y),
+				degrees + rad_to_deg(part.basis.get_euler().y))
+	_add_pair(ruin.mesh, null, null, at, 0.0, degrees)
+
+
+## Obsidian in the lava cavern.
 func _spike(at: Vector2, size: float) -> void:
 	var spike := CylinderMesh.new()
 	spike.top_radius = 0.05

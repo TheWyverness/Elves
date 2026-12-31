@@ -7,6 +7,8 @@ extends "res://scripts/arena.gd"
 ## It reuses the arena's props. _add_pair is replaced so that each is placed
 ## once instead of being mirrored.
 
+const Campfire := preload("res://scripts/campfire.gd")
+
 const OUTDOOR_RADIUS := 70.0
 const INDOOR_RADIUS := 60.0   # a great cavern or hall
 const CELL := 2.0             # ground mesh spacing
@@ -228,18 +230,9 @@ func _add_ground() -> void:
 
 ## A fire and some stores mark where a band has settled.
 func _add_camp(at: Vector2) -> void:
-	var flame := CylinderMesh.new()
-	flame.top_radius = 0.0
-	flame.bottom_radius = 0.45
-	flame.height = 1.2
-	var fire := Color(1.0, 0.45, 0.08)
-	_add_pair(flame, null, _glowing(fire), at, 0.6, 0.0, false)
-	var lamp := OmniLight3D.new()
-	lamp.light_color = fire
-	lamp.light_energy = 2.5
-	lamp.omni_range = 12.0
-	lamp.position = Vector3(at.x, height_at(at.x, at.y) + 1.6, at.y)
-	add_child(lamp)
+	var campfire := Campfire.new()
+	campfire.position = Vector3(at.x, height_at(at.x, at.y), at.y)
+	add_child(campfire)
 	var angle := _random.randf() * TAU
 	for i in 3:
 		var spot := at + Vector2.from_angle(angle + i * TAU / 3.0) * 4.5
@@ -282,7 +275,7 @@ func _place(kind: String, at: Vector2) -> void:
 	var size := _random.randf_range(0.8, 1.3)
 	var blocks := _random.randi_range(2, 5)
 	var footprint: float = {"wall": blocks * 0.6, "crates": 1.9, "boulder": 1.4 * size,
-			"tree": 0.9, "cactus": 0.9, "pillar": 1.0, "spike": 1.0}[kind]
+			"tree": 0.9, "cactus": 0.9, "pillar": 1.0, "spike": 1.0, "ruin": 2.0}[kind]
 	if not _open(at, footprint):
 		return
 	_taken.append([at, footprint])
@@ -307,6 +300,8 @@ func _place(kind: String, at: Vector2) -> void:
 			_pillar(at, size, degrees)
 		"spike":
 			_spike(at, size)
+		"ruin":
+			_ruin(at, degrees)
 
 
 ## Inside the border, clear of the start, camps, ambushes, trails and other

@@ -158,7 +158,9 @@ All characters' legs walk, run and backpedal with their movement, and tuck in th
 - Sounds: weapon swap (your own only), swing (and wind-up), shot, slash (melee hit), hit (ranged or spell), heavy hit, block, parry, dash, jump voice (each hero has their own), wingbeats, abilities, battle start (a clash of swords, also at each new defense wave), ambush and enemies sighted. Winning and losing have no sound. They are in `assets/sounds` (recordings, with synthesised layers on the fighting sounds; the slash is a clash of metal on metal; CC0, `assets/sounds/CREDITS.txt`), most with several takes so repeats vary.
 
 ## Interface
-Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers.
+Opponent health at the top. Own health, stamina and block charge pips at the bottom. Ability bar with Q E R grouped apart from F, dash and the Healing Charge count. Cooldowns show as a vertical sweep, with no numbers, and a slot flashes as it comes ready.
+
+The HUD is blackened iron and old gold, lettered in Cinzel (`assets/fonts`, OFL). Ability slots carry the same emblems as their reticles. Block charges are small shields, lost health drains away from a bar a moment after the hit, and the screen edges throb red below 30% health. Drawn in `scripts/hud.gd`.
 
 ## Battle types
 Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op and Versus are always arena fights.
@@ -175,7 +177,7 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 - Win by beating the last wave. Numbers in `scripts/battle/defense.gd`.
 
 ### Exploration
-- Asymmetric country of radius 70 outdoors, 60 indoors: rolling ground, clumps of cover and a fire at each camp, hidden by haze until you are near (`scripts/wilds.gd`).
+- Asymmetric country of radius 70 outdoors, 60 indoors: rolling ground, clumps of cover and a campfire at each camp (`scripts/campfire.gd`), hidden by haze until you are near (`scripts/wilds.gd`).
 - Enemies amble at their camp until the player is within 18 and in view, within 6, or damages one of them. The whole camp wakes together and then gives chase.
 - **Patrols** walk a triangular loop, clear of cover, at 1.8 a second. They notice the player as camps do, then give chase.
 - **Ambushes** lie on the way from the start to a camp, hidden and untouchable until the player is within 7 of the middle. They then appear 9 out, all round her. A ring of boulders 11.5 out is the sign to look for. Flying does not avoid them.
@@ -201,7 +203,7 @@ Circle of radius 22, generated for each match from a biome and a seed (`scripts/
 |---|---|---|---|
 | Meadow | Outdoors, hills | Walls, crates, boulders, trees | Training yard, Oakhaven |
 | Desert | Outdoors, hills | Walls, boulders, cacti, pillars | Silverport |
-| Snow | Outdoors, hills | Walls, boulders, pines, ice spikes | Broken watchtower |
+| Snow | Outdoors, hills | Walls, boulders, pines, ruins (`scripts/ruins.gd`) | Broken watchtower |
 | Dungeon | Indoors, flat | Walls, crates, pillars | Sunken crypt, Obsidian keep |
 | Lava cavern | Indoors, low hills | Boulders, obsidian spikes, pillars | Ember mine |
 

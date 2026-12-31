@@ -61,7 +61,11 @@ func open() -> void:
 	if opened:
 		return
 	opened = true
-	create_tween().tween_property(_lid, "rotation:x", -1.9, 0.35)
+	# Timed to the sound: the latch gives, then the hinge creaks the lid back.
+	var lift := create_tween()
+	lift.tween_interval(0.12)
+	lift.tween_property(_lid, "rotation:x", -1.9, 0.6) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Nothing left to take.
