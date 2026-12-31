@@ -259,7 +259,7 @@ Example: **Master King's Ring of Swift Assault** is parry window, HP, move speed
 ## Fortress (lobby)
 The player's base between battles. Click a building or its sign; Esc closes it. Five modules, with no levels: everything each one does is always available.
 
-The courtyard is built from CC0 models (`assets/fortress/CREDITS.txt`) on textured ground: a smithy for the Blacksmith, a tower for the Scholar, a gold-roofed house with chests for the Vaultkeeper, a table with a model of the land for the World map and a crypt for the Monster Forge, inside stone walls with corner towers.
+The courtyard is realistic, not cartoon: scanned CC0 models (`assets/fortress/CREDITS.txt`) and buildings put together in code from photographed textures (`scripts/fortress/masonry.gd`). A smithy with an open forge for the Blacksmith, a stone tower under a slate spire for the Scholar, a golden-roofed house with chests for the Vaultkeeper, a table with a model of the land for the World map and a crypt for the Monster Forge, inside stone walls with a gate and corner towers.
 
 | Module | Now | Later |
 |---|---|---|
