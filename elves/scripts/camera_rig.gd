@@ -6,7 +6,7 @@ extends Node3D
 ## offset is kept relative to the view, so turning the mouse swings round her
 ## without sliding her across the screen.
 
-const PIVOT_HEIGHT := 2.0
+const PIVOT_HEIGHT := 1.5
 const SHOULDER_OFFSET := 0.8
 const DISTANCE := 3.2
 const FIELD_OF_VIEW := 65.0
