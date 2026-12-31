@@ -6,6 +6,7 @@ signal picked(id: String)
 
 const Module := preload("res://scripts/fortress/module.gd")
 const Arena := preload("res://scripts/arena.gd")
+const Trees := preload("res://scripts/trees.gd")
 
 const MODELS := "res://assets/fortress/"
 
@@ -168,12 +169,23 @@ func _add_surroundings() -> void:
 		var at := Vector3(side * random.randf_range(20, 34), 0, random.randf_range(-24, 14))
 		if i < 18:  # behind the back wall
 			at = Vector3(random.randf_range(-32, 32), 0, random.randf_range(-27, -18))
-		var piece := "trees_A_large" if random.randf() < 0.5 else "trees_B_medium"
-		_place(self, "medieval/%s.gltf" % piece, at, random.randf_range(2.6, 3.8),
-				random.randf_range(0, 360))
+		_grove(random, at)
 	for x: float in [-27.0, -9.0, 11.0, 29.0]:
 		_place(self, "medieval/mountain_A_grass_trees.gltf", Vector3(x, -0.5, -35), 6.0,
 				random.randf_range(0, 360))
+
+
+## A few full-grown trees close together.
+func _grove(random: RandomNumberGenerator, middle: Vector3) -> void:
+	for i in 3:
+		var tree := MeshInstance3D.new()
+		tree.mesh = Trees.mesh("pine" if random.randf() < 0.4 else "broadleaf",
+				random.randi() % Trees.VARIANTS)
+		tree.position = middle + Vector3(random.randf_range(1.2, 2.2), 0, 0).rotated(
+				Vector3.UP, TAU * i / 3.0 + random.randf())
+		tree.rotation.y = random.randf() * TAU
+		tree.scale = Vector3.ONE * random.randf_range(0.7, 1.05)
+		add_child(tree)
 
 
 func _add_sky_and_light() -> void:

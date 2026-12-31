@@ -15,6 +15,7 @@ const HERO_SPOTS: Array[Vector2] = [Vector2(0, 14), Vector2(2.5, 14), Vector2(-2
 const TEXTURES := "res://assets/environment/textures/%s_%s_1k.jpg"
 const SKIES := "res://assets/environment/sky/%s_2k.hdr"
 const LowSunSky := preload("res://scripts/low_sun_sky.gdshader")
+const Trees := preload("res://scripts/trees.gd")
 
 ## The outdoor sun: low in the evening, mostly side on so that neither side of an
 ## arena has to stare into it. Shadows are filled with cool blue light.
@@ -413,21 +414,20 @@ func _boulder(at: Vector2, radius: float) -> void:
 	_add_pair(mesh, mesh.create_convex_shape(), _rock, at, radius * 0.45, at.x * 37.0)
 
 
+## Only the trunk is solid, so shots and fighters pass under the branches.
 func _tree(at: Vector2, size: float, solid: bool) -> void:
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.3 * size
-	trunk.bottom_radius = 0.45 * size
-	trunk.height = 3.0 * size
-	var trunk_shape: Shape3D = null
 	if solid:
-		trunk_shape = trunk.create_convex_shape()
-	_add_pair(trunk, trunk_shape, _bark, at, 1.4 * size, 0.0)
-
-	var crown := CylinderMesh.new()
-	crown.top_radius = 0.0
-	crown.bottom_radius = 1.8 * size
-	crown.height = 3.6 * size
-	_add_pair(crown, null, _plant, at, 4.4 * size, 0.0)
+		var trunk := CylinderMesh.new()
+		trunk.top_radius = 0.3 * size
+		trunk.bottom_radius = 0.45 * size
+		trunk.height = 3.0 * size
+		_add_pair(null, trunk.create_convex_shape(), null, at, 1.4 * size, 0.0)
+	# Picked from the spot, not from _random, so the layout of a seed is unchanged.
+	var pick := absi(hash(Vector2i((at * 10.0).round())))
+	var snowy := biome == "snow"
+	var species := "pine" if snowy or pick % 4 == 0 else "broadleaf"
+	_add_pair(Trees.mesh(species, pick / 4 % Trees.VARIANTS, snowy), null, null,
+			at, 0.0, float(pick % 360), true, size)
 
 
 func _cactus(at: Vector2, size: float, degrees: float) -> void:
@@ -467,12 +467,13 @@ func _spike(at: Vector2, size: float) -> void:
 
 
 func _add_pair(mesh: Mesh, shape: Shape3D, material: Material,
-		at: Vector2, lift: float, degrees: float, shadow := true) -> void:
+		at: Vector2, lift: float, degrees: float, shadow := true, scale := 1.0) -> void:
 	for turn: int in [0, 1]:
 		var spot := at if turn == 0 else -at
 		var place := Vector3(spot.x, height_at(spot.x, spot.y) + lift, spot.y)
 		var basis := Basis(Vector3.UP, deg_to_rad(degrees + 180.0 * turn))
-		_add_body(mesh, shape, material, Transform3D(basis, place), shadow)
+		_add_body(mesh, shape, material,
+				Transform3D(basis.scaled(Vector3.ONE * scale), place), shadow)
 
 
 ## Adds a visible mesh, with collision if a shape is given.

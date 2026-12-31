@@ -459,16 +459,22 @@ func _walk(delta: float) -> void:
 	var velocity := (at - _last_at) / delta if _tracking else Vector3.ZERO
 	_last_at = at
 	_tracking = true
-	if _posed:
-		return
 	if velocity.length() > 60.0:  # placed somewhere new, not walking
 		velocity = Vector3.ZERO
+	# Judged from the ground below, as puppets have no floor to ask about.
+	# Vertical speed alone will not do: running on a hill climbs or drops fast.
+	# The speed test covers standing on a ledge with the middle over the edge.
+	var grounded := not dashing and not flying \
+			and (absf(velocity.y) < 1.0 or _near_ground(at))
+	if _skin:  # the body runs after this, so it uses the same answers
+		_skin.velocity = velocity
+		_skin.airborne = not grounded
+	if _posed:
+		return
 
 	var local := global_basis.orthonormalized().inverse() * velocity
 	var flat := Vector2(local.x, local.z)
 	var speed := flat.length()
-	# Judged from the movement, as puppets have no floor to ask about.
-	var grounded := not dashing and not flying and absf(velocity.y) < 5.0
 	var wanted := clampf(speed / 4.0, 0.0, 1.0) if grounded else 0.0
 	_stride = move_toward(_stride, wanted, delta * 8.0)
 	_air = move_toward(_air, 0.0 if grounded else 1.0, delta * 8.0)
@@ -486,6 +492,13 @@ func _walk(delta: float) -> void:
 		_hips[i].rotation.z = sin(phase) * 0.2 * way.x * _stride
 		# The knee bends while that foot is swinging through.
 		_knees[i].rotation.x = -maxf(cos(phase), 0.0) * 1.1 * _stride - 0.6 * _air
+
+
+## Whether there is ground, or cover to stand on, just under the feet.
+func _near_ground(feet: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(
+			feet + Vector3.UP * 0.6, feet + Vector3.DOWN * 0.5, 1)  # world only
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _part(mesh: Mesh, material: Material, at: Vector3, degrees := Vector3.ZERO,

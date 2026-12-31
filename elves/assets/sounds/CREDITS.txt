@@ -1,7 +1,7 @@
 start_1, ambush_1, spotted_1, heavy_* and windup_* were synthesised for this game.
 swing_*, hit_*, cleave_* and bash_* are the recordings below with synthesised
-layers added. slash_* is a metal clash: the weapon impact recordings (parry), pitched down and
-damped, over the hit recordings, with synthesised crack and scrape.
+layers added. slash_* is a sharp steel clang: the weapon impact recordings (parry), thinned
+and damped hard so they do not ring, with synthesised clang, click and scrape.
 
 Sound effects: CC0 1.0 (public domain). No credit is required; this list records
 where each came from. All were cut, layered and level-matched for this game.

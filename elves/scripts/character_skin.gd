@@ -16,9 +16,10 @@ var solid := false       # paint the armour flat instead of tinting the skin
 var posed := false       # kneeling, bowing or limp: no more walking
 var flying := false      # set by the model; she ducks while in flight
 var dashing := false     # set by the model; a dash uses the jump animation
+var airborne := false    # set by the model; off the ground, however it got there
+var velocity := Vector3.ZERO  # set by the model; how the body is really moving
 
 var _player: AnimationPlayer
-var _last_at := Vector3.ZERO
 var _busy := 0.0  # seconds left of an attack or flinch
 var _fly_clips := {}  # clip name -> the ducking one that replaces it in flight
 
@@ -175,13 +176,11 @@ func _add(parent: Node3D, bone: Transform3D, mesh: Mesh, colour: Color, at: Vect
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	var moved := (global_position - _last_at) / delta
-	_last_at = global_position
 	_busy -= delta
 	if posed or _busy > 0.0:
 		return
-	var flat := Vector3(moved.x, 0, moved.z)
-	if dashing or (not flying and absf(moved.y) > 1.5):  # dashing or jumping
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if dashing or (not flying and airborne):  # dashing, jumping or falling
 		_player.play("Jog_Fwd", 0.15, 0.15)  # legs nearly still in the air
 	elif flying:  # hovering or crossing the ground, ducked and with no steps
 		_player.play(_fly_clips.get("Idle", "Idle"), 0.2)

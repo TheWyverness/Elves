@@ -394,7 +394,8 @@ func _add_cavern() -> void:
 
 ## One object, not the arena's mirrored two.
 func _add_pair(mesh: Mesh, shape: Shape3D, material: Material,
-		at: Vector2, lift: float, degrees: float, shadow := true) -> void:
+		at: Vector2, lift: float, degrees: float, shadow := true, scale := 1.0) -> void:
 	var place := Vector3(at.x, height_at(at.x, at.y) + lift, at.y)
 	var basis := Basis(Vector3.UP, deg_to_rad(degrees))
-	_add_body(mesh, shape, material, Transform3D(basis, place), shadow)
+	_add_body(mesh, shape, material,
+			Transform3D(basis.scaled(Vector3.ONE * scale), place), shadow)
