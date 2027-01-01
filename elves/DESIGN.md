@@ -192,7 +192,7 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 | Defense | The same arena; enemies arrive in waves | Cinder hollow (3 waves), Scorched shrine (3), Sunken crypt (4), Blood altar (4) |
 | Exploration | Open country; enemies camp, patrol and lie in ambush | Broken watchtower (3 camps, 1 patrol, 1 ambush), Sulphur pits (3, 1, 1), Wyrm's maw (3, 1, 2), Ember mine (5, 2, 2) |
 
-Every battle on Demon Mountain is in the lava cavern or the dungeon.
+Every battle on Demon Mountain is under the open Brimstone sky, in the lava cavern or in the dungeon.
 
 ## World map
 A map 3600 × 2400 map units, drawn in code (`scripts/world/world_map_art.gd`, `world_map.gdshader`). Drag to move it; the wheel, trackpad or + and − zoom, from the whole world to 1.6×. It opens on the Demon Fortress, and the **Demon Fortress** button returns there. Zoomed far out, only the fortress and capitals are named. Places, roads and sea routes are listed in `scripts/world/locations.gd`.
@@ -239,13 +239,14 @@ Circle of radius 22, generated for each match from a biome and a seed (`scripts/
 |---|---|---|---|
 | Meadow | Outdoors, hills | Walls, crates, boulders, trees | Training yard, Oakhaven |
 | Desert | Outdoors, hills | Walls, boulders, cacti, pillars | Silverport |
-| Snow | Outdoors, hills | Walls, boulders, pines, ruins (`scripts/ruins.gd`) | Broken watchtower |
+| Snow | Outdoors, hills | Walls, boulders, pines, ruins (`scripts/ruins.gd`) | Random picks only |
+| Brimstone | Outdoors, hills, smoke-filled sky, sun 20° up | Walls, boulders, obsidian spikes, pillars | Duelling ground, Cinder hollow, Broken watchtower, Ashfall crossing, Bone bridge, Sulphur gate, Sulphur pits, the four passes |
 | Dungeon | Indoors, flat | Walls, crates, pillars | Sunken crypt, Obsidian keep |
-| Lava cavern | Indoors, low hills | Boulders, obsidian spikes, pillars | Ember mine |
+| Lava cavern | Indoors, low hills | Boulders, obsidian spikes, pillars | Ember mine, Wyrm's maw |
 
-The Duelling ground, Co-op and Versus pick a biome at random. Lava is scenery and does no damage.
+Co-op and Versus pick a biome at random. Lava is scenery and does no damage.
 
-Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has a photographed sky (CC0, `assets/environment/CREDITS.txt`). Outdoors the sun is light orange, 15° above the horizon and mostly side on to the two starting sides. Shadows are cool blue and long, and soften the further they fall from what casts them. The sky’s photographed sun is dimmed and the low one drawn in its place (`scripts/low_sun_sky.gdshader`). Without that folder the flat colours and the plain sky come back.
+Ground, walls, rocks, crates and trunks are textured, and each outdoor biome has a photographed sky (CC0, `assets/environment/CREDITS.txt`). Outdoors the sun is light orange, 15° above the horizon (20° in Brimstone) and mostly side on to the two starting sides. Shadows are cool blue and long, and soften the further they fall from what casts them. The sky’s photographed sun is dimmed and the low one drawn in its place (`scripts/low_sun_sky.gdshader`). Brimstone turns the photographed sky to volcanic smoke, and its ground has sulphur stains and glowing cracks (`scripts/brimstone_ground.gdshader`), which do no damage. Without that folder the flat colours and the plain sky come back.
 
 ## Crystals
 The one in-game currency. It buys stat ranks. It is gained by exploring the world and defeating enemies. So far only winning a duel or co-op match gives Crystals (50 per player); exploration is not built yet.

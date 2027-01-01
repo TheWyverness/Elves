@@ -203,7 +203,7 @@ func _add_haze() -> void:
 		_environment.ambient_light_energy = 1.4  # lamps are far apart in here
 	_environment.fog_sky_affect = 0.3
 	_environment.fog_light_color = Color(0.06, 0.03, 0.04) if _look.indoor \
-			else Color(0.6, 0.66, 0.74)
+			else _look.get("haze", Color(0.6, 0.66, 0.74))
 
 
 func _add_ground() -> void:
@@ -339,10 +339,7 @@ func _add_border() -> void:
 		var at := Vector2.from_angle(TAU * (i + _random.randf_range(-0.3, 0.3)) / 70.0) \
 				* _random.randf_range(play_radius + 7.0, play_radius + 18.0)
 		var size := _random.randf_range(1.1, 1.8)
-		if biome == "desert":
-			_cactus(at, size, _random.randf() * 360.0)
-		else:
-			_tree(at, size, false)
+		_scenery(at, size)
 
 
 ## Indoors: walls, a ceiling, lamps, and lava pools where there is lava.

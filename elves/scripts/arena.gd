@@ -17,6 +17,7 @@ const SKIES := "res://assets/environment/sky/%s_2k.hdr"
 const LowSunSky := preload("res://scripts/low_sun_sky.gdshader")
 const Trees := preload("res://scripts/trees.gd")
 const Ruins := preload("res://scripts/ruins.gd")
+const BrimstoneGround := preload("res://scripts/brimstone_ground.gdshader")
 
 ## The outdoor sun: low in the evening, mostly side on so that neither side of an
 ## arena has to stare into it. Shadows are filled with cool blue light.
@@ -63,6 +64,16 @@ const BIOMES := {
 		"ground_art": ["cobblestone_floor_08", 3.0, Color(0.65, 0.63, 0.68)],
 		"stone_art": ["castle_wall_varriation", 3.0, Color(0.75, 0.72, 0.78)],
 		"rock_art": ["dark_rock", 3.0, Color.WHITE]},
+	# Demon Mountain under the open sky: ash, dark rock, sulphur and glowing cracks.
+	"brimstone": {"indoor": false, "hills": 2.0, "cover": ["wall", "boulder", "spike", "pillar"],
+		"ground": Color(0.2, 0.15, 0.13), "stone": Color(0.31, 0.23, 0.22),
+		"rock": Color(0.23, 0.17, 0.16), "trim": Color(0.1, 0.07, 0.11),
+		"plant": Color(0.2, 0.2, 0.2),
+		"sky": "kloofendal_48d_partly_cloudy_puresky", "photo_sun": Vector2(0.595, 0.234), "fill": 0.7, "sun": 2.8,
+		"sun_elevation": 20.0, "smoke": 0.85, "haze": Color(0.42, 0.18, 0.11),
+		"ground_art": ["burned_ground_01", 4.0, Color(0.62, 0.52, 0.5)],
+		"stone_art": ["dark_rock", 3.0, Color(1.4, 1.1, 1.0)],
+		"rock_art": ["dark_rock", 3.0, Color(1.15, 0.92, 0.85)]},
 	"lava": {"indoor": true, "hills": 1.6, "cover": ["boulder", "spike", "pillar"],
 		"ground": Color(0.17, 0.12, 0.11), "stone": Color(0.27, 0.2, 0.2),
 		"rock": Color(0.2, 0.13, 0.12), "trim": Color(0.1, 0.07, 0.11),
@@ -92,7 +103,7 @@ var _random := RandomNumberGenerator.new()
 var _look: Dictionary
 var _taken: Array = []  # [centre, radius] of each piece of cover and its twin
 var _environment: Environment
-var _ground: StandardMaterial3D
+var _ground: Material
 var _stone: StandardMaterial3D
 var _rock: StandardMaterial3D
 var _trim: StandardMaterial3D
@@ -126,8 +137,25 @@ func _prepare() -> void:
 	_rock = _textured(_look.rock_art, _look.rock)
 	_wood = _textured(["weathered_planks", 1.4, Color.WHITE], _look.trim)
 	_bark = _textured(["pine_bark", 1.5, Color.WHITE], Color(0.28, 0.18, 0.11))
+	if biome == "brimstone":
+		_ground = _brimstone_ground()
 	_trim = _material(_look.trim)
 	_plant = _material(_look.plant)
+
+
+## Ash with sulphur stains and glowing cracks, drawn by a shader so that they
+## follow the hills. For show only: they do no damage.
+func _brimstone_ground() -> Material:
+	var art: Array = _look.ground_art
+	if not ResourceLoader.exists(TEXTURES % [art[0], "diff"]):
+		return _material(_look.ground)
+	var material := ShaderMaterial.new()
+	material.shader = BrimstoneGround
+	for map: Array in [["albedo_map", "diff"], ["normal_map", "nor_gl"], ["rough_map", "rough"]]:
+		material.set_shader_parameter(map[0], load(TEXTURES % [art[0], map[1]]))
+	material.set_shader_parameter("tint", art[2])
+	material.set_shader_parameter("metres", art[1])
+	return material
 
 
 ## Height of the ground at a point on the map (x, z).
@@ -186,6 +214,7 @@ func _add_environment() -> void:
 			material.shader = LowSunSky
 			material.set_shader_parameter("panorama", load(panorama))
 			material.set_shader_parameter("photo_sun", _look.photo_sun)
+			material.set_shader_parameter("smoke", _look.get("smoke", 0.0))
 			sky.sky_material = material
 		else:
 			sky.sky_material = ProceduralSkyMaterial.new()  # draws the sun itself
@@ -198,7 +227,7 @@ func _add_environment() -> void:
 		environment.ambient_light_color = SHADE_COLOUR
 		environment.ambient_light_energy = _look.fill
 		environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		sun.rotation_degrees = Vector3(-SUN_ELEVATION, SUN_TURN, 0)
+		sun.rotation_degrees = Vector3(-_look.get("sun_elevation", SUN_ELEVATION), SUN_TURN, 0)
 		sun.light_color = SUN_COLOUR
 		sun.light_energy = _look.sun
 		sun.light_angular_distance = SUN_SOFTNESS
@@ -243,6 +272,7 @@ func _add_ground() -> void:
 		_environment.fog_aerial_perspective = 1.0  # fade into the sky's colours
 		_environment.fog_sun_scatter = 0.15
 		_environment.fog_sky_affect = 0.0
+		_environment.fog_light_color = _look.get("haze", _environment.fog_light_color)
 
 	# A ring marking the edge of the fighting area
 	var ring := TorusMesh.new()
@@ -328,10 +358,39 @@ func _add_outer_ring() -> void:
 		var angle := PI * (i + _random.randf_range(-0.3, 0.3)) / 22.0
 		var at := Vector2.from_angle(angle) * _random.randf_range(29.0, 35.0)
 		var size := _random.randf_range(1.0, 1.5)
-		if biome == "desert":
+		_scenery(at, size)
+	if biome == "brimstone":
+		_add_peaks()
+
+
+## What stands beyond the edge of an outdoor map.
+func _scenery(at: Vector2, size: float) -> void:
+	match biome:
+		"desert":
 			_cactus(at, size, _random.randf() * 360.0)
-		else:
+		"brimstone":
+			# Ragged clumps of obsidian, no two the same height.
+			for i in 3:
+				_spike(at + Vector2.from_angle(_random.randf() * TAU) * i,
+						size * _random.randf_range(0.5, 2.0) / (1.0 + 0.4 * i))
+		_:
 			_tree(at, size, false)
+
+
+## Volcanic peaks on the skyline, low enough that the 20 degree sun clears them.
+func _add_peaks() -> void:
+	# Unlit, so the blue fill does not turn them grey. The haze still fades them.
+	var dark := _material(Color(0.13, 0.055, 0.05))
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in 9:
+		var at := Vector2.from_angle(PI * (i + _random.randf_range(-0.3, 0.3)) / 9.0) \
+				* _random.randf_range(150.0, 230.0)
+		var peak := CylinderMesh.new()
+		peak.height = at.length() * _random.randf_range(0.12, 0.25)
+		peak.bottom_radius = peak.height * _random.randf_range(1.2, 1.9)
+		peak.top_radius = peak.bottom_radius * 0.12
+		peak.radial_segments = 11
+		_add_pair(peak, null, dark, at, peak.height / 2.0 - 1.0, 0.0, false)
 
 
 ## Walls, ceiling and lamps.
