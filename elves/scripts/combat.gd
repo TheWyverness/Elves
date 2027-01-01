@@ -27,6 +27,9 @@ static func roll_damage(damage: float, attacker: Node3D, can_crit: bool,
 		momentum := false) -> Array:
 	if momentum:
 		damage *= MOMENTUM_MULTIPLIER
+	var focus: Variant = attacker.get("focus_left") if attacker else null
+	if focus != null and focus > 0.0:
+		damage *= 1.0 + attacker.focus_bonus
 	var stats: Variant = attacker.get("stats") if attacker else null
 	if can_crit and stats != null and randf() < stats.crit_chance:
 		return [damage * stats.crit_damage, true]

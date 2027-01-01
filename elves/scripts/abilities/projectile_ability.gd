@@ -24,8 +24,12 @@ func is_useful(_caster: Node3D, distance: float) -> bool:
 
 
 func use(caster: Node3D, aim_point: Vector3) -> void:
+	_launch(Arrow.new(), caster, aim_point)
+
+
+## Sends this spell on its way. spell is an arrow.gd or one that extends it.
+func _launch(spell: Arrow, caster: Node3D, aim_point: Vector3) -> void:
 	var from := Combat.muzzle(caster)
-	var spell := Arrow.new()
 	spell.shooter = caster
 	spell.momentum = caster.has_momentum()
 	spell.damage = damage * caster.ability_power

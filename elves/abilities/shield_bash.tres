@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Shield bash"
+affinity = "Melee"
 colour = Color(0.15, 0.45, 1, 1)
 cooldown = 9.0
 sound = "bash"

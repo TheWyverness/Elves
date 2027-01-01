@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/multi_shot_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Multi shot"
+affinity = "Archery"
+colour = Color(0.55, 0.9, 0.3, 1)
+cooldown = 7.0
+sound = "shot"
+ai_windup = 0.35
+knockback = 0.3
+damage = 7.0
+arrows = 5
+spread_degrees = 30.0
+speed = 30.0
+max_range = 25.0

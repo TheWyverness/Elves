@@ -1,0 +1,18 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/fireball_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fireball"
+affinity = "Fire"
+colour = Color(1, 0.35, 0.05, 1)
+cooldown = 9.0
+sound = "fire"
+ai_windup = 0.45
+damage = 22.0
+speed = 18.0
+max_range = 26.0
+radius = 0.4
+slow_time = 0.0
+blast_radius = 3.5

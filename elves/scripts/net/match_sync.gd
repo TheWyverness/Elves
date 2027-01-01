@@ -60,7 +60,7 @@ func _send_state() -> void:
 	var shots := []
 	for shot: Arrow in get_tree().get_nodes_in_group("projectiles"):
 		shots.append([shot.net_id, shot.global_position, shot.direction,
-				shot.is_spell, shot.colour, shot.radius, shot.magic])
+				shot.is_spell, shot.colour, shot.radius, shot.magic, shot.look])
 	session.send(["state", match_id, fighters, shots, Replicator.take()])
 
 
@@ -84,6 +84,7 @@ func _apply_state(fighters: Array, shots: Array, events: Array) -> void:
 		shot.colour = data[4]
 		shot.radius = data[5]
 		shot.magic = data[6]
+		shot.look = data[7]
 		match_node.add_child(shot)
 		_shots[id] = shot
 	for id: int in _shots.keys():
@@ -109,6 +110,14 @@ func _play(event: Array) -> void:
 			Effects.show_rain(match_node, event[1], event[2], event[3])
 		"bolt":
 			Effects.show_bolt(match_node, event[1], event[2], event[3])
+		"blast":
+			Effects.show_blast(match_node, event[1], event[2], event[3])
+		"ice":
+			Effects.show_ice(match_node, event[1], event[2], event[3])
+		"surge":
+			Effects.show_surge(match_node, event[1], event[2], event[3], event[4])
+		"motes":
+			Effects.show_motes(match_node, event[1], event[2], event[3])
 		"dash":
 			var effects := DashEffects.new()
 			effects.position = event[1]

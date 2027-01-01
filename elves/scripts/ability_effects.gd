@@ -33,6 +33,85 @@ static func rain(context: Node3D, at: Vector3, radius: float, colour: Color) -> 
 	Replicator.record(["rain", at, radius, colour])
 
 
+## A fiery explosion filling a sphere.
+static func blast(context: Node3D, at: Vector3, radius: float, colour: Color) -> void:
+	show_blast(context.get_parent(), at, radius, colour)
+	Replicator.record(["blast", at, radius, colour])
+
+
+## Spikes of ice falling inside a circle.
+static func ice(context: Node3D, at: Vector3, radius: float, colour: Color) -> void:
+	show_ice(context.get_parent(), at, radius, colour)
+	Replicator.record(["ice", at, radius, colour])
+
+
+## A broad straight torrent of lightning.
+static func surge(context: Node3D, from: Vector3, to: Vector3, radius: float, colour: Color) -> void:
+	show_surge(context.get_parent(), from, to, radius, colour)
+	Replicator.record(["surge", from, to, radius, colour])
+
+
+## Sparks rising round a spot, for auras and boons.
+static func motes(context: Node3D, at: Vector3, radius: float, colour: Color) -> void:
+	show_motes(context.get_parent(), at, radius, colour)
+	Replicator.record(["motes", at, radius, colour])
+
+
+static func show_blast(parent: Node, at: Vector3, radius: float, colour: Color) -> void:
+	Vfx.fade(Vfx.sprite(parent, at, Vfx.GLOW, colour, radius * 2.4), LIFETIME)
+	Vfx.fade(Vfx.sprite(parent, at, Vfx.SCORCH, colour, radius * 1.6), LIFETIME)
+	for texture: Texture2D in [Vfx.FLAME, Vfx.WISP]:
+		Vfx.particles(parent, at, texture, colour, 30, 0.45, 1.2, radius / 0.45)
+	var circle := Vfx.decal(parent, Vector3(at.x, at.y - 0.6, at.z), Vfx.RUNES, colour, radius * 2.0)
+	Vfx.fade(circle, LIFETIME)
+
+
+static func show_ice(parent: Node, at: Vector3, radius: float, colour: Color) -> void:
+	Vfx.fade(Vfx.decal(parent, at + Vector3.UP * 0.08, Vfx.SWIRL, colour, radius * 2.0), LIFETIME)
+	var frost := StandardMaterial3D.new()
+	frost.albedo_color = Color(0.7, 0.92, 1.0, 0.85)
+	frost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	frost.emission_enabled = true
+	frost.emission = Color(0.15, 0.4, 0.6)
+	frost.roughness = 0.15
+	var spike := CylinderMesh.new()
+	spike.top_radius = 0.14
+	spike.bottom_radius = 0.0  # point down
+	spike.height = 1.1
+	spike.radial_segments = 6
+	for i in 14:
+		var spot := Vector2.from_angle(randf() * TAU) * radius * sqrt(randf())
+		var node := Vfx.mesh_node(parent, spike, frost,
+				at + Vector3(spot.x, randf_range(4.0, 7.0), spot.y))
+		var tween := node.create_tween()
+		tween.tween_property(node, "position:y", at.y + 0.4, randf_range(0.2, 0.35)) \
+				.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tween.tween_interval(0.25)
+		tween.tween_callback(node.queue_free)
+	Vfx.particles(parent, at + Vector3.UP * 0.3, Vfx.STAR, colour, 24, 0.5, 0.25, radius)
+
+
+static func show_surge(parent: Node, from: Vector3, to: Vector3, radius: float,
+		colour: Color) -> void:
+	var core := Vfx.beam(parent, from, to, colour, radius * 1.6)
+	core.create_tween().tween_callback(core.queue_free).set_delay(LIFETIME * 0.4)
+	var way := from.direction_to(to)
+	var side := way.cross(Vector3.UP).normalized()
+	var up := side.cross(way)
+	for i in 5:
+		var spread := Vector2.from_angle(i * TAU / 5.0) * radius * 0.75
+		var offset := side * spread.x + up * spread.y
+		show_bolt(parent, from, to + offset, colour)
+
+
+static func show_motes(parent: Node, at: Vector3, radius: float, colour: Color) -> void:
+	var sparks := Vfx.particles(parent, at + Vector3.UP * 0.2, Vfx.STAR, colour, 14, 0.6, 0.22,
+			0.5, Vector3.UP * 3.0)
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = radius
+	Vfx.fade(Vfx.decal(parent, at + Vector3.UP * 0.1, Vfx.RUNES, colour, radius * 2.0), LIFETIME)
+
+
 ## A jagged line of lightning between two points.
 static func bolt(context: Node3D, from: Vector3, to: Vector3, colour: Color) -> void:
 	show_bolt(context.get_parent(), from, to, colour)

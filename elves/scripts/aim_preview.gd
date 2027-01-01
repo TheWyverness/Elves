@@ -22,6 +22,13 @@ const EMBLEMS := {
 	"shield_bash": preload("res://assets/vfx/aim/emblem_shield_bash.png"),
 	"chain_lightning": preload("res://assets/vfx/aim/emblem_chain_lightning.png"),
 	"resurrection": preload("res://assets/vfx/aim/emblem_resurrection.png"),
+	"multi_shot": preload("res://assets/vfx/aim/emblem_multi_shot.png"),
+	"fireball": preload("res://assets/vfx/aim/emblem_fireball.png"),
+	"blizzard": preload("res://assets/vfx/aim/emblem_blizzard.png"),
+	"magic_missile": preload("res://assets/vfx/aim/emblem_magic_missile.png"),
+	"lightning": preload("res://assets/vfx/aim/emblem_lightning.png"),
+	"war_cry": preload("res://assets/vfx/aim/emblem_war_cry.png"),
+	"ember_aura": preload("res://assets/vfx/aim/emblem_ember_aura.png"),
 }
 const PLAIN_EMBLEM := preload("res://assets/vfx/aim/emblem_ward.png")
 
@@ -75,7 +82,7 @@ func show_path(caster: Node3D, spell: Resource, aim_point: Vector3) -> void:
 	if not wall.is_empty():
 		to = wall.position
 	var target := Combat.first_target(caster, from, to, spell.radius, caster)
-	if target:
+	if target and not spell.get("pierces"):
 		to = from + direction * from.distance_to(target.global_position + Vector3.UP)
 
 	# Brighter when the shot would land on someone.

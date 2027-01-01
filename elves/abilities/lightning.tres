@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/lightning_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lightning"
+affinity = "Electric"
+colour = Color(0.3, 0.7, 1, 1)
+cooldown = 12.0
+sound = "zap"
+ai_windup = 0.65
+locks_aim = true
+damage = 24.0
+max_range = 22.0
+radius = 1.3

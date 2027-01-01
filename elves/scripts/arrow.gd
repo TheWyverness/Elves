@@ -26,6 +26,7 @@ var magic := false        # a prism's shard: an arrow in all but looks
 var can_crit := false     # basic attacks only, and stays so when reflected
 var momentum := false     # set when loosed; a parry takes it away
 var colour := Color.WHITE
+var look := ""            # "fireball" or "missile" for spells that are not a plain orb
 var direction := Vector3.FORWARD
 
 var _travelled := 0.0
@@ -38,7 +39,13 @@ func _ready() -> void:
 	_last_id += 1
 	net_id = _last_id
 	_point_along_path()
-	if is_spell:
+	if look == "fireball":
+		_add_orb(radius * 4.5, colour, Vfx.FLAME)
+		Vfx.particles(self, Vector3.ZERO, Vfx.SMOKE, Color(0.9, 0.25, 0.05), 20, 0.5, 0.7, 0.8,
+				Vector3.UP, false)
+	elif look == "missile":
+		_add_orb(radius * 3.0, colour, Vfx.SPARK)
+	elif is_spell:
 		# A blazing or freezing orb shedding embers or frost.
 		_add_orb(radius * 3.5, colour, Vfx.FLAME if slow_time <= 0.0 else Vfx.STAR)
 	elif magic:
@@ -50,6 +57,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_guide(delta)
 	var step := minf(speed * delta, max_range - _travelled)
 	var from := global_position
 	var to := from + direction * step
@@ -72,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		set_physics_process(false)  # stick where it landed
 		get_tree().create_timer(STUCK_TIME).timeout.connect(queue_free)
 	elif not wall.is_empty() or _travelled >= max_range:
-		queue_free()
+		_finish(null)
 
 
 ## Moves a guest's copy to where the host has it.
@@ -84,6 +92,7 @@ func show_at(at: Vector3, heading: Vector3) -> void:
 
 
 func _hit(target: Node3D) -> void:
+	var fired_by := shooter
 	var result: Combat.Result = target.take_hit(damage, shooter, -direction, true, push, can_crit,
 			momentum, Combat.Blow.BLAST if is_spell else Combat.Blow.PIERCE)
 	if result == Combat.Result.PARRIED:
@@ -92,12 +101,29 @@ func _hit(target: Node3D) -> void:
 		momentum = false
 		speed *= REFLECT_SPEED_MULTIPLIER
 		_travelled = 0.0
+		_on_reflected(fired_by)
 		_point_along_path()
 		reset_physics_interpolation()
 		return
 	if result == Combat.Result.HIT and slow_time > 0.0:
 		target.slow(slow_time)
+	_finish(target)
+
+
+## Steers a shot in flight. Homing spells replace this.
+func _guide(_delta: float) -> void:
+	pass
+
+
+## The shot has struck something, or run out of range. struck is the fighter it
+## met, if any. An exploding spell replaces this.
+func _finish(_struck: Node3D) -> void:
 	queue_free()
+
+
+## It was parried: "shooter" is now whoever parried it.
+func _on_reflected(_fired_by: Node3D) -> void:
+	pass
 
 
 func _point_along_path() -> void:

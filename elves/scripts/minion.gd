@@ -197,6 +197,8 @@ func _think(delta: float) -> void:
 	if caster.winding_up:
 		if caster.winding_up.is_aimed():
 			aim_point = _predict(caster.winding_up.speed)
+		elif caster.winding_up.locks_aim:
+			aim_point = _locked_aim
 		return
 	if not caster.slots.is_empty():
 		_ability_wait -= delta

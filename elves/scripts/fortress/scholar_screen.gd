@@ -149,7 +149,7 @@ func _ability_rows(column: VBoxContainer) -> void:
 	for slot in 3:
 		var picker := _row(column, "QER"[slot])
 		for ability in Caster.ALL:
-			picker.add_item("%s (%d s)" % [ability.display_name, ability.cooldown])
+			picker.add_item("%s · %s (%d s)" % [ability.display_name, ability.affinity, ability.cooldown])
 		picker.select(profile.loadout[slot])
 		picker.item_selected.connect(_pick_ability.bind(slot))
 		_abilities.append(picker)

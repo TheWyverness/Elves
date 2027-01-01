@@ -21,7 +21,11 @@ Copied from github.com/game-icons/icons (game-icons.net).
     emblem_cleave (claw-slashes), emblem_ground_slam (quake-stomp),
     emblem_arrow_rain (arrow-cluster), emblem_inferno (flame-spin),
     emblem_chain_lightning (lightning-branches),
-    emblem_resurrection (angel-wings)
+    emblem_resurrection (angel-wings),
+    emblem_multi_shot (striking-arrows), emblem_fireball (bright-explosion),
+    emblem_blizzard (snowing), emblem_magic_missile (missile-swarm),
+    emblem_lightning (focused-lightning), emblem_war_cry (shouting),
+    emblem_ember_aura (fire-ring)
   Icons by Delapouite (delapouite.com), CC BY 3.0:
     emblem_shield_bash (shield-bash), emblem_ward (triquetra)
 ring_streaks.png: CC0. "Light Masks" by Kenney (kenney.nl), made white-on-clear

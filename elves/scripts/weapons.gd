@@ -8,6 +8,9 @@ const Arrow := preload("res://scripts/arrow.gd")
 
 const SWAP_TIME := 0.25
 
+# The affinity of each basic attack.
+const AFFINITIES := {"blade": "Melee", "bow": "Archery", "prism": "Arcane"}
+
 const BLADE_DAMAGE := 11.0
 const BLADE_INTERVAL := 0.8
 const BLADE_RANGE := 2.8

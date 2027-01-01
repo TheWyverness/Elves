@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/magic_missile_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Magic missile"
+affinity = "Arcane"
+colour = Color(0.95, 0.3, 0.9, 1)
+cooldown = 7.0
+sound = "prism_shot"
+ai_windup = 0.35
+knockback = 0.8
+damage = 16.0
+speed = 16.0
+turn_rate = 3.0
+max_range = 45.0

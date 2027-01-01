@@ -5,6 +5,8 @@ extends "res://scripts/abilities/ability.gd"
 const Arena := preload("res://scripts/arena.gd")
 const Effects := preload("res://scripts/ability_effects.gd")
 const Zone := preload("res://scripts/abilities/damage_zone.gd")
+const Combat := preload("res://scripts/combat.gd")
+const Sound := preload("res://scripts/sound.gd")
 
 @export var damage := 8.0  # per volley
 @export var volleys := 3
@@ -12,6 +14,17 @@ const Zone := preload("res://scripts/abilities/damage_zone.gd")
 @export var interval := 0.45
 @export var radius := 3.5
 @export var max_range := 18.0
+@export var slow_time := 0.0  # on each unblocked volley
+
+
+## What one volley looks and sounds like.
+func volley_effects(caster: Node3D, at: Vector3) -> void:
+	Effects.rain(caster, at, radius, colour)
+	Sound.play("shot")
+
+
+func blow() -> Combat.Blow:
+	return Combat.Blow.PIERCE
 
 
 func is_held() -> bool:

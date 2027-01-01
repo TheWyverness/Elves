@@ -95,12 +95,23 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 - The shield can be raised again 0.35 s after lowering it.
 - Parry: a hit landing within the parry window after raising the shield. Costs no charge, stuns a melee attacker for 0.7 s, or reflects a projectile at 1.3× speed.
 
+## Affinities
+Every basic attack and ability has exactly one affinity. **Any new one must be given an affinity**, both here and in the game (an ability's `affinity` in its `.tres`; basic attacks in `scripts/weapons.gd`). It is shown above the HUD slots and in the ability pickers. So far it is a label only: it changes no damage.
+
+| Affinity | For |
+|---|---|
+| Melee | Blade and body blows |
+| Archery | Arrows |
+| Arcane | Non-elemental magic |
+| Fire, Ice, Electric | Elemental magic |
+| Focus | Buffs, auras and other support |
+
 ## Basic attacks
-| Weapon | Base damage | Base cooldown | Reach |
-|---|---|---|---|
-| Blade | 11 | 0.8 s | Range 2.8, 132° arc, 0.2 s wind-up, live for 0.22 s, hits one enemy |
-| Bow | 9 | 1.0 s | Arrow speed 30, range 40, radius 0.12 |
-| Prism | 9 | 1.0 s | Magic shard speed 30, range 40, radius 0.12 |
+| Weapon | Affinity | Base damage | Base cooldown | Reach |
+|---|---|---|---|---|
+| Blade | Melee | 11 | 0.8 s | Range 2.8, 132° arc, 0.2 s wind-up, live for 0.22 s, hits one enemy |
+| Bow | Archery | 9 | 1.0 s | Arrow speed 30, range 40, radius 0.12 |
+| Prism | Arcane | 9 | 1.0 s | Magic shard speed 30, range 40, radius 0.12 |
 
 The **Prism** is the magical ranged weapon. Its shard follows every arrow rule (crits, momentum, block, parry and reflect, cover, sticking where it lands, how a beaten minion falls) and differs only in looks and sound. The Prism is a sphere of red magic circled by rune hoops and crystal splinters, and its shot is a smaller one with a wake. They are red, so that they are not read as a rarity colour. A hero uses it by equipping a Prism in the Ranged slot; with that slot empty she or he has the basic Bow.
 
@@ -119,18 +130,28 @@ Any damaging basic attack or ability, spells included, deals **+20% damage** whe
 ## Abilities
 Any character can put any ability in any slot.
 
-| Ability | Cooldown | Effect | AI wind-up |
-|---|---|---|---|
-| Firebolt | 5 s | 22 damage, speed 24, range 24, radius 0.35 | 0.3 s |
-| Frost lance | 7 s | 14 damage, speed 34, range 30, radius 0.22, slows for 2.5 s | 0.25 s |
-| Cleave | 6 s | 26 damage split evenly among the enemies hit, range 3.8, 180° arc | 0.4 s |
-| Ground slam | 9 s | 20 damage, radius 4.5, stuns 0.7 s, misses airborne targets | 0.55 s |
-| Arrow rain | 10 s | 3 volleys of 8 on a circle of radius 3.5, up to 18 away, after 0.6 s | 0.45 s |
-| Inferno | 10 s | 60° cone, range 5, 3 burns of 8 over 1 s; follows the aim | 0.45 s |
-| Shield bash | 9 s | 12 damage, range 2.4, 100° arc, stuns 0.9 s, large knockback | 0.3 s |
-| Chain lightning | 8 s | 18 damage, range 13, 40° aim cone, leaps up to 6 to 3 more (×0.7 each) | 0.35 s |
-| Resurrection | 60 s | Raises every fallen allied minion in a circle of radius 5, up to 18 away, at full health | Not used by the AI |
+| Ability | Affinity | Cooldown | Effect | AI wind-up |
+|---|---|---|---|---|
+| Firebolt | Fire | 5 s | 22 damage, speed 24, range 24, radius 0.35 | 0.3 s |
+| Frost lance | Ice | 7 s | 14 damage, speed 34, range 30, radius 0.22, slows for 2.5 s | 0.25 s |
+| Cleave | Melee | 6 s | 26 damage split evenly among the enemies hit, range 3.8, 180° arc | 0.4 s |
+| Ground slam | Melee | 9 s | 20 damage, radius 4.5, stuns 0.7 s, misses airborne targets | 0.55 s |
+| Arrow rain | Archery | 10 s | 3 volleys of 8 on a circle of radius 3.5, up to 18 away, after 0.6 s | 0.45 s |
+| Inferno | Fire | 10 s | 60° cone, range 5, 3 burns of 8 over 1 s; follows the aim | 0.45 s |
+| Shield bash | Melee | 9 s | 12 damage, range 2.4, 100° arc, stuns 0.9 s, large knockback | 0.3 s |
+| Chain lightning | Electric | 8 s | 18 damage, range 13, 40° aim cone, leaps up to 6 to 3 more (×0.7 each) | 0.35 s |
+| Resurrection | Focus | 60 s | Raises every fallen allied minion in a circle of radius 5, up to 18 away, at full health | Not used by the AI |
+| Multi shot | Archery | 7 s | 5 arrows of 7 in a 30° fan, speed 30, range 25; several can hit one target up close | 0.35 s |
+| Fireball | Fire | 9 s | 22 damage, speed 18, range 26; bursts on impact or at full range, 22 to others within 3.5; cover shields | 0.45 s |
+| Blizzard | Ice | 14 s | 4 volleys of 6 on a circle of radius 4, up to 18 away, after 0.7 s; each slows for 1 s | 0.5 s |
+| Magic missile | Arcane | 7 s | 16 damage, speed 16, homes on the nearest enemy hero, else the nearest minion; turns 3 rad/s | 0.35 s |
+| Lightning | Electric | 12 s | 24 damage, instant beam 22 long and 2.6 wide, passes through everyone; stopped by cover and ground | 0.65 s |
+| War cry | Focus | 18 s | Caster and allies within 8 deal +25% damage for 6 s; does not stack | 0.3 s |
+| Ember aura | Focus | 16 s | Follows the caster: 6 burns of 5, one a second, radius 3.5 | 0.4 s |
 
+- Each Multi shot arrow, Blizzard volley and Ember aura burn is also a separate hit. Parrying Blizzard, Lightning, Ember aura or a Fireball’s splash does not stun the caster. A parried Fireball (direct hit) or Magic missile flies back, and the missile homes on its caster.
+- Lightning shows a path while held, and Multi shot and Blizzard their area. Magic missile, War cry and Ember aura cast on the press. A computer fighter fixes Lightning’s aim when its wind-up starts, so step aside.
+- Neither a stun nor the shield puts Ember aura out. War cry’s boost covers all damage, basic attacks included; a minion’s War cry is weaker, like its other abilities.
 - Each Arrow rain volley and Inferno burn is a separate hit, so each one blocked costs a charge.
 - Parrying Arrow rain, Inferno or Chain lightning stops that hit but does not stun the caster.
 - Raising the shield or being stunned puts Inferno out. A block or parry ends a lightning chain.

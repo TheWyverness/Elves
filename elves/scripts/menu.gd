@@ -37,7 +37,7 @@ func _ready() -> void:
 		var picker := OptionButton.new()
 		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for ability in Caster.ALL:
-			picker.add_item(ability.display_name)
+			picker.add_item("%s · %s" % [ability.display_name, ability.affinity])
 		picker.select(loadout[slot])
 		picker.item_selected.connect(_pick.bind(slot))
 		row.add_child(picker)

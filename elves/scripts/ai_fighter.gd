@@ -39,6 +39,7 @@ var _block_left := 0.0
 var _block_delay := -1.0
 var _seen := {}             # arrows and spells already reacted to
 var _saw_swing := false
+var _locked_aim := Vector3.ZERO  # for abilities that fix their aim
 
 
 func _ready() -> void:
@@ -88,6 +89,8 @@ func _think(delta: float) -> void:
 	if caster.winding_up:
 		if caster.winding_up.is_aimed():
 			aim_point = _predict(caster.winding_up.speed)
+		elif caster.winding_up.locks_aim:
+			aim_point = _locked_aim
 		return
 
 	_ability_wait -= delta
@@ -233,6 +236,7 @@ func _start_ability(distance: float) -> void:
 		_ability_wait = 0.5
 		return
 	weapons.cancel()
+	_locked_aim = target.global_position + Vector3.UP
 	caster.begin_windup(options.pick_random())
 	_ability_wait = randf_range(ABILITY_DELAY.x, ABILITY_DELAY.y)
 

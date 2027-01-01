@@ -3,6 +3,8 @@ extends Resource
 ## Resources are shared, so cooldowns are kept by the caster, not in here.
 
 @export var display_name := ""
+## Every ability must have one. New ones: pick it in the .tres file.
+@export_enum("Melee", "Archery", "Arcane", "Fire", "Ice", "Electric", "Focus") var affinity := ""
 @export var colour := Color.WHITE
 @export var cooldown := 5.0
 @export var ai_windup := 0.3
@@ -11,6 +13,8 @@ extends Resource
 @export var knockback := 1.4
 ## Whether computer heroes and minions may be given it.
 @export var ai_usable := true
+## A computer fighter fixes its aim when the wind-up starts, so it can be stepped out of.
+@export var locks_aim := false
 
 
 ## Aimed abilities are held to show their path and released to fire.

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Firebolt"
+affinity = "Fire"
 colour = Color(1, 0.45, 0.1, 1)
 cooldown = 5.0
 sound = "fire"

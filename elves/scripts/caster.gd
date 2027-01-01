@@ -14,6 +14,13 @@ const ALL: Array[Ability] = [
 	preload("res://abilities/shield_bash.tres"),
 	preload("res://abilities/chain_lightning.tres"),
 	preload("res://abilities/resurrection.tres"),  # new ones go last: saves hold numbers
+	preload("res://abilities/multi_shot.tres"),
+	preload("res://abilities/fireball.tres"),
+	preload("res://abilities/blizzard.tres"),
+	preload("res://abilities/magic_missile.tres"),
+	preload("res://abilities/lightning.tres"),
+	preload("res://abilities/war_cry.tres"),
+	preload("res://abilities/ember_aura.tres"),
 ]
 
 var slots: Array[Ability] = []

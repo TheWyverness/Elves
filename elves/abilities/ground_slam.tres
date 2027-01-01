@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Ground slam"
+affinity = "Melee"
 colour = Color(1, 0.45, 0, 1)
 cooldown = 9.0
 sound = "slam"

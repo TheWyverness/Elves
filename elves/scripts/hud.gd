@@ -7,6 +7,7 @@ const Fighter := preload("res://scripts/fighter.gd")
 const Combat := preload("res://scripts/combat.gd")
 
 const FONT := preload("res://assets/fonts/Cinzel.ttf")
+const Weapons := preload("res://scripts/weapons.gd")
 ## Ability emblems, the same as on the reticles (see assets/vfx/CREDITS.txt).
 const EMBLEM := "res://assets/vfx/aim/emblem_%s.png"
 
@@ -213,12 +214,14 @@ func _draw_hud() -> void:
 		var box := Rect2(left - 28 - (3 - slot) * step + 6, screen.y - 76, ICON_SIZE, ICON_SIZE)
 		_ability_icon(box, ability.display_name, "QER"[slot], ability.colour,
 				player.caster.cooldown_fraction(ability))
+		_affinity(box, ability.affinity, ability.display_name.split(" ").size())
 
 	var weapon := Rect2(left + BAR_SIZE.x + 28, screen.y - 76, ICON_SIZE, ICON_SIZE)
 	var held: String = "blade" if player.weapons.using_blade else player.stats.ranged
 	_slot(weapon, Color(0.4, 0.45, 0.55))
 	_glyph(held, weapon.get_center())
 	_key(weapon, "F")
+	_affinity(weapon, Weapons.AFFINITIES[held], 0)
 	var dash := Rect2(weapon.position + Vector2(step, 0), weapon.size)
 	_slot(dash, ARCANE)
 	_glyph("dash", dash.get_center())
@@ -297,6 +300,12 @@ func _ability_icon(rect: Rect2, title: String, key: String, colour: Color,
 	for i in words.size():
 		_write(rect.position + Vector2(-6, -7 - 12 * (words.size() - 1 - i)), words[i], 11,
 				PARCHMENT, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x + 12)
+
+
+## The affinity, above a slot's name (which takes this many lines).
+func _affinity(rect: Rect2, affinity: String, name_lines: int) -> void:
+	_write(rect.position + Vector2(-6, -7 - 12 * name_lines), affinity.to_upper(), 9,
+			GOLD_PALE, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x + 12)
 
 
 ## The dark sweep shrinks downwards as a cooldown runs out, and the slot flashes

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/war_cry_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "War cry"
+affinity = "Focus"
+colour = Color(1, 0.75, 0.15, 1)
+cooldown = 18.0
+sound = "start"
+ai_windup = 0.3
+radius = 8.0
+duration = 6.0
+bonus = 0.25

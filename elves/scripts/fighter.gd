@@ -18,6 +18,7 @@ const DashEffects := preload("res://scripts/dash_effects.gd")
 const Sound := preload("res://scripts/sound.gd")
 const Replicator := preload("res://scripts/net/replicator.gd")
 const Stats := preload("res://scripts/stats.gd")
+const Effects := preload("res://scripts/ability_effects.gd")
 
 const BLOCK_SPEED_MULTIPLIER := 0.4
 const SLOW_MULTIPLIER := 0.5
@@ -56,6 +57,9 @@ var health := 0.0
 var stamina := 0.0
 var stun_left := 0.0
 var slow_left := 0.0
+var focus_left := 0.0   # a War cry still on her
+var focus_bonus := 0.0  # the extra damage it gives, as a fraction
+var _focus_pulse := 0.0
 var dash_cooldown_left := 0.0
 var facing_yaw := 0.0
 var controls_enabled := true
@@ -157,6 +161,7 @@ func restore() -> void:
 	guard.charges = guard.max_charges
 	stun_left = 0.0
 	slow_left = 0.0
+	focus_left = 0.0
 	dash_cooldown_left = 0.0
 	velocity = Vector3.ZERO
 	last_blow = {}
@@ -184,6 +189,7 @@ func _physics_process(delta: float) -> void:
 		return
 	stun_left = maxf(stun_left - delta, 0.0)
 	slow_left = maxf(slow_left - delta, 0.0)
+	_update_focus(delta)
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
 	_dash_momentum_left = maxf(_dash_momentum_left - delta, 0.0)
 	_fall_momentum_left = maxf(_fall_momentum_left - delta, 0.0)
@@ -430,6 +436,27 @@ func slow(duration: float) -> void:
 		return
 	slow_left = maxf(slow_left, duration)
 	_say("Slowed", Combat.BLUE, 0.4)
+
+
+## Strengthens all her damage for a while. Does not stack.
+func empower(duration: float, bonus: float) -> void:
+	if down:
+		return
+	focus_bonus = maxf(bonus, focus_bonus) if focus_left > 0.0 else bonus
+	focus_left = maxf(focus_left, duration)
+	_focus_pulse = 0.0
+	_say("Empowered", Combat.YELLOW, 0.4)
+
+
+## Sparks round her while a War cry lasts.
+func _update_focus(delta: float) -> void:
+	if focus_left <= 0.0 or down:
+		return
+	focus_left -= delta
+	_focus_pulse -= delta
+	if _focus_pulse <= 0.0:
+		_focus_pulse = 0.6
+		Effects.motes(self, position, body_radius + 0.25, Color(1.0, 0.75, 0.2))
 
 
 ## Spends one Healing Charge, if it would do any good.

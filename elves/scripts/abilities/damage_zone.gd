@@ -1,14 +1,12 @@
 extends Node
-## The part of Arrow Rain that carries on after the cast. It is a child of the
+## The part of Arrow rain and Blizzard that carries on after the cast. It is a child of the
 ## match, so it pauses and ends with it. Only the game's host ever makes one.
 
 const Combat := preload("res://scripts/combat.gd")
-const Effects := preload("res://scripts/ability_effects.gd")
-const Sound := preload("res://scripts/sound.gd")
 
 const MAX_HEIGHT_GAP := 6.0  # arrows from above reach a flyer too
 
-var ability: Resource  # arrow_rain_ability.gd
+var ability: Resource  # arrow_rain_ability.gd or one that extends it
 var caster: Node3D
 var at := Vector3.ZERO
 var momentum := false  # judged when cast
@@ -29,14 +27,15 @@ func _physics_process(delta: float) -> void:
 		return
 	wait += interval
 	ticks -= 1
-	Effects.rain(caster, at, ability.radius, ability.colour)
-	Sound.play("shot")
+	ability.volley_effects(caster, at)
 	for target: Node3D in get_tree().get_nodes_in_group("hittable"):
 		if target.team == caster.team or not in_circle(target, at, ability.radius):
 			continue
 		# The shield must face the archer.
 		var from: Vector3 = caster.global_position - target.global_position
-		target.take_hit(ability.damage * caster.ability_power, caster, from, false, ability.knockback, false,
-				momentum, Combat.Blow.PIERCE, true)
+		var result: Combat.Result = target.take_hit(ability.damage * caster.ability_power, caster, from, false, ability.knockback, false,
+				momentum, ability.blow(), true)
+		if result == Combat.Result.HIT and ability.slow_time > 0.0:
+			target.slow(ability.slow_time)
 	if ticks <= 0:
 		queue_free()
