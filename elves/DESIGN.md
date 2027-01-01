@@ -195,7 +195,9 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 Every battle on Demon Mountain is under the open Brimstone sky, in the lava cavern or in the dungeon.
 
 ## World map
-A map 3600 × 2400 map units, drawn in code (`scripts/world/world_map_art.gd`, `world_map.gdshader`). Drag to move it; the wheel, trackpad or + and − zoom, from the whole world to 1.6×. It opens on the Demon Fortress, and the **Demon Fortress** button returns there. Zoomed far out, only the fortress and capitals are named. Places, roads and sea routes are listed in `scripts/world/locations.gd`.
+Two levels, over a map 3600 × 2400 map units. The **world map** shows only the five realms, their borders and names; click one for its **regional map**, with its places, roads and terrain. Drag to move a region; the wheel, trackpad or + and − zoom, from the whole region to 1.6×. **World map** or Esc goes back.
+
+For speed, a region’s terrain (`world_map_art.gd`, `world_map.gdshader`) is painted into a texture once per game session, never every frame. While the map is open the 3D courtyard is not drawn and the game runs at 30 frames a second. Borders are in `world_map_screen.gd`; places, roads and sea routes in `locations.gd`.
 
 | Realm | Where | Land | Capital | Now |
 |---|---|---|---|---|

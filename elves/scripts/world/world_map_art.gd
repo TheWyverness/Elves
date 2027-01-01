@@ -1,5 +1,7 @@
 extends Control
-## The picture of the world map. The land and sea are a shader; rivers, woods,
+## The painted picture behind a regional map. It is drawn once into a texture
+## (see world_map_screen.gd), never every frame.
+## The land and sea are a shader; rivers, woods,
 ## mountains, roads and place markers are drawn over it. It is Locations.WORLD
 ## large, and all positions and sizes are in those map units. The screen moves
 ## and zooms the whole picture.
@@ -80,13 +82,17 @@ const PEAKS: Array[Vector3] = [
 ## Demon Mountain is a ring of ranges round the fortress, open at the four passes.
 const RING_CENTRE := Vector2(1800, 1200)
 const RING := Vector2(620, 485)
-## Realm names: text, position, size.
+## Realms: id, name, where the name sits on the world map.
 const REGIONS := [
-	["DEMON MOUNTAIN", Vector2(1800, 1605), 52], ["KINGDOM OF ALDERMERE", Vector2(2960, 1700), 50],
-	["THE ELVEN ISLES", Vector2(500, 450), 54], ["COALITION OF MAGES", Vector2(1880, 650), 46],
-	["BARBARIAN WILDLANDS", Vector2(1800, 2005), 46],
+	["demon", "DEMON MOUNTAIN", Vector2(1800, 1200)], ["aldermere", "KINGDOM OF ALDERMERE", Vector2(2950, 1250)],
+	["isles", "THE ELVEN ISLES", Vector2(470, 450)], ["coalition", "COALITION OF MAGES", Vector2(1900, 400)],
+	["wildlands", "BARBARIAN WILDLANDS", Vector2(1800, 2060)],
 ]
 
+## The part of the map being painted, and the realm whose places are marked.
+var area := Rect2(Vector2.ZERO, Locations.WORLD)
+var realm := "demon"
+var _road_cells := {}  # grid cell -> road points in it
 var _land: ColorRect
 var _ink: Control
 
@@ -136,10 +142,9 @@ func _draw_ink() -> void:
 		for i in range(0, route.size() - 1, 2):
 			_ink.draw_line(route[i], route[i + 1], Color(PARCHMENT, 0.85), 3.0, true)
 	_draw_scenery(rng, roads)
-	for region: Array in REGIONS:
-		_text(region[0], region[1], region[2], PARCHMENT, INK)
 	for place in Locations.ALL:
-		_draw_marker(place)
+		if place.get("realm", "demon") == realm:
+			_draw_marker(place)
 
 
 ## A smooth line through the points, with small wiggles.
@@ -241,14 +246,30 @@ func _near_place(p: Vector2, distance: float) -> bool:
 	return false
 
 
-func _near_road(p: Vector2, roads: Array, distance: float) -> bool:
-	return roads.any(func(road: PackedVector2Array) -> bool:
-		return Array(road).any(func(q: Vector2) -> bool: return q.distance_to(p) < distance))
+## Road points are sorted into a grid, so that only nearby ones are measured.
+## "distance" must be no more than CELL.
+const CELL := 48.0
+
+
+func _near_road(p: Vector2, distance: float) -> bool:
+	var cell := Vector2i((p / CELL).floor())
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for q: Vector2 in _road_cells.get(cell + Vector2i(x, y), []):
+				if q.distance_to(p) < distance:
+					return true
+	return false
 
 
 ## Mountains and trees together, drawn from north to south so that they overlap rightly.
 func _draw_scenery(rng: RandomNumberGenerator, roads: Array) -> void:
 	var things := []  # [position, kind, size]
+	for road: PackedVector2Array in roads:
+		for q in road:
+			var cell := Vector2i((q / CELL).floor())
+			if not _road_cells.has(cell):
+				_road_cells[cell] = []
+			_road_cells[cell].append(q)
 	for peak in PEAKS:
 		things.append([Vector2(peak.x, peak.y), "peak", peak.z])
 	# The ring of Demon Mountain, two rows deep.
@@ -259,7 +280,7 @@ func _draw_scenery(rng: RandomNumberGenerator, roads: Array) -> void:
 			var p := RING_CENTRE + Vector2(cos(angle), sin(angle)) * RING * (1.0 + 0.12 * row)
 			p += Vector2(rng.randf_range(-22, 22), rng.randf_range(-18, 18))
 			var k := rng.randf_range(0.9, 1.7)
-			if not _near_place(p, 60.0) and not _near_road(p, roads, 48.0):
+			if not _near_place(p, 60.0) and not _near_road(p, 48.0):
 				things.append([p, "ash_peak", k])
 	# The mountain itself, behind the fortress.
 	for peak: Vector3 in [Vector3(1730, 1145, 2.4), Vector3(1875, 1150, 2.2), Vector3(1800, 1165, 4.2)]:
@@ -271,7 +292,7 @@ func _draw_scenery(rng: RandomNumberGenerator, roads: Array) -> void:
 				break
 			var offset := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf())
 			var p := centre + offset * radius
-			if not _on_land(p) or _near_place(p, 48.0) or _near_road(p, roads, 12.0):
+			if not _on_land(p) or _near_place(p, 48.0) or _near_road(p, 12.0):
 				continue
 			things.append([p, kind, rng.randf_range(1.0, 1.5)])
 			placed += 1
@@ -280,7 +301,10 @@ func _draw_scenery(rng: RandomNumberGenerator, roads: Array) -> void:
 	for isle in ISLES:
 		trees.call(Vector2(isle.x, isle.y), Vector2(isle.z, isle.w) * 0.8, int(isle.z * isle.w / 550.0), "palm")
 	things.sort_custom(func(a: Array, b: Array) -> bool: return a[0].y < b[0].y)
+	var seen := area.grow(100.0)
 	for thing: Array in things:
+		if not seen.has_point(thing[0]):
+			continue
 		if thing[1] in ["peak", "ash_peak"]:
 			_draw_peak(thing[0], thing[2], thing[1] == "ash_peak")
 		else:
@@ -416,13 +440,3 @@ func _shape(numbers: Array, colour: Color) -> void:
 	for i in range(0, numbers.size(), 2):
 		points.append(Vector2(numbers[i], numbers[i + 1]))
 	_ink.draw_colored_polygon(points, colour)
-
-
-## Outlined text centred on a point.
-func _text(text: String, at: Vector2, font_size: float, colour: Color, outline: Color) -> void:
-	var font := get_theme_default_font()
-	var points := roundi(font_size)
-	var from := at - Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x * 0.5, 0)
-	_ink.draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points,
-			maxi(4, points / 2), outline)
-	_ink.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, colour)
