@@ -4,12 +4,10 @@ extends CanvasLayer
 
 const Player := preload("res://scripts/player.gd")
 const Fighter := preload("res://scripts/fighter.gd")
+const Ability := preload("res://scripts/abilities/ability.gd")
 const Combat := preload("res://scripts/combat.gd")
 
 const FONT := preload("res://assets/fonts/Cinzel.ttf")
-const Weapons := preload("res://scripts/weapons.gd")
-## Ability emblems, the same as on the reticles (see assets/vfx/CREDITS.txt).
-const EMBLEM := "res://assets/vfx/aim/emblem_%s.png"
 
 const BAR_SIZE := Vector2(340, 16)
 const ICON_SIZE := 56.0
@@ -212,16 +210,13 @@ func _draw_hud() -> void:
 	for slot in player.caster.slots.size():
 		var ability := player.caster.slots[slot]
 		var box := Rect2(left - 28 - (3 - slot) * step + 6, screen.y - 76, ICON_SIZE, ICON_SIZE)
-		_ability_icon(box, ability.display_name, "QER"[slot], ability.colour,
-				player.caster.cooldown_fraction(ability))
-		_affinity(box, ability.affinity, ability.display_name.split(" ").size())
+		_ability_icon(box, ability, "QER"[slot], player.caster.cooldown_fraction(ability))
 
 	var weapon := Rect2(left + BAR_SIZE.x + 28, screen.y - 76, ICON_SIZE, ICON_SIZE)
 	var held: String = "blade" if player.weapons.using_blade else player.stats.ranged
 	_slot(weapon, Color(0.4, 0.45, 0.55))
 	_glyph(held, weapon.get_center())
 	_key(weapon, "F")
-	_affinity(weapon, Weapons.AFFINITIES[held], 0)
 	var dash := Rect2(weapon.position + Vector2(step, 0), weapon.size)
 	_slot(dash, ARCANE)
 	_glyph("dash", dash.get_center())
@@ -284,28 +279,20 @@ func _named_bar(at: Vector2, width: float, fighter: Fighter, title: String,
 	_write(at + Vector2(0, -10), title, 15, PARCHMENT, HORIZONTAL_ALIGNMENT_CENTER, width, _title)
 
 
-func _ability_icon(rect: Rect2, title: String, key: String, colour: Color,
-		remaining: float) -> void:
+func _ability_icon(rect: Rect2, ability: Ability, key: String, remaining: float) -> void:
+	var colour := ability.colour
 	_slot(rect, colour)
-	var path := EMBLEM % title.to_snake_case()
-	if not ResourceLoader.exists(path):
-		path = EMBLEM % "ward"
+	var emblem := ability.icon()
 	var inner := rect.grow(-8)
-	_canvas.draw_texture_rect(load(path), Rect2(inner.position + Vector2(0, 2), inner.size),
+	_canvas.draw_texture_rect(emblem, Rect2(inner.position + Vector2(0, 2), inner.size),
 			false, Color(0, 0, 0, 0.7))
-	_canvas.draw_texture_rect(load(path), inner, false, colour.lightened(0.7))
+	_canvas.draw_texture_rect(emblem, inner, false, colour.lightened(0.7))
 	_cooldown(rect, key, remaining)
 	_key(rect, key)
-	var words := title.split(" ")
+	var words := ability.display_name.split(" ")
 	for i in words.size():
 		_write(rect.position + Vector2(-6, -7 - 12 * (words.size() - 1 - i)), words[i], 11,
 				PARCHMENT, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x + 12)
-
-
-## The affinity, above a slot's name (which takes this many lines).
-func _affinity(rect: Rect2, affinity: String, name_lines: int) -> void:
-	_write(rect.position + Vector2(-6, -7 - 12 * name_lines), affinity.to_upper(), 9,
-			GOLD_PALE, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x + 12)
 
 
 ## The dark sweep shrinks downwards as a cooldown runs out, and the slot flashes

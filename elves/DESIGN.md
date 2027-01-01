@@ -96,7 +96,7 @@ His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier
 - Parry: a hit landing within the parry window after raising the shield. Costs no charge, stuns a melee attacker for 0.7 s, or reflects a projectile at 1.3× speed.
 
 ## Affinities
-Every basic attack and ability has exactly one affinity. **Any new one must be given an affinity**, both here and in the game (an ability's `affinity` in its `.tres`; basic attacks in `scripts/weapons.gd`). It is shown above the HUD slots and in the ability pickers. So far it is a label only: it changes no damage.
+Every basic attack and ability has exactly one affinity. **Any new one must be given an affinity**, both here and in the game (an ability's `affinity` in its `.tres`, with a `description` for its hover text; basic attacks in `scripts/weapons.gd`). It groups the abilities on the Scholar's Abilities tab and is not shown on the battle HUD. So far it changes no damage.
 
 | Affinity | For |
 |---|---|
@@ -310,10 +310,10 @@ A 2D full screen. Done or Esc returns to the fortress.
 - A worn item says who wears it ("Worn on Wyverness"). Items that nobody wears can be discarded.
 
 ### Scholar: character setup
-A 2D full screen. Done or Esc returns to the fortress. Choices save at once.
+A 2D full screen with two tabs, Character and Abilities. Done or Esc returns to the fortress. Choices save at once.
 
 - **Character:** Wyverness or Elsavier.
-- **Abilities:** Q, E and R. Any character can use any ability.
+- **Abilities (own tab):** every ability, shown by icon and name in a column for its affinity; hovering shows its description and cooldown. It is a list, not a skill tree: all are available. Click Q, E or R, then an ability. Picking one already in another slot swaps the two. Any character can use any ability.
 - **Weapons:** one melee (Sword) and one ranged (Bow or Prism). Each slot takes items from the stash. An empty slot is the basic weapon, with no bonuses.
 - **Gear:** Helm, Armor, Pants, Gloves, Boots, two Rings and Amulet. Each slot takes items from the stash. Items have no look yet.
 - **Stats:** all gameplay stats, each with a button to buy its next rank.

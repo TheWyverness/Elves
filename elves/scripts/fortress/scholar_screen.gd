@@ -1,9 +1,11 @@
 extends CanvasLayer
-## Full-screen character setup: character, abilities, weapons, gear and stats.
+## Full-screen character setup, in two tabs: Character (weapons, gear and stats)
+## and Abilities (what is on Q, E and R).
 ## Every choice is saved as soon as it is made.
 
 signal closed
 
+const Ability := preload("res://scripts/abilities/ability.gd")
 const Caster := preload("res://scripts/caster.gd")
 const CharacterModel := preload("res://scripts/character_model.gd")
 const Equipment := preload("res://scripts/fortress/equipment.gd")
@@ -14,11 +16,16 @@ const Stats := preload("res://scripts/stats.gd")
 
 const BACK := Color(0.09, 0.07, 0.12)
 const PANEL := Color(0.14, 0.11, 0.2)
+const TILE := Color(0.2, 0.16, 0.28)
+const GOLD := Color(0.98, 0.82, 0.4)
 
 var profile: Profile
 var module: Module
 
-var _abilities: Array[OptionButton] = []
+var _slots: Array[Button] = []  # Q, E and R at the top of the Abilities tab
+var _slot := 0  # the one the next ability picked goes into
+var _tiles: Array[Button] = []  # one for each of Caster.ALL, in the same order
+var _tile_keys: Array[Label] = []  # the key a tile's ability is on, if any
 var _crystals: Label
 var _record: Label  # the chosen hero's battles and kills
 var _gear_pickers := {}  # slot id -> OptionButton
@@ -51,17 +58,19 @@ func _ready() -> void:
 	_crystals = _label(header, "")
 	_button(header, "Done", func() -> void: closed.emit()).grab_focus()
 
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(tabs)
+
 	var columns := HBoxContainer.new()
-	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.name = "Character"  # the tab's title
 	columns.add_theme_constant_override("separation", 16)
-	page.add_child(columns)
+	tabs.add_child(columns)
 	_character_column(_column(columns, "Character"))
-	var middle := _column(columns, "Abilities")
-	_ability_rows(middle)
-	_label(middle, "Weapons", 22)
-	_weapon_rows(middle)
+	_weapon_rows(_column(columns, "Weapons"))
 	_gear_rows(_column(columns, "Gear"))
 	_stats_rows(_column(columns, "Stats"))
+	_abilities_tab(tabs)
 	refresh()
 
 
@@ -145,24 +154,118 @@ func _show_model() -> void:
 	_preview_world.add_child(_preview_model)
 
 
-func _ability_rows(column: VBoxContainer) -> void:
+## Q, E and R across the top, then every ability in a column for its affinity.
+## Click a slot, then click the ability to put in it.
+func _abilities_tab(tabs: TabContainer) -> void:
+	var page := VBoxContainer.new()
+	page.name = "Abilities"
+	page.add_theme_constant_override("separation", 12)
+	page.theme = Theme.new()  # a solid panel behind the descriptions, to read them by
+	page.theme.set_stylebox("panel", "TooltipPanel", _box(BACK, GOLD))
+	tabs.add_child(page)
+
+	var bar := HBoxContainer.new()
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 12)
+	page.add_child(bar)
+	var group := ButtonGroup.new()
 	for slot in 3:
-		var picker := _row(column, "QER"[slot])
-		for ability in Caster.ALL:
-			picker.add_item("%s · %s (%d s)" % [ability.display_name, ability.affinity, ability.cooldown])
-		picker.select(profile.loadout[slot])
-		picker.item_selected.connect(_pick_ability.bind(slot))
-		_abilities.append(picker)
+		var button := Button.new()
+		button.toggle_mode = true
+		button.button_group = group
+		button.button_pressed = slot == _slot
+		button.custom_minimum_size = Vector2(240, 56)
+		button.add_theme_constant_override("icon_max_width", 40)
+		button.pressed.connect(func() -> void: _slot = slot)
+		bar.add_child(button)
+		_slots.append(button)
+	var hint := _label(page, "Click Q, E or R, then click an ability. Hover over one to read about it.", 14)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var scroll := ScrollContainer.new()  # for small windows
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(scroll)
+	var columns := HBoxContainer.new()
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 8)
+	scroll.add_child(columns)
+	var by_affinity := {}  # affinity -> its column
+	for affinity in Ability.AFFINITIES:
+		var column := _column(columns, affinity)
+		(column.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		by_affinity[affinity] = column
+	for index in Caster.ALL.size():
+		_ability_tile(by_affinity[Caster.ALL[index].affinity], index)
+	_show_loadout()
+
+
+## An ability's icon over its name.
+func _ability_tile(column: VBoxContainer, index: int) -> void:
+	var ability := Caster.ALL[index]
+	var tile := Button.new()
+	tile.text = ability.display_name
+	tile.icon = ability.icon()
+	tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	tile.custom_minimum_size = Vector2(0, 90)
+	tile.add_theme_constant_override("icon_max_width", 46)
+	tile.add_theme_font_size_override("font_size", 14)
+	tile.tooltip_text = "%s (%d s cooldown)\n\n%s" % [
+			ability.display_name, ability.cooldown, ability.description]
+	_tint_icon(tile, ability.colour)
+	tile.pressed.connect(_pick_ability.bind(index))
+	column.add_child(tile)
+	_tiles.append(tile)
+	var key := _label(tile, "", 16)
+	key.position = Vector2(8, 4)
+	key.add_theme_color_override("font_color", GOLD)
+	_tile_keys.append(key)
+
+
+## The emblems are white, so each takes its ability's colour, as on the HUD.
+func _tint_icon(button: Button, colour: Color) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		button.add_theme_color_override("icon_%s_color" % state, colour.lightened(0.5))
 
 
 ## An ability can only be in one slot, so picking a used one swaps the two.
-func _pick_ability(index: int, slot: int) -> void:
+func _pick_ability(index: int) -> void:
 	var other := profile.loadout.find(index)
-	if other >= 0 and other != slot:
-		profile.loadout[other] = profile.loadout[slot]
-		_abilities[other].select(profile.loadout[other])
-	profile.loadout[slot] = index
+	if other >= 0 and other != _slot:
+		profile.loadout[other] = profile.loadout[_slot]
+	profile.loadout[_slot] = index
 	profile.save()
+	_show_loadout()
+
+
+## Fills in the Q, E and R buttons and marks the tiles that are on them.
+func _show_loadout() -> void:
+	for slot in 3:
+		var ability := Caster.ALL[profile.loadout[slot]]
+		_slots[slot].text = "%s:  %s" % ["QER"[slot], ability.display_name]
+		_slots[slot].icon = ability.icon()
+		_tint_icon(_slots[slot], ability.colour)
+		_slots[slot].add_theme_stylebox_override("normal", _box(TILE))
+		_slots[slot].add_theme_stylebox_override("hover", _box(TILE.lightened(0.1)))
+		_slots[slot].add_theme_stylebox_override("pressed", _box(TILE.lightened(0.15), GOLD))
+	for index in _tiles.size():
+		var slot := profile.loadout.find(index)
+		_tile_keys[index].text = "" if slot < 0 else "QER"[slot]
+		var border := Color.TRANSPARENT if slot < 0 else GOLD
+		_tiles[index].add_theme_stylebox_override("normal", _box(TILE, border))
+		_tiles[index].add_theme_stylebox_override("hover", _box(TILE.lightened(0.12), border))
+		_tiles[index].add_theme_stylebox_override("pressed", _box(TILE.lightened(0.2), GOLD))
+
+
+func _box(fill: Color, border := Color.TRANSPARENT) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(8)
+	return style
 
 
 func _weapon_rows(column: VBoxContainer) -> void:

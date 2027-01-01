@@ -6,6 +6,8 @@
 script = ExtResource("1")
 display_name = "Blizzard"
 affinity = "Ice"
+description = "Calls 4 volleys of ice, 6 damage each, onto
+a chosen circle. Each one slows for 1 s."
 colour = Color(0.4, 0.8, 1, 1)
 cooldown = 14.0
 sound = "frost"

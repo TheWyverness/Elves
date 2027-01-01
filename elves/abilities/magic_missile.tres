@@ -6,6 +6,9 @@
 script = ExtResource("1")
 display_name = "Magic missile"
 affinity = "Arcane"
+description = "A missile that homes on the nearest enemy
+hero, or else the nearest minion, for 16
+damage."
 colour = Color(0.95, 0.3, 0.9, 1)
 cooldown = 7.0
 sound = "prism_shot"

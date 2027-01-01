@@ -6,6 +6,8 @@
 script = ExtResource("1")
 display_name = "Cleave"
 affinity = "Melee"
+description = "A wide 180° swing. 26 damage split evenly
+among the enemies hit."
 colour = Color(0.85, 0.2, 0.3, 1)
 cooldown = 6.0
 sound = "cleave"

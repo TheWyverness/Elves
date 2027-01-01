@@ -6,6 +6,8 @@
 script = ExtResource("1")
 display_name = "Ember aura"
 affinity = "Focus"
+description = "Embers circle you, burning nearby enemies
+for 5 damage once a second, 6 times."
 colour = Color(1, 0.5, 0.15, 1)
 cooldown = 16.0
 sound = "fire"

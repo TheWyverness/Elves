@@ -6,6 +6,8 @@
 script = ExtResource("1")
 display_name = "War cry"
 affinity = "Focus"
+description = "You and allies close by deal 25% more damage
+for 6 s. Does not stack."
 colour = Color(1, 0.75, 0.15, 1)
 cooldown = 18.0
 sound = "start"

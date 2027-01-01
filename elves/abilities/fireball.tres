@@ -6,6 +6,9 @@
 script = ExtResource("1")
 display_name = "Fireball"
 affinity = "Fire"
+description = "A slow ball of fire for 22 damage that
+bursts, dealing 22 to other enemies nearby.
+Cover shields from the burst."
 colour = Color(1, 0.35, 0.05, 1)
 cooldown = 9.0
 sound = "fire"

@@ -6,6 +6,8 @@
 script = ExtResource("1")
 display_name = "Inferno"
 affinity = "Fire"
+description = "Pours a cone of flame that follows your aim:
+3 burns of 8 damage over 1 s."
 colour = Color(1, 0.3, 0.05, 1)
 cooldown = 10.0
 sound = "inferno"

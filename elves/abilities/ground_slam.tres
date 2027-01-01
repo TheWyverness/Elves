@@ -6,6 +6,9 @@
 script = ExtResource("1")
 display_name = "Ground slam"
 affinity = "Melee"
+description = "Slams the ground around you for 20 damage
+and stuns for 0.7 s. Misses airborne
+targets."
 colour = Color(1, 0.45, 0, 1)
 cooldown = 9.0
 sound = "slam"

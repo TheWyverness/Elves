@@ -6,6 +6,9 @@
 script = ExtResource("1")
 display_name = "Lightning"
 affinity = "Electric"
+description = "An instant, wide beam for 24 damage that
+passes through every enemy. Cover and ground
+stop it."
 colour = Color(0.3, 0.7, 1, 1)
 cooldown = 12.0
 sound = "zap"

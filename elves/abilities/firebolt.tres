@@ -6,6 +6,8 @@
 script = ExtResource("1")
 display_name = "Firebolt"
 affinity = "Fire"
+description = "Hurls a bolt of fire for 22 damage. Hold to
+aim, release to fire."
 colour = Color(1, 0.45, 0.1, 1)
 cooldown = 5.0
 sound = "fire"
