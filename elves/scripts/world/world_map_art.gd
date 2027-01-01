@@ -1,7 +1,8 @@
 extends Control
 ## The picture of the world map. The land and sea are a shader; rivers, woods,
-## mountains, roads and place markers are drawn over it. All positions are
-## fractions of the map, and all sizes are for a map 648 high.
+## mountains, roads and place markers are drawn over it. It is Locations.WORLD
+## large, and all positions and sizes are in those map units. The screen moves
+## and zooms the whole picture.
 
 const Locations := preload("res://scripts/world/locations.gd")
 const Land := preload("res://scripts/world/world_map.gdshader")
@@ -9,202 +10,288 @@ const Land := preload("res://scripts/world/world_map.gdshader")
 const INK := Color(0.16, 0.11, 0.07)
 const PARCHMENT := Color(0.93, 0.85, 0.64)
 const COLOURS := {"camp": Color(0.75, 0.55, 0.3), "village": Color(0.45, 0.65, 0.3),
-		"city": Color(0.3, 0.5, 0.85), "ruin": Color(0.55, 0.55, 0.55), "dungeon": Color(0.55, 0.2, 0.55)}
-## The bay at Silverport is the notch in the south coast.
-const COAST: Array[Vector2] = [Vector2(0.04, 0.2), Vector2(0.17, 0.1), Vector2(0.3, 0.13),
-		Vector2(0.55, 0.13), Vector2(0.72, 0.17), Vector2(0.9, 0.12), Vector2(0.97, 0.3),
-		Vector2(0.94, 0.55), Vector2(0.95, 0.74), Vector2(0.8, 0.92), Vector2(0.73, 0.91),
-		Vector2(0.695, 0.81), Vector2(0.65, 0.93), Vector2(0.5, 0.95), Vector2(0.27, 0.92),
-		Vector2(0.06, 0.9)]
+		"city": Color(0.3, 0.5, 0.85), "ruin": Color(0.55, 0.55, 0.55), "dungeon": Color(0.55, 0.2, 0.55),
+		"pass": Color(0.7, 0.25, 0.18), "capital": Color(0.85, 0.65, 0.2), "fortress": Color(0.7, 0.08, 0.1)}
+## The mainland. The Elven Isles lie off its west coast.
+const COAST: Array[Vector2] = [Vector2(1060, 170), Vector2(1400, 90), Vector2(1850, 50),
+		Vector2(2350, 100), Vector2(2850, 130), Vector2(3300, 240), Vector2(3480, 560),
+		Vector2(3420, 880), Vector2(3530, 1250), Vector2(3430, 1650), Vector2(3240, 1820),
+		Vector2(2950, 1850), Vector2(2760, 2060), Vector2(2620, 2260), Vector2(2150, 2350),
+		Vector2(1700, 2330), Vector2(1250, 2280), Vector2(990, 2080), Vector2(1110, 1800),
+		Vector2(1060, 1500), Vector2(1120, 1260), Vector2(1070, 1100), Vector2(1150, 840),
+		Vector2(990, 620), Vector2(940, 360)]
+## The islands: x, y of the middle, then half width and half height.
+const ISLES: Array[Vector4] = [
+	Vector4(880, 1215, 135, 115), Vector4(700, 945, 150, 115), Vector4(690, 1485, 150, 120),
+	Vector4(440, 715, 155, 125), Vector4(480, 1185, 140, 120), Vector4(450, 1715, 165, 125),
+	Vector4(245, 1370, 185, 210), Vector4(210, 960, 80, 60), Vector4(790, 690, 60, 45),
+	Vector4(780, 1760, 70, 55), Vector4(240, 1960, 95, 70), Vector4(640, 2040, 60, 45),
+	Vector4(230, 430, 90, 65),
+]
 const RIVERS := [
-	[Vector2(0.45, 0.23), Vector2(0.41, 0.33), Vector2(0.45, 0.41), Vector2(0.52, 0.48),
-			Vector2(0.45, 0.58), Vector2(0.42, 0.68), Vector2(0.47, 0.8), Vector2(0.46, 0.935)],
-	[Vector2(0.76, 0.44), Vector2(0.75, 0.55), Vector2(0.82, 0.62), Vector2(0.84, 0.69), Vector2(0.945, 0.72)],
-	[Vector2(0.16, 0.25), Vector2(0.22, 0.42), Vector2(0.15, 0.52), Vector2(0.055, 0.55)],
+	# East, through Aldermere to the sea.
+	[Vector2(2620, 690), Vector2(2760, 820), Vector2(2730, 1060), Vector2(2930, 1290),
+			Vector2(2960, 1470), Vector2(3250, 1660), Vector2(3450, 1680)],
+	[Vector2(3190, 690), Vector2(3170, 920), Vector2(2930, 1060), Vector2(2730, 1060)],
+	# North, off the snows.
+	[Vector2(2240, 640), Vector2(2120, 520), Vector2(2290, 420), Vector2(2520, 250), Vector2(2560, 105)],
+	[Vector2(1420, 620), Vector2(1350, 450), Vector2(1120, 400), Vector2(945, 370)],
+]
+const LAVA := [
+	[Vector2(1770, 1090), Vector2(1760, 1000), Vector2(1830, 880), Vector2(1700, 800), Vector2(1560, 760)],
+	[Vector2(1900, 1200), Vector2(1990, 1200), Vector2(2110, 1180), Vector2(2130, 1380),
+			Vector2(2090, 1600), Vector2(2180, 1720)],
+	[Vector2(1700, 1220), Vector2(1610, 1220), Vector2(1550, 1290), Vector2(1580, 1430),
+			Vector2(1590, 1650), Vector2(1470, 1720)],
+]
+## Each lake or oasis: centre, half size, frozen.
+const LAKES := [
+	[Vector2(2120, 490), Vector2(90, 45), true], [Vector2(2740, 1065), Vector2(55, 30), false],
+	[Vector2(1270, 2085), Vector2(45, 24), false], [Vector2(2060, 2155), Vector2(55, 28), false],
 ]
 ## Each wood: centre, radius, trees, kind.
 const WOODS := [
-	[Vector2(0.1, 0.62), Vector2(0.06, 0.09), 70, "oak"],
-	[Vector2(0.28, 0.45), Vector2(0.07, 0.09), 80, "oak"],
-	[Vector2(0.25, 0.77), Vector2(0.05, 0.07), 35, "oak"],
-	[Vector2(0.57, 0.66), Vector2(0.07, 0.1), 80, "oak"],
-	[Vector2(0.09, 0.4), Vector2(0.06, 0.09), 45, "snow"],
-	[Vector2(0.27, 0.29), Vector2(0.07, 0.07), 45, "snow"],
-	[Vector2(0.55, 0.34), Vector2(0.04, 0.06), 25, "pine"],
-	[Vector2(0.89, 0.53), Vector2(0.05, 0.1), 40, "pine"],
-	[Vector2(0.52, 0.5), Vector2(0.09, 0.09), 28, "dead"],
-	[Vector2(0.88, 0.27), Vector2(0.07, 0.08), 25, "dead"],
+	# Aldermere
+	[Vector2(2700, 850), Vector2(160, 170), 90, "oak"], [Vector2(2900, 680), Vector2(200, 130), 90, "pine"],
+	[Vector2(2930, 1330), Vector2(230, 190), 150, "oak"], [Vector2(3230, 1500), Vector2(190, 200), 120, "oak"],
+	[Vector2(3280, 760), Vector2(150, 180), 80, "oak"], [Vector2(2660, 1590), Vector2(200, 170), 100, "oak"],
+	[Vector2(3340, 1100), Vector2(110, 140), 40, "oak"], [Vector2(2950, 1760), Vector2(220, 80), 50, "oak"],
+	# The north
+	[Vector2(1300, 520), Vector2(210, 140), 80, "snow"], [Vector2(1570, 250), Vector2(210, 110), 60, "snow"],
+	[Vector2(2480, 520), Vector2(220, 150), 80, "snow"], [Vector2(2900, 330), Vector2(280, 140), 90, "snow"],
+	[Vector2(1170, 210), Vector2(150, 110), 40, "snow"],
+	# Demon Mountain
+	[Vector2(1620, 1050), Vector2(200, 130), 30, "dead"], [Vector2(2080, 1400), Vector2(230, 170), 35, "dead"],
+	[Vector2(1500, 1450), Vector2(200, 150), 30, "dead"], [Vector2(2150, 1030), Vector2(170, 120), 22, "dead"],
+	[Vector2(1830, 1360), Vector2(100, 60), 8, "dead"],
+	# The wildlands
+	[Vector2(1480, 2180), Vector2(240, 90), 28, "cactus"], [Vector2(2320, 1930), Vector2(240, 110), 30, "cactus"],
+	[Vector2(1300, 1870), Vector2(180, 130), 24, "cactus"], [Vector2(2560, 2130), Vector2(150, 110), 14, "cactus"],
+	[Vector2(2060, 2165), Vector2(110, 60), 10, "palm"], [Vector2(1270, 2095), Vector2(90, 50), 8, "palm"],
 ]
-const PEAKS: Array[Vector3] = [  # x, y and size
-	Vector3(0.33, 0.25, 0.8), Vector3(0.37, 0.22, 1.1), Vector3(0.42, 0.21, 1.35),
-	Vector3(0.47, 0.19, 1.1), Vector3(0.52, 0.2, 0.85), Vector3(0.39, 0.27, 0.7),
-	Vector3(0.09, 0.27, 0.9), Vector3(0.13, 0.22, 1.2), Vector3(0.21, 0.19, 0.85),
-	Vector3(0.805, 0.23, 0.9), Vector3(0.79, 0.29, 1.15), Vector3(0.775, 0.38, 1.3),
-	Vector3(0.75, 0.45, 1.0), Vector3(0.735, 0.52, 0.75), Vector3(0.6, 0.17, 0.8),
-	Vector3(0.68, 0.19, 0.95),
+## Mountain ranges outside Demon Mountain: x, y and size.
+const PEAKS: Array[Vector3] = [
+	Vector3(1080, 560, 1.3), Vector3(1130, 630, 1.8), Vector3(1230, 660, 1.5), Vector3(1340, 690, 1.2),
+	Vector3(2560, 340, 1.4), Vector3(2640, 300, 2.0), Vector3(2740, 350, 1.5), Vector3(2850, 210, 1.2),
+	Vector3(3010, 500, 1.3), Vector3(3100, 470, 1.9), Vector3(3200, 520, 1.4), Vector3(3290, 470, 1.1),
+	Vector3(2560, 1850, 1.2), Vector3(2650, 1890, 1.6), Vector3(2740, 1850, 1.1),
+	Vector3(1180, 1730, 1.0), Vector3(1250, 1700, 1.4), Vector3(900, 1170, 0.5), Vector3(230, 1260, 0.9),
 ]
-const REGIONS := [["THE FROSTMARCH", Vector2(0.21, 0.47)], ["GREENVALE", Vector2(0.23, 0.875)],
-		["DROWNED FEN", Vector2(0.56, 0.565)], ["CINDER HILLS", Vector2(0.54, 0.29)],
-		["SUNSCAR SANDS", Vector2(0.84, 0.81)], ["THE BLACK WASTE", Vector2(0.87, 0.47)]]
+## Demon Mountain is a ring of ranges round the fortress, open at the four passes.
+const RING_CENTRE := Vector2(1800, 1200)
+const RING := Vector2(620, 485)
+## Realm names: text, position, size.
+const REGIONS := [
+	["DEMON MOUNTAIN", Vector2(1800, 1605), 52], ["KINGDOM OF ALDERMERE", Vector2(2960, 1700), 50],
+	["THE ELVEN ISLES", Vector2(500, 450), 54], ["COALITION OF MAGES", Vector2(1880, 650), 46],
+	["BARBARIAN WILDLANDS", Vector2(1800, 2005), 46],
+]
 
 var _land: ColorRect
 var _ink: Control
 
 
 func _ready() -> void:
+	size = Locations.WORLD
 	_land = ColorRect.new()
 	var material := ShaderMaterial.new()
 	material.shader = Land
-	material.set_shader_parameter("coast", PackedVector2Array(COAST))
-	material.set_shader_parameter("coast_points", COAST.size())
+	# The shader works in units of 648 map units, so its grain matches the ink.
+	var coast := PackedVector2Array()
+	for point in COAST:
+		coast.append(point / 648.0)
+	var isles := PackedVector4Array()
+	for isle in ISLES:
+		isles.append(isle / 648.0)
+	material.set_shader_parameter("coast", coast)
+	material.set_shader_parameter("coast_points", coast.size())
+	material.set_shader_parameter("isles", isles)
+	material.set_shader_parameter("isle_count", isles.size())
+	material.set_shader_parameter("world", Locations.WORLD / 648.0)
 	_land.material = material
 	_ink = Control.new()
 	_ink.draw.connect(_draw_ink)
 	for layer: Control in [_land, _ink]:
-		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.size = Locations.WORLD
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(layer)
-	resized.connect(_on_resized)
-	_on_resized()
-
-
-func _on_resized() -> void:
-	if size.y > 0:
-		(_land.material as ShaderMaterial).set_shader_parameter("aspect", size.x / size.y)
-	_ink.queue_redraw()
 
 
 func _draw_ink() -> void:
-	var s := size.y / 648.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7  # the same map every time
-	var roads := _roads()
-	_draw_sea(rng, s)
-	_draw_rivers(s)
-	_draw_dunes(rng, s)
+	var roads := _roads(Locations.ROADS, 0.1)
+	var routes := _roads(Locations.SEA_ROUTES, 0.14)
+	_draw_sea(rng)
+	_draw_rivers(RIVERS, Color(0.27, 0.53, 0.66), Color(0.12, 0.22, 0.26))
+	_draw_rivers(LAVA, Color(1.0, 0.48, 0.08), Color(0.35, 0.06, 0.03))
+	for lake: Array in LAKES:
+		_draw_lake(lake[0], lake[1], lake[2])
+	_draw_dunes(rng)
 	for road: PackedVector2Array in roads:
-		_ink.draw_polyline(road, Color(PARCHMENT, 0.55), 5.0 * s, true)
+		_ink.draw_polyline(road, Color(PARCHMENT, 0.6), 6.0, true)
 		for i in range(0, road.size() - 1, 2):
-			_ink.draw_line(road[i], road[i + 1], Color(0.36, 0.2, 0.09), 2.4 * s, true)
-	_draw_scenery(rng, s, roads)
+			_ink.draw_line(road[i], road[i + 1], Color(0.36, 0.2, 0.09), 3.0, true)
+	for route: PackedVector2Array in routes:
+		for i in range(0, route.size() - 1, 2):
+			_ink.draw_line(route[i], route[i + 1], Color(PARCHMENT, 0.85), 3.0, true)
+	_draw_scenery(rng, roads)
 	for region: Array in REGIONS:
-		_text(region[0], region[1] * size, 14.0 * s, INK, Color(PARCHMENT, 0.85))
+		_text(region[0], region[1], region[2], PARCHMENT, INK)
 	for place in Locations.ALL:
-		_draw_marker(place, s)
-	_draw_compass(Vector2(0.91, 0.9) * size - Vector2(0, 4) * s, 34.0 * s)
-	_draw_title(Vector2(size.x * 0.83, 36.0 * s), s)
-	_ink.draw_rect(Rect2(Vector2.ONE * 6, size - Vector2.ONE * 12), INK, false, 4.0)
-	_ink.draw_rect(Rect2(Vector2.ONE * 11, size - Vector2.ONE * 22), Color(PARCHMENT, 0.7), false, 1.5)
+		_draw_marker(place)
 
 
-## A smooth line through the points, in pixels, with small wiggles.
+## A smooth line through the points, with small wiggles.
 func _curve(points: Array, wiggle: float) -> PackedVector2Array:
 	var line := PackedVector2Array()
 	var last := points.size() - 1
 	for i in last:
-		var a: Vector2 = points[i] * size
-		var b: Vector2 = points[i + 1] * size
-		var before: Vector2 = points[maxi(i - 1, 0)] * size
-		var after: Vector2 = points[mini(i + 2, last)] * size
-		for step in 14:
-			var t := step / 14.0
+		var a: Vector2 = points[i]
+		var b: Vector2 = points[i + 1]
+		var before: Vector2 = points[maxi(i - 1, 0)]
+		var after: Vector2 = points[mini(i + 2, last)]
+		var steps := maxi(14, int(a.distance_to(b) / 10.0) / 2 * 2)
+		for step in steps:
+			var t := float(step) / steps
 			var at := a.cubic_interpolate(b, before, after, t)
 			var across := (b - a).normalized().orthogonal()
 			line.append(at + across * sin(t * TAU * 2.0) * sin(t * PI) * wiggle)
-	line.append(points[last] * size)
+	line.append(points[last])
 	return line
 
 
-func _roads() -> Array:
+func _roads(links: Array, bow: float) -> Array:
 	var roads := []
-	for i in Locations.ALL.size() - 1:
-		var from: Vector2 = Locations.ALL[i].at
-		var to: Vector2 = Locations.ALL[i + 1].at
-		var bend := (to - from).orthogonal() * (0.1 if i % 2 == 0 else -0.1)
-		roads.append(_curve([from, from.lerp(to, 0.5) + bend, to], 3.0 * size.y / 648.0))
+	for i in links.size():
+		var from: Vector2 = Locations.find(links[i][0]).at
+		var to: Vector2 = Locations.find(links[i][1]).at
+		var bend := (to - from).orthogonal() * (bow if i % 2 == 0 else -bow)
+		roads.append(_curve([from, from.lerp(to, 0.5) + bend, to], 3.0))
 	return roads
 
 
-func _draw_sea(rng: RandomNumberGenerator, s: float) -> void:
-	for at: Vector2 in [Vector2(0.03, 0.34), Vector2(0.025, 0.72), Vector2(0.22, 0.055), Vector2(0.45, 0.06),
-			Vector2(0.65, 0.07), Vector2(0.975, 0.62), Vector2(0.975, 0.19), Vector2(0.37, 0.975),
-			Vector2(0.58, 0.975), Vector2(0.16, 0.965), Vector2(0.82, 0.975)]:
+func _draw_sea(rng: RandomNumberGenerator) -> void:
+	var foam := Color(0.85, 0.93, 0.95, 0.45)
+	var placed := 0
+	for attempt in 600:
+		if placed >= 70:
+			break
+		var at := Vector2(rng.randf_range(60, Locations.WORLD.x - 60), rng.randf_range(60, Locations.WORLD.y - 60))
+		if _on_land(at, 70.0):
+			continue
+		placed += 1
 		for i in 3:
-			var p := at * size + Vector2(rng.randf_range(-22, 22), i * 7 - 7) * s
-			_ink.draw_arc(p, 5.0 * s, PI * 1.15, PI * 1.85, 8, Color(0.85, 0.93, 0.95, 0.45), 1.3 * s, true)
-			_ink.draw_arc(p + Vector2(8, 0) * s, 5.0 * s, PI * 1.15, PI * 1.85, 8,
-					Color(0.85, 0.93, 0.95, 0.45), 1.3 * s, true)
+			var p := at + Vector2(rng.randf_range(-22, 22), i * 8 - 8)
+			_ink.draw_arc(p, 6.0, PI * 1.15, PI * 1.85, 8, foam, 1.5, true)
+			_ink.draw_arc(p + Vector2(10, 0), 6.0, PI * 1.15, PI * 1.85, 8, foam, 1.5, true)
 
 
-func _draw_rivers(s: float) -> void:
-	var water := Color(0.27, 0.53, 0.66)
-	var lines := RIVERS.map(func(r: Array) -> PackedVector2Array: return _curve(r, 7.0 * s))
+## Whether a spot is on the mainland or an isle, or within margin of one.
+func _on_land(p: Vector2, margin := 0.0) -> bool:
+	for isle in ISLES:
+		if ((p - Vector2(isle.x, isle.y)) / (Vector2(isle.z, isle.w) + Vector2.ONE * margin)).length() < 1.0:
+			return true
+	if Geometry2D.is_point_in_polygon(p, PackedVector2Array(COAST)):
+		return true
+	for i in COAST.size():
+		if margin > 0.0 and p.distance_to(
+				Geometry2D.get_closest_point_to_segment(p, COAST[i - 1], COAST[i])) < margin:
+			return true
+	return false
+
+
+func _draw_rivers(paths: Array, water: Color, bank: Color) -> void:
+	var lines := paths.map(func(r: Array) -> PackedVector2Array: return _curve(r, 10.0))
 	for pass_index in 2:  # all the banks first, so that joins stay clean
+		var colour := bank if pass_index == 0 else water
+		var extra := 3.0 if pass_index == 0 else 0.0
 		for line: PackedVector2Array in lines:
 			for i in line.size() - 1:  # wider towards the mouth
-				var width := lerpf(1.5, 7.0, float(i) / line.size()) * s
-				_ink.draw_line(line[i], line[i + 1], Color(0.12, 0.22, 0.26) if pass_index == 0 else water,
-						width + (2.4 * s if pass_index == 0 else 0.0), true)
-				_ink.draw_circle(line[i + 1], (width + (2.4 * s if pass_index == 0 else 0.0)) * 0.5,
-						Color(0.12, 0.22, 0.26) if pass_index == 0 else water)
+				var width := lerpf(2.5, 10.0, float(i) / line.size()) + extra
+				_ink.draw_line(line[i], line[i + 1], colour, width, true)
+				_ink.draw_circle(line[i + 1], width * 0.5, colour)
+
+
+func _draw_lake(at: Vector2, reach_by: Vector2, frozen: bool) -> void:
 	var lake := PackedVector2Array()
 	for i in 24:
 		var angle := TAU * i / 24.0
 		var reach := 1.0 + 0.2 * sin(angle * 3.0) + 0.12 * cos(angle * 5.0)
-		lake.append(Vector2(0.525, 0.475) * size + Vector2(cos(angle) * 40, sin(angle) * 22) * reach * s)
-	_ink.draw_colored_polygon(lake, water)
+		lake.append(at + Vector2(cos(angle), sin(angle)) * reach_by * reach)
+	_ink.draw_colored_polygon(lake, Color(0.68, 0.84, 0.92) if frozen else Color(0.27, 0.53, 0.66))
 	lake.append(lake[0])
-	_ink.draw_polyline(lake, Color(0.12, 0.22, 0.26), 1.6 * s, true)
+	_ink.draw_polyline(lake, Color(0.12, 0.22, 0.26), 2.0, true)
 
 
-func _draw_dunes(rng: RandomNumberGenerator, s: float) -> void:
-	for i in 34:
-		var p := Vector2(rng.randf_range(0.57, 0.9), rng.randf_range(0.63, 0.86)) * size
-		if not _near_place(p, 45.0 * s):
-			_ink.draw_arc(p, rng.randf_range(7, 13) * s, PI * 1.2, PI * 1.8, 10,
-					Color(0.55, 0.38, 0.18, 0.75), 1.6 * s, true)
+func _draw_dunes(rng: RandomNumberGenerator) -> void:
+	for i in 260:
+		var p := Vector2(rng.randf_range(1080, 2800), rng.randf_range(1840, 2290))
+		if _on_land(p) and not _near_place(p, 55.0):
+			_ink.draw_arc(p, rng.randf_range(9, 18), PI * 1.2, PI * 1.8, 10,
+					Color(0.55, 0.38, 0.18, 0.75), 2.0, true)
 
 
 func _near_place(p: Vector2, distance: float) -> bool:
 	for place in Locations.ALL:
 		# The marker and the name under it.
-		if p.distance_to(place.at * size) < distance \
-				or p.distance_to(place.at * size + Vector2(0, distance * 0.8)) < distance:
+		var at: Vector2 = place.at
+		if p.distance_to(at) < distance or p.distance_to(at + Vector2(0, distance * 0.8)) < distance:
 			return true
 	return false
 
 
+func _near_road(p: Vector2, roads: Array, distance: float) -> bool:
+	return roads.any(func(road: PackedVector2Array) -> bool:
+		return Array(road).any(func(q: Vector2) -> bool: return q.distance_to(p) < distance))
+
+
 ## Mountains and trees together, drawn from north to south so that they overlap rightly.
-func _draw_scenery(rng: RandomNumberGenerator, s: float, roads: Array) -> void:
+func _draw_scenery(rng: RandomNumberGenerator, roads: Array) -> void:
 	var things := []  # [position, kind, size]
 	for peak in PEAKS:
-		things.append([Vector2(peak.x, peak.y) * size, "peak", peak.z * s])
-	for wood: Array in WOODS:
+		things.append([Vector2(peak.x, peak.y), "peak", peak.z])
+	# The ring of Demon Mountain, two rows deep.
+	for row in 2:
+		var count := 62 + row * 10
+		for i in count:
+			var angle := TAU * (i + 0.5 * row) / count
+			var p := RING_CENTRE + Vector2(cos(angle), sin(angle)) * RING * (1.0 + 0.12 * row)
+			p += Vector2(rng.randf_range(-22, 22), rng.randf_range(-18, 18))
+			var k := rng.randf_range(0.9, 1.7)
+			if not _near_place(p, 60.0) and not _near_road(p, roads, 48.0):
+				things.append([p, "ash_peak", k])
+	# The mountain itself, behind the fortress.
+	for peak: Vector3 in [Vector3(1730, 1145, 2.4), Vector3(1875, 1150, 2.2), Vector3(1800, 1165, 4.2)]:
+		things.append([Vector2(peak.x, peak.y), "ash_peak", peak.z])
+	var trees := func(centre: Vector2, radius: Vector2, count: int, kind: String) -> void:
 		var placed := 0
-		for attempt in wood[2] * 3:
-			if placed >= wood[2]:
+		for attempt in count * 3:
+			if placed >= count:
 				break
 			var offset := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf())
-			var p: Vector2 = (wood[0] + offset * wood[1]) * size
-			if _near_place(p, 38.0 * s) or roads.any(func(road: PackedVector2Array) -> bool:
-					return Array(road).any(func(q: Vector2) -> bool: return q.distance_to(p) < 9.0 * s)):
+			var p := centre + offset * radius
+			if not _on_land(p) or _near_place(p, 48.0) or _near_road(p, roads, 12.0):
 				continue
-			things.append([p, wood[3], rng.randf_range(0.8, 1.2) * s])
+			things.append([p, kind, rng.randf_range(1.0, 1.5)])
 			placed += 1
+	for wood: Array in WOODS:
+		trees.call(wood[0], wood[1], wood[2], wood[3])
+	for isle in ISLES:
+		trees.call(Vector2(isle.x, isle.y), Vector2(isle.z, isle.w) * 0.8, int(isle.z * isle.w / 550.0), "palm")
 	things.sort_custom(func(a: Array, b: Array) -> bool: return a[0].y < b[0].y)
 	for thing: Array in things:
-		if thing[1] == "peak":
-			_draw_peak(thing[0], thing[2])
+		if thing[1] in ["peak", "ash_peak"]:
+			_draw_peak(thing[0], thing[2], thing[1] == "ash_peak")
 		else:
 			_draw_tree(thing[0], thing[1], thing[2])
 
 
-func _draw_peak(at: Vector2, k: float) -> void:
+func _draw_peak(at: Vector2, k: float, volcanic: bool) -> void:
 	var top := at + Vector2(0, -30) * k
 	var left := at + Vector2(-27, 12) * k
 	var right := at + Vector2(27, 12) * k
 	var foot := at + Vector2(5, 12) * k
-	var volcanic := at.x > size.x * 0.56 and at.y < size.y * 0.3
 	var rock := Color(0.38, 0.25, 0.22) if volcanic else Color(0.56, 0.49, 0.43)
 	_ink.draw_colored_polygon(PackedVector2Array([top, foot, left]), rock.lightened(0.18))
 	_ink.draw_colored_polygon(PackedVector2Array([top, right, foot]), rock.darkened(0.35))
@@ -212,16 +299,32 @@ func _draw_peak(at: Vector2, k: float) -> void:
 	_ink.draw_colored_polygon(PackedVector2Array([top, top.lerp(right, 0.38),
 			at + Vector2(5, -12) * k, top.lerp(foot, 0.5), at + Vector2(-3, -13) * k,
 			top.lerp(left, 0.38)]), cap)
-	_ink.draw_polyline(PackedVector2Array([left, top, right]), INK, 1.6 * k, true)
+	_ink.draw_polyline(PackedVector2Array([left, top, right]), INK, 1.4 * sqrt(k) + 0.2, true)
 
 
 func _draw_tree(at: Vector2, kind: String, k: float) -> void:
 	if kind == "dead":
 		for tip: Vector2 in [Vector2(0, -12), Vector2(-5, -10), Vector2(5, -9)]:
-			_ink.draw_line(at + Vector2(0, -3) * k, at + tip * k, Color(0.16, 0.12, 0.1), 1.3 * k, true)
-		_ink.draw_line(at + Vector2(0, 2) * k, at + Vector2(0, -4) * k, Color(0.16, 0.12, 0.1), 2.0 * k)
+			_ink.draw_line(at + Vector2(0, -3) * k, at + tip * k, Color(0.1, 0.07, 0.06), 1.3 * k, true)
+		_ink.draw_line(at + Vector2(0, 2) * k, at + Vector2(0, -4) * k, Color(0.1, 0.07, 0.06), 2.0 * k)
 		return
 	_ink.draw_circle(at + Vector2(3, 2) * k, 4.5 * k, Color(0, 0, 0, 0.25))
+	if kind == "cactus":
+		var green := Color(0.24, 0.43, 0.22)
+		_ink.draw_line(at + Vector2(0, 3) * k, at + Vector2(0, -10) * k, green, 3.0 * k)
+		for side: float in [-1.0, 1.0]:
+			_ink.draw_polyline(PackedVector2Array([at + Vector2(0, -2 + side) * k,
+					at + Vector2(4.5 * side, -2 + side) * k, at + Vector2(4.5 * side, -7 + side) * k]),
+					green, 2.0 * k)
+		return
+	if kind == "palm":
+		var crown := at + Vector2(2, -10) * k
+		_ink.draw_polyline(PackedVector2Array([at + Vector2(0, 3) * k, at + Vector2(0.2, -4) * k, crown]),
+				Color(0.4, 0.26, 0.12), 2.0 * k, true)
+		for leaf: Vector2 in [Vector2(-9, 1), Vector2(-6, -5), Vector2(1, -7), Vector2(7, -4), Vector2(9, 2)]:
+			_ink.draw_polyline(PackedVector2Array([crown, crown + leaf * Vector2(0.55, 0.8) * k,
+					crown + leaf * k]), Color(0.1, 0.42, 0.18), 2.2 * k, true)
+		return
 	_ink.draw_line(at, at + Vector2(0, 3) * k, Color(0.3, 0.19, 0.1), 2.0 * k)
 	if kind == "oak":
 		_ink.draw_circle(at + Vector2(0, -3) * k, 6.0 * k, Color(0.14, 0.27, 0.12))
@@ -236,16 +339,41 @@ func _draw_tree(at: Vector2, kind: String, k: float) -> void:
 				at + Vector2(-3, -5.5) * k]), Color(0.96, 0.97, 1.0))
 
 
-## A round medallion with a little picture of the place.
-func _draw_marker(place: Dictionary, s: float) -> void:
-	var at: Vector2 = place.at * size
-	_ink.draw_circle(at + Vector2(2, 4) * s, 20.0 * s, Color(0, 0, 0, 0.35))
-	_ink.draw_circle(at, 20.0 * s, INK)
-	_ink.draw_circle(at, 18.0 * s, PARCHMENT)
-	_ink.draw_circle(at, 15.0 * s, COLOURS[place.kind].darkened(0.15))
-	_ink.draw_set_transform(at, 0.0, Vector2.ONE * s)
+## A round medallion with a little picture of the place. Places that are not in
+## the game yet are faded.
+func _draw_marker(place: Dictionary) -> void:
+	var at: Vector2 = place.at
+	var big := 1.0
+	if place.kind == "fortress":
+		big = 2.0
+	elif place.kind == "capital":
+		big = 1.5
+	var locked: bool = place.get("locked", false)
+	var colour: Color = COLOURS[place.kind].darkened(0.15)
+	if locked:
+		colour = colour.lerp(Color(0.5, 0.47, 0.42), 0.55)
+	_ink.draw_circle(at + Vector2(2, 4) * big, 20.0 * big, Color(0, 0, 0, 0.35))
+	_ink.draw_circle(at, 20.0 * big, INK)
+	_ink.draw_circle(at, 18.0 * big, PARCHMENT.darkened(0.18) if locked else PARCHMENT)
+	_ink.draw_circle(at, 15.0 * big, colour)
+	_ink.draw_set_transform(at, 0.0, Vector2.ONE * big)
 	var light := Color(0.98, 0.95, 0.85)
-	match place.id:
+	var icon: String = place.get("icon", "")
+	if icon == "":
+		match place.kind:
+			"village":
+				icon = "houses"
+			"camp":
+				icon = "tent"
+			"ruin":
+				icon = "watchtower"
+			"pass":
+				icon = "banner"
+			_:
+				icon = "castle"
+		if place.id in ["training", "duel"]:
+			icon = place.id
+	match icon:
 		"training":  # archery target
 			for ring: float in [10.0, 6.5, 3.0]:
 				_ink.draw_circle(Vector2.ZERO, ring, Color(0.75, 0.15, 0.12) if ring != 6.5 else light)
@@ -254,7 +382,7 @@ func _draw_marker(place: Dictionary, s: float) -> void:
 				_ink.draw_line(Vector2(-9 * side, -9), Vector2(6 * side, 6), light, 2.6, true)
 				_ink.draw_line(Vector2(2 * side, 8), Vector2(8 * side, 2), INK, 2.4, true)
 				_ink.draw_line(Vector2(5 * side, 5), Vector2(9 * side, 9), INK, 2.4, true)
-		"oakhaven":  # two houses
+		"houses":
 			_shape([-11, 1, -5, -6, 1, 1, -1, 1, -1, 8, -9, 8, -9, 1], light)
 			_shape([0, -2, 6, -9, 12, -2, 10, -2, 10, 7, 2, 7, 2, -2], light)
 		"watchtower":  # broken tower
@@ -265,10 +393,12 @@ func _draw_marker(place: Dictionary, s: float) -> void:
 			_ink.draw_rect(Rect2(-7, -3, 14, 12), light)
 			_ink.draw_line(Vector2(0, -6), Vector2(0, 5), INK, 2.0)
 			_ink.draw_line(Vector2(-4, -2), Vector2(4, -2), INK, 2.0)
-		"silverport":  # sailing ship
-			_shape([-11, 3, 11, 3, 7, 9, -7, 9], light)
-			_shape([1, -11, 10, 1, 1, 1], light)
-			_shape([-1, -8, -1, 1, -8, 1], light)
+		"tent":
+			_shape([-11, 8, 0, -9, 11, 8], light)
+			_shape([-3, 8, 0, 0, 3, 8], INK)
+		"banner":
+			_ink.draw_line(Vector2(-6, 10), Vector2(-6, -10), light, 2.4, true)
+			_shape([-5, -10, 10, -6, 2, -2, 10, 2, -5, 2], light)
 		"mine":  # pickaxe
 			_ink.draw_line(Vector2(-6, 9), Vector2(5, -5), light, 2.6, true)
 			_ink.draw_arc(Vector2(-2, 3), 11.0, PI * 1.42, PI * 1.97, 14, light, 3.0, true)
@@ -296,24 +426,3 @@ func _text(text: String, at: Vector2, font_size: float, colour: Color, outline: 
 	_ink.draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points,
 			maxi(4, points / 2), outline)
 	_ink.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, colour)
-
-
-func _draw_compass(at: Vector2, r: float) -> void:
-	_ink.draw_arc(at, r * 0.62, 0, TAU, 48, Color(PARCHMENT, 0.8), 1.5, true)
-	for i in [1, 3, 5, 7, 0, 2, 4, 6]:  # the long points lie on top
-		var direction := Vector2.from_angle(i * PI / 4.0 - PI / 2.0)
-		var reach := r if i % 2 == 0 else r * 0.55
-		var side := direction.orthogonal() * r * 0.16
-		_ink.draw_colored_polygon(PackedVector2Array([at, at + side, at + direction * reach]), PARCHMENT)
-		_ink.draw_colored_polygon(PackedVector2Array([at, at + direction * reach, at - side]), Color(0.45, 0.2, 0.12))
-	_text("N", at + Vector2(0, -r - 4), r * 0.42, PARCHMENT, INK)
-
-
-func _draw_title(at: Vector2, s: float) -> void:
-	var box := Rect2(at - Vector2(120, 19) * s, Vector2(240, 38) * s)
-	_ink.draw_rect(box, PARCHMENT)
-	_ink.draw_rect(box, INK, false, 2.5 * s)
-	_ink.draw_rect(box.grow(-4 * s), Color(INK, 0.6), false, 1.0)
-	var font := get_theme_default_font()
-	_ink.draw_string(font, at + Vector2(-120, 7) * s, "THE ELVEN REACHES",
-			HORIZONTAL_ALIGNMENT_CENTER, 240 * s, roundi(18 * s), INK)

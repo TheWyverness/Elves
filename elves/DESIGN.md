@@ -188,9 +188,24 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 
 | Type | Fight | Places |
 |---|---|---|
-| Arena | Every enemy is there from the start, in a mirrored arena | Duelling ground, Silverport, Obsidian keep |
-| Defense | The same arena; enemies arrive in waves | Oakhaven (3 waves), Sunken crypt (4) |
-| Exploration | Open country; enemies camp, patrol and lie in ambush | Broken watchtower (3 camps, 1 patrol, 1 ambush), Ember mine (5, 2, 2) |
+| Arena | Every enemy is there from the start, in a mirrored arena | Duelling ground, Sulphur gate, Obsidian keep, the four passes, Ashfall crossing, Bone bridge, Widow's spire |
+| Defense | The same arena; enemies arrive in waves | Cinder hollow (3 waves), Scorched shrine (3), Sunken crypt (4), Blood altar (4) |
+| Exploration | Open country; enemies camp, patrol and lie in ambush | Broken watchtower (3 camps, 1 patrol, 1 ambush), Sulphur pits (3, 1, 1), Wyrm's maw (3, 1, 2), Ember mine (5, 2, 2) |
+
+Every battle on Demon Mountain is in the lava cavern or the dungeon.
+
+## World map
+A map 3600 × 2400 map units, drawn in code (`scripts/world/world_map_art.gd`, `world_map.gdshader`). Drag to move it; the wheel, trackpad or + and − zoom, from the whole world to 1.6×. It opens on the Demon Fortress, and the **Demon Fortress** button returns there. Zoomed far out, only the fortress and capitals are named. Places, roads and sea routes are listed in `scripts/world/locations.gd`.
+
+| Realm | Where | Land | Capital | Now |
+|---|---|---|---|---|
+| Demon Mountain (the player's) | Centre | Brimstone | Demon Fortress | Playable: incubi and succubi |
+| Kingdom of Aldermere (humans) | East | Woodland | Highcrown | Shown, locked |
+| The Elven Isles | West | Tropical | Ilsaria | Shown, locked |
+| Coalition of Mages | North | Winter | The Concord Spire | Shown, locked |
+| Barbarian Wildlands | South | Desert | Skull throne | Shown, locked |
+
+A locked place can be opened to read about it, but not fought over.
 
 ### Defense
 - The next wave comes 4 s after the last enemy of this one falls, through gates on the edge at least 16 from the player.
@@ -287,7 +302,7 @@ The courtyard is realistic, not cartoon: scanned CC0 models (`assets/fortress/CR
 | Blacksmith | Full screen: melting and forging (below) | Weapon upgrades |
 | Scholar | Full-screen character setup and stat upgrades (below) | Unlocking and improving abilities |
 | Vaultkeeper | Full-screen stash with an effect filter; discards items (below) | Trading |
-| World map | Full-screen illustrated map (terrain, rivers, woods, mountains, roads) of battle locations; friends panel | More locations, per-place arenas |
+| World map | Draggable, zoomable world of five realms (see World map); friends panel | The other four realms, per-place arenas |
 | Monster Forge | Full screen: creating, upgrading and naming minions, and naming their covens (below) | Upgrades above Uncommon; more ways to command them |
 
 A new profile has 100 Crystals. Progress is saved in `user://fortress.cfg`.
