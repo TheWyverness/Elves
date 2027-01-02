@@ -18,7 +18,7 @@ func is_held() -> bool:
 
 func show_preview(preview: Node3D, caster: Node3D, yaw: float, _aim_point: Vector3) -> void:
 	var arc := deg_to_rad(arc_degrees)
-	var found := Combat.targets_in_arc(caster, yaw, reach, arc)
+	var found := Combat.targets_in_arc(caster, yaw, reach, arc, 2.0, true)
 	preview.show_area(caster, yaw, reach, arc, colour, not found.is_empty())
 
 

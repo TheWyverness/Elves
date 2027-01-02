@@ -164,7 +164,10 @@ func _think(delta: float) -> void:
 		return
 	_pick_target()
 	if target == null:
-		_follow()
+		if leader:
+			_follow()
+		else:
+			_search()
 		return
 	var offset := target.global_position - global_position
 	var distance := Vector2(offset.x, offset.z).length()
@@ -257,12 +260,15 @@ func _consider_dash(distance: float, forward: Vector3, sees: bool) -> void:
 			var side: Vector3 = shot.direction.cross(Vector3.UP).normalized()
 			move_direction = _steer(side * (1.0 if randf() < 0.5 else -1.0))
 			wants_dash = true
+			_plan_stealth()
 			return
 	if is_casting() or weapons.is_swinging() or not sees:
 		return
 	if incubus and distance > GAP_CLOSE.x and distance < GAP_CLOSE.y:
 		move_direction = _steer(forward)
 		wants_dash = true
+		_plan_stealth()
 	elif not incubus and distance < RETREAT and not _wants_closer(distance):
 		move_direction = _steer(-forward)
 		wants_dash = true
+		_plan_stealth()

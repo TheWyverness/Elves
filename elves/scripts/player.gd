@@ -94,11 +94,17 @@ func read_local_input() -> void:
 		_attack_locked = false
 
 	intent.yaw = camera_rig.yaw
-	intent.aim = camera_rig.aim_point(get_rid(), global_position, Weapons.BOW_RANGE)
+	# The crosshair must not catch on, and so find, an enemy in stealth.
+	var unseen: Array[RID] = [get_rid()]
+	for other: Node in get_tree().get_nodes_in_group("hittable"):
+		if other is CollisionObject3D and Combat.hidden(other, team):
+			unseen.append(other.get_rid())
+	intent.aim = camera_rig.aim_point(unseen, global_position, Weapons.BOW_RANGE)
 	if menu_open:
 		intent.move = Vector2.ZERO
 		intent.jump_held = false
 		intent.block = false
+		intent.dash_held = false
 		intent.attack = false
 		intent.ability_held.fill(false)
 		return
@@ -108,6 +114,7 @@ func read_local_input() -> void:
 	intent.attack = Input.is_action_pressed("attack") and not _attack_locked
 	if Input.is_action_just_pressed("jump"):
 		intent.jumps += 1
+	intent.dash_held = Input.is_action_pressed("dash") and not mouse_free
 	if Input.is_action_just_pressed("dash") and not mouse_free:
 		intent.dashes += 1
 	if Input.is_action_just_pressed("swap"):
@@ -134,6 +141,10 @@ func _think(_delta: float) -> void:
 		use_healing_charge()
 	_use_abilities()
 	wants_attack = intent.attack and _aiming_slot < 0
+
+
+func _holds_stealth(_delta: float) -> bool:
+	return intent.dash_held
 
 
 func _use_abilities() -> void:

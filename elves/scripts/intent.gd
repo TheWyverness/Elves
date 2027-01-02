@@ -13,6 +13,7 @@ var move := Vector2.ZERO  # x is right, y is back, as the keys give it
 var aim := Vector3.ZERO
 var jump_held := false
 var block := false
+var dash_held := false  # holding on after a dash keeps an Elf in stealth
 var attack := false
 var jumps := 0
 var dashes := 0
@@ -24,13 +25,13 @@ var ability_held: Array[bool] = [false, false, false]
 
 func pack() -> Array:
 	return [yaw, move, aim, jump_held, block, attack, jumps, dashes, swaps,
-			ability_presses.duplicate(), ability_held.duplicate(), heals]
+			ability_presses.duplicate(), ability_held.duplicate(), heals, dash_held]
 
 
 ## Takes a friend's message, ignoring anything that is not what pack() makes.
 func unpack(data: Array) -> void:
 	var types := [TYPE_FLOAT, TYPE_VECTOR2, TYPE_VECTOR3, TYPE_BOOL, TYPE_BOOL, TYPE_BOOL,
-			TYPE_INT, TYPE_INT, TYPE_INT, TYPE_ARRAY, TYPE_ARRAY, TYPE_INT]
+			TYPE_INT, TYPE_INT, TYPE_INT, TYPE_ARRAY, TYPE_ARRAY, TYPE_INT, TYPE_BOOL]
 	if data.size() != types.size():
 		return
 	for i in types.size():
@@ -48,6 +49,7 @@ func unpack(data: Array) -> void:
 	dashes = data[7]
 	swaps = data[8]
 	heals = data[11]
+	dash_held = data[12]
 	for slot in SLOTS:
 		if data[9].size() == SLOTS and data[9][slot] is int:
 			ability_presses[slot] = data[9][slot]

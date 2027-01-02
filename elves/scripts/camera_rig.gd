@@ -73,12 +73,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## The point in the world under the crosshair.
-func aim_point(exclude: RID, from_depth: Vector3, reach: float) -> Vector3:
+func aim_point(exclude: Array[RID], from_depth: Vector3, reach: float) -> Vector3:
 	var origin := _camera.global_position
 	var forward := -_camera.global_basis.z
 	# Start level with the character, so nothing behind her catches the ray.
 	var start := origin + forward * maxf((from_depth - origin).dot(forward), 0.0)
-	var query := PhysicsRayQueryParameters3D.create(start, start + forward * reach, 1 | 2, [exclude])
+	var query := PhysicsRayQueryParameters3D.create(start, start + forward * reach, 1 | 2, exclude)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return start + forward * reach

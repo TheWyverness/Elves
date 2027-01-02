@@ -82,6 +82,8 @@ func show_path(caster: Node3D, spell: Resource, aim_point: Vector3) -> void:
 	if not wall.is_empty():
 		to = wall.position
 	var target := Combat.first_target(caster, from, to, spell.radius, caster)
+	if target and Combat.hidden(target, caster.team):
+		target = null
 	if target and not spell.get("pierces"):
 		to = from + direction * from.distance_to(target.global_position + Vector3.UP)
 

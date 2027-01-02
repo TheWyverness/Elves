@@ -65,6 +65,8 @@ var facing_yaw := 0.0
 var controls_enabled := true
 var fight_over := false
 var down := false      # out of the fight
+var stealthed := false  # unseen by enemies (Elves only)
+var viewer_team := 0    # this computer's side, which decides how stealth looks
 var dormant := false   # not in the world yet (a later wave)
 var unaware := false   # has not noticed the player yet (exploration)
 var healing_locked := false  # between waves of a defense
@@ -95,6 +97,7 @@ var _flying := false
 var _wingbeat_left := 0.0
 var _dash_time_left := 0.0
 var _dash_direction := Vector3.ZERO
+var _stealth_armed := false  # a dash has begun that can carry on into stealth
 var _stick_left := 0.0
 var _stuck_to: Node3D  # who her last dash landed on
 var _knock_left := 0.0
@@ -177,6 +180,8 @@ func restore() -> void:
 	_knock_left = 0.0
 	_in_jump = false
 	_flying = false
+	_stealth_armed = false
+	_set_stealth(false)
 	add_to_group("hittable")
 	collision_layer = 2
 	reset_physics_interpolation()
@@ -225,11 +230,12 @@ func _physics_process(delta: float) -> void:
 	if wants_dash:
 		_dash()
 	_move(delta)
+	_update_stealth(delta)
 	# Coming down from a jump or a flight, not just running off a slope.
 	if _in_jump and not _flying and not is_on_floor() and velocity.y < 0.0:
 		_fall_momentum_left = LANDING_GRACE
 
-	if not _in_jump:
+	if not _in_jump and not stealthed:
 		stamina = minf(stamina + stats.stamina_regen * delta, stats.max_stamina)
 
 	# The shield and attacks cannot be used together.
@@ -245,7 +251,7 @@ func _jump() -> void:
 		return
 	velocity.y = JUMP_SPEED
 	_in_jump = true
-	_can_hover = stats.hero != "huntress"
+	_can_hover = not is_elf()  # Elves cannot fly; they have stealth instead
 	# Each hero has a voice of their own; red fighters speak a little lower.
 	Sound.play("grunt" if stats.hero == "elsavier" else "yip",
 			1.0 if armour_colour.b > armour_colour.r else 0.94)
@@ -282,6 +288,7 @@ func _dash() -> void:
 	_dash_time_left = DASH_DURATION
 	_stick_left = 0.0
 	_dash_momentum_left = DASH_DURATION + DASH_MOMENTUM_TIME
+	_stealth_armed = is_elf()
 	dash_cooldown_left = stats.dash_cooldown
 	Sound.play("dash")
 
@@ -291,6 +298,48 @@ func _dash() -> void:
 	effects.position = position
 	get_parent().add_child(effects)
 	Replicator.record(["dash", position, _dash_direction, effects.on_ground])
+
+
+func is_elf() -> bool:
+	return stats.hero == "huntress"
+
+
+## Whether the dash button is still down. The player and the AI replace this.
+func _holds_stealth(_delta: float) -> bool:
+	return false
+
+
+## A dash held on turns into stealth once the dash is over. Only letting go or
+## running out of stamina ends it: attacks, hits, stuns and blocking do not. It
+## drains stamina at the flight cost, which Elves have no other use for.
+func _update_stealth(delta: float) -> void:
+	if not is_elf():
+		return
+	if not _holds_stealth(delta) or fight_over or not controls_enabled:
+		_stealth_armed = false
+		_set_stealth(false)
+		return
+	if not stealthed:
+		if not _stealth_armed or _dash_time_left > 0.0:
+			return
+		_stealth_armed = false
+		_set_stealth(stamina > 0.0)
+	if stealthed:
+		stamina = maxf(stamina - stats.flight_cost * delta, 0.0)
+		if stamina == 0.0:
+			_set_stealth(false)
+
+
+## Enemies see nothing of her; her own side sees her shaded.
+func _set_stealth(on: bool) -> void:
+	if stealthed == on:
+		return
+	stealthed = on
+	_model.set_stealth(on, on and team != viewer_team)
+
+
+func is_hidden_from(side: int) -> bool:
+	return stealthed and team != side
 
 
 ## How far this fighter can go this way before bumping into that character. INF
@@ -362,7 +411,8 @@ func _move(delta: float) -> void:
 			speed *= SLOW_MULTIPLIER
 		# After a landed dash, running at her target stops against the body
 		# instead of sliding off round the side. Strafing and backing off are free.
-		if _stick_left > 0.0 and is_instance_valid(_stuck_to) and move_direction != Vector3.ZERO:
+		if _stick_left > 0.0 and is_instance_valid(_stuck_to) and move_direction != Vector3.ZERO \
+				and not Combat.hidden(_stuck_to, team):
 			var towards := _stuck_to.global_position - global_position
 			towards.y = 0.0
 			if move_direction.normalized().dot(towards.normalized()) > 0.5:
@@ -412,9 +462,9 @@ func is_casting() -> bool:
 	return caster.winding_up != null
 
 
-## Whether an attack made now has a dash or a fall behind it.
+## Whether an attack made now has a dash, a fall or stealth behind it.
 func has_momentum() -> bool:
-	return _dash_momentum_left > 0.0 or _fall_momentum_left > 0.0
+	return stealthed or _dash_momentum_left > 0.0 or _fall_momentum_left > 0.0
 
 
 func is_stunned() -> bool:
@@ -450,7 +500,8 @@ func empower(duration: float, bonus: float) -> void:
 	focus_bonus = maxf(bonus, focus_bonus) if focus_left > 0.0 else bonus
 	focus_left = maxf(focus_left, duration)
 	_focus_pulse = 0.0
-	_say("Empowered", Combat.YELLOW, 0.4)
+	if not stealthed:
+		_say("Empowered", Combat.YELLOW, 0.4)
 
 
 ## Sparks round her while a War cry lasts.
@@ -461,7 +512,8 @@ func _update_focus(delta: float) -> void:
 	_focus_pulse -= delta
 	if _focus_pulse <= 0.0:
 		_focus_pulse = 0.6
-		Effects.motes(self, position, body_radius + 0.25, Color(1.0, 0.75, 0.2))
+		if not stealthed:
+			Effects.motes(self, position, body_radius + 0.25, Color(1.0, 0.75, 0.2))
 
 
 ## Spends one Healing Charge, if it would do any good.
@@ -477,7 +529,8 @@ func use_healing_charge() -> void:
 	else:
 		healing_charges -= 1
 		health = minf(health + stats.max_health * HEALING_FRACTION, stats.max_health)
-		_say("Healed", Color(0.4, 1.0, 0.5))
+		if not stealthed:  # the words would give her away
+			_say("Healed", Color(0.4, 1.0, 0.5))
 		Sound.play("mend")
 
 
@@ -549,6 +602,7 @@ func take_hit(damage: float, attacker: Node3D, from_direction: Vector3,
 ## Stops the fighting but lets her fall to the ground.
 func end_fight() -> void:
 	fight_over = true
+	_set_stealth(false)
 	stun_left = 0.0
 	_knock_left = 0.0
 	guard.lower()
@@ -626,7 +680,7 @@ func net_state() -> Array:
 			guard.raised, guard.can_parry(), caster.winding_up.colour if caster.winding_up
 			else Color.TRANSPARENT, weapons.using_blade, _model.swing_angle(),
 			_model.trail_shown(), cooldowns, guard.charges, guard.recharge, healing_charges,
-			_dash_time_left > 0.0]
+			_dash_time_left > 0.0, stealthed]
 
 
 func apply_state(state: Array) -> void:
@@ -652,6 +706,7 @@ func apply_state(state: Array) -> void:
 	guard.recharge = state[15]
 	healing_charges = state[16]
 	_model.dashing = state[17]
+	_set_stealth(state[18])
 
 
 func _process(delta: float) -> void:

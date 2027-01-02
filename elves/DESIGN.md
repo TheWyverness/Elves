@@ -16,7 +16,7 @@ This records the browser prototype’s rules as the target for the Godot version
 | WASD | Move |
 | Mouse | Free camera and aim (no lock-on) |
 | Left click (hold) | Basic attack |
-| Right click | Dash in the movement direction |
+| Right click | Dash in the movement direction. Elves: keep holding for stealth |
 | Shift (hold) | Block |
 | Space | Tap to jump, hold to hover at the top of the jump |
 | F | Swap blade and ranged weapon (a blade sliding from its sheath means blade, an arrow being nocked means bow or prism) |
@@ -80,7 +80,7 @@ The archer of the Elven Isles, both as an enemy hero and as their bow minion. Th
 
 - **Hero:** base stats as in the table above. Bow and blade, and random abilities, like any computer hero.
 - **Minion:** a succubus's numbers and behaviour, with the bow in place of the prism.
-- **Look:** `assets/characters/huntress.glb`, about 14,000 triangles, with a 1024 texture. Her cloth and corset take the team or tier colour (`huntress_dye.png`). She has no wings. In flight she ducks like the others.
+- **Look:** `assets/characters/huntress.glb`, about 14,000 triangles, with a 1024 texture. Her cloth and corset take the team or tier colour (`huntress_dye.png`). She has no wings. She cannot fly; she has stealth instead (see Stealth).
 - Her bow is part of the model. Each basic shot raises it, draws and looses, over whatever her body is doing. The arrow still leaves at once.
 
 ## Stamina and movement
@@ -94,6 +94,18 @@ The archer of the Elven Isles, both as an enemy hero and as their bow minion. Th
 - Dashing into an enemy does 6 damage with no knockback. It can be blocked or parried (a parry stuns the dasher). It never crits or gets the combo bonus.
 - A dash that lands unblocked slows the target for 0.6 s, and for that time running at her stops against her body instead of sliding round it.
 - Dash, block, attacks and abilities all work in the air.
+
+## Stealth (Elves)
+Elves cannot fly, so they have stealth instead. It applies to every Elven Huntress: player, computer hero and minion.
+
+- Hold the dash button: the dash happens as usual, and if the button is still held when it ends, she enters stealth. Tapping only dashes. A dash that cannot be made (cooldown, no stamina) gives no stealth.
+- Stealth drains stamina at the **flight cost** (16 /s, lowered by the same ranks and gear). Stamina does not regenerate meanwhile. Movement speed is unchanged.
+- It ends only when the button is released or stamina runs out. Attacking, casting, blocking, being hit and stuns do not end it. After running out, she must dash again.
+- **Every attack made from stealth gets the momentum combo bonus.**
+- Enemies see nothing of her: no body, shield or wind-up orb. Her own side sees her shaded.
+- She can still be hit by anything that reaches her, and hits show their sparks and damage numbers. Arrows, spells and ability effects stay visible.
+- Nothing seeks her: computer fighters, Magic missile and Chain lightning cannot target her, previews do not light up on her, and camps and ambushes do not notice her (a wounded enemy still wakes its camp).
+- A computer Elf that loses her target goes to where it was last seen. Computer Elf heroes, and Rare or higher Elf minions (those that can dash), use stealth: half the time when they dash with stamina to spare, holding it 1.5–3.5 s. Heroes also slip away now and then unprompted. Numbers in `scripts/ai_fighter.gd`.
 
 ## Block and parry
 - Block covers the front half and stops all damage. It does not use stamina.
@@ -131,6 +143,7 @@ Swapping takes 0.25 s. The AI’s blade wind-up is 0.45 s so it can be read and 
 Any damaging basic attack or ability, spells included, deals **+20% damage** when delivered with momentum, and shows "Combo".
 - **After a dash:** during the dash and for 0.35 s after it.
 - **Falling:** while descending from a jump or flight, and for 0.1 s after landing. Hovering does not count, nor does running off a slope.
+- **Stealth (Elves):** any attack made while in it.
 - Arrows, prism shards and spells are judged when fired. A blade swing counts if there is momentum when it starts or when it lands.
 - Stacks with critical hits. Blocked and parried hits get nothing, and a reflected shot loses the bonus.
 - Applies to heroes, the AI and scarecrows alike.

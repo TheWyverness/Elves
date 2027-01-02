@@ -9,7 +9,8 @@ var turn_rate := 3.0
 
 func _guide(delta: float) -> void:
 	# A fallen or not yet arrived target is no longer "hittable".
-	if not is_instance_valid(quarry) or not quarry.is_in_group("hittable"):
+	if not is_instance_valid(quarry) or not quarry.is_in_group("hittable") \
+			or Combat.hidden(quarry, shooter.team):
 		quarry = null
 		return  # flies on straight
 	var mark: Vector3 = quarry.global_position + Vector3.UP * quarry.body_height * 0.6

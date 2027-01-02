@@ -43,7 +43,7 @@ func _ready() -> void:
 		row.add_child(picker)
 		_pickers.append(picker)
 
-	_label(column, "WASD move · Mouse aim · Left click attack · Right click dash\n"
+	_label(column, "WASD move · Mouse aim · Left click attack · Right click dash (Elves: hold for stealth)\n"
 			+ "Space jump / hover · Shift block · F swap · M mute · Esc pause", 13)
 
 

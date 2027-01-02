@@ -16,7 +16,7 @@ func is_held() -> bool:
 
 
 func show_preview(preview: Node3D, caster: Node3D, yaw: float, _aim_point: Vector3) -> void:
-	var found := Combat.targets_in_arc(caster, yaw, radius, TAU, max_height_gap)
+	var found := Combat.targets_in_arc(caster, yaw, radius, TAU, max_height_gap, true)
 	# A guest does not know who is in the air, so she counts everyone in range.
 	var lands := found.any(func(target: Node3D) -> bool:
 		return caster.puppet or not (target.has_method("is_airborne") and target.is_airborne()))

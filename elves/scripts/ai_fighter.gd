@@ -17,6 +17,10 @@ const SWITCH_MARGIN := 3.0         # how much nearer another enemy must be
 const HEAL_BELOW := 0.5            # of max HP, when she spends a Healing Charge
 const HEAL_GAP := 6.0              # seconds at least between two of them
 const MARCH_PACE := 0.6            # of full speed, on patrol
+const STEALTH_CHANCE := 0.5        # an Elf holds a dash on into stealth
+const STEALTH_TIME := Vector2(1.5, 3.5)  # seconds she means to stay unseen
+const STEALTH_RESERVE := 20.0      # stamina beyond the dash, to make it worth it
+const PROWL_GAP := Vector2(4.0, 8.0)  # between chances to slip away unprompted
 
 var target: Fighter  # the nearest enemy still standing
 var home := Vector3.ZERO  # where she waits while unaware
@@ -35,6 +39,10 @@ var _ability_wait := 2.0
 var _flight_wait := 5.0
 var _fly_left := 0.0
 var _heal_wait := 0.0
+var _stealth_left := 0.0  # how much longer she holds on to stealth
+var _prowl_wait := 3.0
+var _searching := false   # her target slipped into stealth
+var _last_seen := Vector3.ZERO
 var _block_left := 0.0
 var _block_delay := -1.0
 var _seen := {}             # arrows and spells already reacted to
@@ -56,12 +64,14 @@ func _think(delta: float) -> void:
 		_idle(delta)
 		return
 	_pick_target()
-	if target == null:
-		return
 	_heal_wait -= delta
 	if _heal_wait <= 0.0 and healing_charges > 0 and health <= stats.max_health * HEAL_BELOW:
 		use_healing_charge()
 		_heal_wait = HEAL_GAP
+	if target == null:
+		_search()
+		_react(delta, INF)  # arrows can still come out of nowhere
+		return
 	var offset := target.global_position - global_position
 	var distance := Vector2(offset.x, offset.z).length()
 	var sees := _can_see()
@@ -76,6 +86,7 @@ func _think(delta: float) -> void:
 	_move_around(delta, distance, forward, sees)
 	_react(delta, distance)
 	_fly(delta)
+	_prowl(delta, sees and not committed and caster.winding_up == null)
 
 	# Blade up close, bow at range, with a gap so she does not keep swapping.
 	if distance < 4.5:
@@ -153,18 +164,59 @@ func _idle(delta: float) -> void:
 
 
 func _pick_target() -> void:
-	if target and target.down:
+	if target and (target.down or target.is_hidden_from(team)):
+		if not target.down:
+			_searching = true
+			_last_seen = target.global_position
 		target = null
 	var best := INF
 	if target:
 		best = global_position.distance_to(target.global_position) - SWITCH_MARGIN
 	for other: Node3D in get_tree().get_nodes_in_group("hittable"):
 		# The player's minions leave a camp alone until it has noticed her.
-		if other is Fighter and other.team != team and not other.unaware:
+		if other is Fighter and other.team != team and not other.unaware \
+				and not other.is_hidden_from(team):
 			var distance := global_position.distance_to(other.global_position)
 			if distance < best:
 				target = other
 				best = distance
+	if target:
+		_searching = false
+
+
+## Her target has vanished: she makes for where it was last seen.
+func _search() -> void:
+	if not _searching:
+		return
+	var to := _last_seen - global_position
+	to.y = 0.0
+	if to.length() > 1.5:
+		facing_yaw = atan2(-to.x, -to.z)
+		move_direction = _steer(to.normalized())
+
+
+func _holds_stealth(delta: float) -> bool:
+	_stealth_left = maxf(_stealth_left - delta, 0.0)
+	return _stealth_left > 0.0
+
+
+## Decides whether the dash she is about to make carries on into stealth.
+func _plan_stealth() -> bool:
+	if not is_elf() or stealthed or dash_cooldown_left > 0.0 \
+			or stamina < DASH_COST + STEALTH_RESERVE or randf() >= STEALTH_CHANCE:
+		return false
+	_stealth_left = randf_range(STEALTH_TIME.x, STEALTH_TIME.y)
+	return true
+
+
+## Now and then an Elf hero dashes into stealth with nothing to dodge.
+func _prowl(delta: float, free: bool) -> void:
+	_prowl_wait -= delta
+	if _prowl_wait > 0.0 or not free:
+		return
+	_prowl_wait = randf_range(PROWL_GAP.x, PROWL_GAP.y)
+	if _plan_stealth():
+		wants_dash = true
 
 
 ## Turns away from walls, crates and trees just ahead.
@@ -199,12 +251,13 @@ func _react(delta: float, distance: float) -> void:
 		if roll < DODGE_ARROW_CHANCE:
 			move_direction = shot.direction.cross(Vector3.UP).normalized() * _strafe
 			wants_dash = true
+			_plan_stealth()
 		elif roll < DODGE_ARROW_CHANCE + BLOCK_ARROW_CHANCE:
 			# A random delay means she only sometimes gets the parry.
 			_block_delay = maxf(time_left - randf_range(0.03, 0.3), 0.0)
 			_block_left = 0.35
 
-	var swinging := target.weapons.is_swinging()
+	var swinging := target != null and target.weapons.is_swinging()
 	if swinging and not _saw_swing and distance < 3.6 and randf() < BLOCK_BLADE_CHANCE:
 		_block_delay = 0.0
 		_block_left = 0.4

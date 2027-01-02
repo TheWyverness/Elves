@@ -34,7 +34,8 @@ func is_held() -> bool:
 func show_preview(preview: Node3D, caster: Node3D, _yaw: float, aim_point: Vector3) -> void:
 	var at := _spot(caster, aim_point)
 	var found := caster.get_tree().get_nodes_in_group("hittable").any(func(t: Node3D) -> bool:
-		return t.team != caster.team and Zone.in_circle(t, at, radius))
+		return t.team != caster.team and not Combat.hidden(t, caster.team) \
+				and Zone.in_circle(t, at, radius))
 	preview.show_spot(at, radius, colour, found)
 
 

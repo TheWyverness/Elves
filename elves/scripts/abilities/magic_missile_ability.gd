@@ -44,7 +44,8 @@ func seek(caster: Node3D) -> Node3D:
 	var best_hero := false
 	var best_distance := max_range
 	for target: Node3D in caster.get_tree().get_nodes_in_group("hittable"):
-		if target.team == caster.team or target.get("unaware") == true:
+		if target.team == caster.team or target.get("unaware") == true \
+				or Combat.hidden(target, caster.team):
 			continue
 		var minion: Variant = target.get("is_minion")  # scarecrows have none
 		var hero: bool = minion != null and not minion

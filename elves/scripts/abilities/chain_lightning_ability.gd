@@ -59,7 +59,7 @@ func _first(caster: Node3D, yaw: float) -> Node3D:
 	var best: Node3D = null
 	var best_angle := INF
 	for target in Combat.targets_in_arc(caster, yaw, reach, deg_to_rad(arc_degrees),
-			max_height_gap):
+			max_height_gap, true):
 		var offset := target.global_position - caster.global_position
 		var angle := absf(facing.angle_to(Vector2(offset.x, offset.z)))
 		if angle < best_angle:
@@ -74,7 +74,7 @@ func _next(caster: Node3D, from: Vector3, struck: Array[Node3D]) -> Node3D:
 	var best_distance := jump_range
 	var space := caster.get_world_3d().direct_space_state
 	for target: Node3D in caster.get_tree().get_nodes_in_group("hittable"):
-		if target.team == caster.team or target in struck:
+		if target.team == caster.team or target in struck or Combat.hidden(target, caster.team):
 			continue
 		var to := target.global_position + Vector3.UP
 		var distance := from.distance_to(to)

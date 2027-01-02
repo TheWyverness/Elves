@@ -13,6 +13,9 @@ const WyvernessSkin := preload("res://scripts/wyverness_skin.gd")
 const HuntressSkin := preload("res://scripts/huntress_skin.gd")
 const Feedback := preload("res://scripts/feedback.gd")
 
+const SHADE := Color(0.01, 0.02, 0.07, 0.72)  # over an ally in stealth
+const SHADE_FADE := 0.35                      # and how see-through she is
+
 var armour_colour := Color(0.15, 0.35, 0.85)
 var solid_armour := false  # a flat colour, so that pale ones do not look bare
 var hero := "wyverness"  # or "elsavier" or "huntress"; set before adding to the scene
@@ -42,6 +45,8 @@ var _stride := 0.0       # 0 standing still, 1 in full stride
 var _air := 0.0          # 0 on the ground, 1 off it
 var _last_at := Vector3.ZERO
 var _tracking := false
+var _shaded := false
+var _shade: StandardMaterial3D
 
 const SKIN := Color(0.86, 0.64, 0.55)
 const HAIR := Color(0.12, 0.07, 0.12)
@@ -218,13 +223,42 @@ func jolt(away := Vector3.ZERO, strength := 1.0) -> void:
 
 ## The body lights up for an instant.
 func flash() -> void:
+	Feedback.flash(self, _body_meshes())
+
+
+## unseen is for enemies, who see nothing at all: no body, shield or wind-up orb.
+## Otherwise stealth shades her.
+func set_stealth(on: bool, unseen: bool) -> void:
+	visible = not unseen
+	_shaded = on and not unseen
+	if _shaded and _shade == null:
+		_shade = StandardMaterial3D.new()
+		_shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shade.albedo_color = SHADE
+	for mesh: MeshInstance3D in _body_meshes():
+		mesh.transparency = SHADE_FADE if _shaded else 0.0
+		mesh.material_overlay = _shade if _shaded else null
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## A hit's white flash takes the shade's place; this puts it back once faded.
+func _keep_shade() -> void:
+	for mesh: MeshInstance3D in _body_meshes():
+		var coat := mesh.material_overlay as StandardMaterial3D
+		if coat == null or coat.albedo_color.a <= 0.01:
+			mesh.material_overlay = _shade
+
+
+func _body_meshes() -> Array[Node]:
 	var meshes: Array[Node] = []
 	if _skin:
 		meshes = _skin.find_children("*", "MeshInstance3D", true, false)
 	else:  # the plain shapes, without the shield, orb and other effects
 		for part: Node3D in [_upper] + _hips:
 			meshes.append_array(part.find_children("*", "MeshInstance3D", true, false))
-	Feedback.flash(self, meshes)
+	return meshes
 
 
 func _stop_recoil() -> void:
@@ -463,6 +497,8 @@ func _process(delta: float) -> void:
 		var side := -1.0 if i == 0 else 1.0
 		_wings[i].rotation.y = angle * side
 	_walk(delta)
+	if _shaded:
+		_keep_shade()
 
 
 ## Swings the legs to match how the model is really moving, so it works the same

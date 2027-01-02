@@ -204,6 +204,9 @@ func _draw_hud() -> void:
 	_diamond(Vector2(left + BAR_SIZE.x + 15, screen.y - 39), 11.0, BLOOD)
 
 	_charges(Vector2(left, screen.y - 84))
+	if player.stealthed:
+		_write(Vector2(left, screen.y - 94), "In stealth", 18, Color(0.65, 0.75, 1.0),
+				HORIZONTAL_ALIGNMENT_CENTER, BAR_SIZE.x, _title)
 
 	# Abilities sit on the left, apart from F and dash.
 	var step := ICON_SIZE + 12.0

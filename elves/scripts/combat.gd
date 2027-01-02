@@ -46,20 +46,28 @@ static func popup(parent: Node, at: Vector3, text: String, colour: Color) -> voi
 	Replicator.record(["popup", at, text, colour])
 
 
+## Whether stealth keeps this one from being seen, and so sought, by that side.
+static func hidden(target: Node3D, side: int) -> bool:
+	return target.get("stealthed") == true and target.team != side
+
+
 ## Where a fighter's arrows and spells start.
 static func muzzle(fighter: Node3D) -> Vector3:
 	return fighter.global_position + Vector3.UP * fighter.body_height * 0.75
 
 
 ## Everyone on the other side a melee attack reaches: in range, inside the arc and not behind cover.
+## seen_only leaves out those in stealth, for aiming and previews. Blows do not.
 static func targets_in_arc(attacker: Node3D, yaw: float, reach: float, arc: float,
-		max_height_gap := 2.0) -> Array[Node3D]:
+		max_height_gap := 2.0, seen_only := false) -> Array[Node3D]:
 	var found: Array[Node3D] = []
 	var facing := Vector2(0, -1).rotated(-yaw)
 	var space := attacker.get_world_3d().direct_space_state
 	for target: Node3D in attacker.get_tree().get_nodes_in_group("hittable"):
 		if target.team == attacker.team:
 			continue  # oneself or a friend
+		if seen_only and hidden(target, attacker.team):
+			continue
 		var offset := target.global_position - attacker.global_position
 		var flat := Vector2(offset.x, offset.z)
 		if flat.length() - target.body_radius > reach:

@@ -216,7 +216,7 @@ func _interrupt() -> void:
 func _is_busy() -> bool:
 	var player: Player = match_node.player
 	var intent := player.intent
-	return player.down or player.is_stunned() or not player.is_on_floor() or player.is_casting() \
+	return player.down or player.stealthed or player.is_stunned() or not player.is_on_floor() or player.is_casting() \
 			or intent.move != Vector2.ZERO or intent.jump_held or intent.block or intent.attack \
 			or _button_counts() != _presses
 
@@ -261,7 +261,7 @@ func _march(band: int, delta: float) -> void:
 func _walked_into(band: int) -> bool:
 	var player: Fighter = match_node.player
 	var spot: Vector2 = match_node.arena.ambushes[_ambushes[band]]
-	return not player.down \
+	return not player.down and not player.stealthed \
 			and spot.distance_to(Vector2(player.position.x, player.position.z)) < AMBUSH_TRIGGER
 
 
@@ -335,6 +335,8 @@ func _notices(fighter: Fighter) -> bool:
 	if fighter.down or fighter.health < fighter.stats.max_health:
 		return true
 	var player: Fighter = match_node.player
+	if player.stealthed:
+		return false
 	var distance := fighter.position.distance_to(player.position)
 	if distance < HEARING:
 		return true
