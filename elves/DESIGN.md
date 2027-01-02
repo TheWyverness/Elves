@@ -76,7 +76,7 @@ The table above is Wyverness. Elsavier is tougher and less agile. Each hero has 
 His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier to hit. A computer hero is either one, at random.
 
 ### Elven Huntress
-The archer of the Elven Isles, both as an enemy hero and as their bow minion. The player cannot choose her, and places elsewhere never pick her at random. In `scripts/world/locations.gd`, `"hero": "huntress"` makes her a place's hero and `"huntress": 3` adds three minions. The isles are still locked, so no place uses her yet.
+The archer of the Elven Isles, both as an enemy hero and as their bow minion. The player cannot choose her, and places elsewhere never pick her at random. In `scripts/world/locations.gd`, `"hero": "huntress"` makes her a place's hero and `"huntress": 3` adds three minions. Every place on the Elven Isles has her as its hero, with huntress minions and no other enemies.
 
 - **Hero:** base stats as in the table above. Bow and blade, and random abilities, like any computer hero.
 - **Minion:** a succubus's numbers and behaviour, with the bow in place of the prism.
@@ -196,11 +196,11 @@ Each place on the world map has one (`scripts/world/locations.gd`). Duel, Co-op 
 
 | Type | Fight | Places |
 |---|---|---|
-| Arena | Every enemy is there from the start, in a mirrored arena | Duelling ground, Sulphur gate, Obsidian keep, the four passes, Ashfall crossing, Bone bridge, Widow's spire |
-| Defense | The same arena; enemies arrive in waves | Cinder hollow (3 waves), Scorched shrine (3), Sunken crypt (4), Blood altar (4) |
-| Exploration | Open country; enemies camp, patrol and lie in ambush | Broken watchtower (3 camps, 1 patrol, 1 ambush), Sulphur pits (3, 1, 1), Wyrm's maw (3, 1, 2), Ember mine (5, 2, 2) |
+| Arena | Every enemy is there from the start, in a mirrored arena | Duelling ground, Sulphur gate, Obsidian keep, the four passes, Ashfall crossing, Bone bridge, Widow's spire, Coral reach, Moonlit lagoon, Ilsaria |
+| Defense | The same arena; enemies arrive in waves | Cinder hollow (3 waves), Scorched shrine (3), Sunken crypt (4), Blood altar (4), Pearlshallow (3), Tidecaller shrine (4) |
+| Exploration | Open country; enemies camp, patrol and lie in ambush | Broken watchtower (3 camps, 1 patrol, 1 ambush), Sulphur pits (3, 1, 1), Wyrm's maw (3, 1, 2), Ember mine (5, 2, 2), Palmwatch (3, 1, 1), Sunspire grove (3, 1, 1) |
 
-Every battle on Demon Mountain is under the open Brimstone sky, in the lava cavern or in the dungeon.
+The Elven Isles use the Meadow biome until they have a tropical one of their own. Every battle on Demon Mountain is under the open Brimstone sky, in the lava cavern or in the dungeon.
 
 ## World map
 Two levels, over a map 3600 × 2400 map units. The **world map** shows only the five realms, their borders and names; click one for its **regional map**, with its places, roads and terrain. Drag to move a region; the wheel, trackpad or + and − zoom, from the whole region to 1.6×. **World map** or Esc goes back.
@@ -211,7 +211,7 @@ For speed, a region’s terrain (`world_map_art.gd`, `world_map.gdshader`) is pa
 |---|---|---|---|---|
 | Demon Mountain (the player's) | Centre | Brimstone | Demon Fortress | Playable: incubi and succubi |
 | Kingdom of Aldermere (humans) | East | Woodland | Highcrown | Shown, locked |
-| The Elven Isles | West | Tropical | Ilsaria | Shown, locked |
+| The Elven Isles | West | Tropical | Ilsaria | Playable: Elven Huntresses |
 | Coalition of Mages | North | Winter | The Concord Spire | Shown, locked |
 | Barbarian Wildlands | South | Desert | Skull throne | Shown, locked |
 
@@ -247,7 +247,7 @@ Circle of radius 22, generated for each match from a biome and a seed (`scripts/
 
 | Biome | Setting | Cover | Used by |
 |---|---|---|---|
-| Meadow | Outdoors, hills | Walls, crates, boulders, trees | Training yard, Oakhaven |
+| Meadow | Outdoors, hills | Walls, crates, boulders, trees | Training yard, Oakhaven, all of the Elven Isles |
 | Desert | Outdoors, hills | Walls, boulders, cacti, pillars | Silverport |
 | Snow | Outdoors, hills | Walls, boulders, pines, ruins (`scripts/ruins.gd`) | Random picks only |
 | Brimstone | Outdoors, hills, smoke-filled sky, sun 20° up | Walls, boulders, obsidian spikes, pillars | Duelling ground, Cinder hollow, Broken watchtower, Ashfall crossing, Bone bridge, Sulphur gate, Sulphur pits, the four passes |
