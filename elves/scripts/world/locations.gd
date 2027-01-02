@@ -9,7 +9,9 @@ extends RefCounted
 ##       Camps nearest the way in come first. A group's "band" may make it a
 ##       "patrol", which walks a loop, or an "ambush", which lies hidden until
 ##       walked into. Without one it is a camp.
-## A group may hold "succubus", "incubus" and "hero". Never more than one hero in all.
+## A group may hold "succubus", "incubus", "huntress" and "hero". Never more than
+## one hero in all. "hero" is true for one of the mountain's, or names one, as
+## "huntress" does for the Elven Isles.
 ## "description" is the flavour text shown when the place is picked.
 ## "biome" is a key of Arena.BIOMES; a place without one picks at random.
 ## A "home" place is the player's own: it leads back to the fortress.

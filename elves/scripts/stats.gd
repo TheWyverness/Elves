@@ -37,7 +37,8 @@ const DEFS := {
 
 const DEFAULT_HERO := "wyverness"
 ## Hero id -> name, body size (times the usual capsule), voice pitch and the base
-## stats that differ from DEFS.
+## stats that differ from DEFS. A hero with a "realm" belongs to its places: it
+## is not picked at random elsewhere.
 const HEROES := {
 	"wyverness": {"label": "Wyverness", "radius": 1.0, "height": 1.0,
 			"base": {}},
@@ -50,6 +51,8 @@ const HEROES := {
 				"dash_cooldown": 2.6, "move_speed": 6.4, "flight_speed": 8.4,
 				"flight_cost": 20.0,
 			}},
+	"huntress": {"label": "Elven Huntress", "radius": 1.0, "height": 1.0,
+			"realm": "isles", "base": {}},
 }
 
 

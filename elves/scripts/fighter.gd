@@ -151,6 +151,11 @@ func _build_model() -> void:
 	_model.rotation.y = facing_yaw
 
 
+## On a guest: the host says she has loosed a basic shot.
+func show_shot() -> void:
+	_model.shoot()
+
+
 ## Puts a fallen fighter back on her feet as fresh as at the start. The caller
 ## has already given her a whole model again.
 func restore() -> void:

@@ -10,11 +10,12 @@ const Vfx := preload("res://scripts/vfx.gd")
 const PrismOrb := preload("res://scripts/prism_orb.gd")
 const CharacterSkin := preload("res://scripts/character_skin.gd")
 const WyvernessSkin := preload("res://scripts/wyverness_skin.gd")
+const HuntressSkin := preload("res://scripts/huntress_skin.gd")
 const Feedback := preload("res://scripts/feedback.gd")
 
 var armour_colour := Color(0.15, 0.35, 0.85)
 var solid_armour := false  # a flat colour, so that pale ones do not look bare
-var hero := "wyverness"  # set before adding to the scene
+var hero := "wyverness"  # or "elsavier" or "huntress"; set before adding to the scene
 var ranged := "bow"  # or "prism"; set before adding to the scene
 var flying := false  # set by the player; makes the wings beat
 var dashing := false  # set by the fighter; a dash looks like a jump
@@ -100,7 +101,8 @@ func _ready() -> void:
 		_part(_sphere(0.2), hair, Vector3(0, 1.71, 0.05), Vector3.ZERO, body)
 		_part(_capsule(0.14, 0.7), hair, Vector3(0, 1.42, 0.2), Vector3(-12, 0, 0), body)
 
-	var own_model := WyvernessSkin.has_model(male)
+	var huntress := hero == "huntress" and HuntressSkin.available()
+	var own_model := huntress or WyvernessSkin.has_model(male)
 	if own_model or CharacterSkin.available():
 		_wear_skin(male, own_model)
 
@@ -128,7 +130,10 @@ func _ready() -> void:
 func _wear_skin(male: bool, own_model: bool) -> void:
 	for shape: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		shape.visible = false
-	_skin = WyvernessSkin.new() if own_model else CharacterSkin.new()
+	if hero == "huntress" and HuntressSkin.available():
+		_skin = HuntressSkin.new()
+	else:
+		_skin = WyvernessSkin.new() if own_model else CharacterSkin.new()
 	_skin.tint = armour_colour
 	_skin.solid = solid_armour
 	_skin.male = male
@@ -140,7 +145,15 @@ func _wear_skin(male: bool, own_model: bool) -> void:
 func show_weapon(blade: bool) -> void:
 	_sword_pivot.visible = blade
 	_ranged_weapon.visible = not blade
+	if _skin is HuntressSkin:
+		(_skin as HuntressSkin).show_bow(not blade and ranged == "bow")
 	set_swing(0.0, false)
+
+
+## A basic shot has just left. Only a body with a bow of its own shows it.
+func shoot() -> void:
+	if _skin is HuntressSkin:
+		(_skin as HuntressSkin).shoot()
 
 
 ## angle turns the slash around the body: negative is to her right.
@@ -368,6 +381,8 @@ func _add_bow() -> void:
 	_ranged_weapon = Node3D.new()
 	_ranged_weapon.position = Vector3(-0.45, 1.0, -0.15)
 	_body().add_child(_ranged_weapon)
+	if _skin is HuntressSkin:  # she holds her own
+		return
 
 	var wood := _material(Color(0.5, 0.3, 0.12))
 	_part(_box(Vector3(0.05, 0.5, 0.05)), wood, Vector3(0, 0, -0.18), Vector3.ZERO, _ranged_weapon)

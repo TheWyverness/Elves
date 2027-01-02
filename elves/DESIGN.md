@@ -75,6 +75,14 @@ The table above is Wyverness. Elsavier is tougher and less agile. Each hero has 
 
 His body is also a little bigger (radius ×1.12, height ×1.05), so he is easier to hit. A computer hero is either one, at random.
 
+### Elven Huntress
+The archer of the Elven Isles, both as an enemy hero and as their bow minion. The player cannot choose her, and places elsewhere never pick her at random. In `scripts/world/locations.gd`, `"hero": "huntress"` makes her a place's hero and `"huntress": 3` adds three minions. The isles are still locked, so no place uses her yet.
+
+- **Hero:** base stats as in the table above. Bow and blade, and random abilities, like any computer hero.
+- **Minion:** a succubus's numbers and behaviour, with the bow in place of the prism.
+- **Look:** `assets/characters/huntress.glb`, about 14,000 triangles, with a 1024 texture. Her cloth and corset take the team or tier colour (`huntress_dye.png`). She has no wings. In flight she ducks like the others.
+- Her bow is part of the model. Each basic shot raises it, draws and looses, over whatever her body is doing. The arrow still leaves at once.
+
 ## Stamina and movement
 - Stamina is spent on jumping, flying and dashing. It regenerates at the regeneration rate, but not while jumping or flying.
 - Movement multipliers: blocking 0.4, slowed 0.5, casting 0.6. They apply to both running and flying.

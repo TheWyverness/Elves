@@ -44,7 +44,7 @@ static func has_model(of_male := false) -> bool:
 
 
 func _ready() -> void:
-	var body: Node3D = load(MALE_MODEL if male else MODEL).instantiate()
+	var body: Node3D = load(_model_path()).instantiate()
 	body.rotation.y = PI  # glTF faces +Z, the game faces -Z
 	add_child(body)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
@@ -53,6 +53,8 @@ func _ready() -> void:
 
 	for side: String in ["L", "R"]:
 		var bone := _skeleton.find_bone(_bone_name("shoulder.%s.001" % side))
+		if bone < 0:  # a body without wings
+			continue
 		var parent := _skeleton.get_bone_global_rest(_skeleton.get_bone_parent(bone))
 		_wing_bones.append({
 			"bone": bone,
@@ -135,7 +137,15 @@ func _bone_name(blender_name: String) -> String:
 	return blender_name.replace(".", "_")
 
 
+func _model_path() -> String:
+	return MALE_MODEL if male else MODEL
+
+
 func _colour(mesh: MeshInstance3D) -> void:
+	_tint(mesh, load(MALE_DYE if male else DYE), not male, MALE_GAIN if male else 1.0)
+
+
+func _tint(mesh: MeshInstance3D, dye: Texture2D, gain_in_mask: bool, gain: float) -> void:
 	for i in mesh.mesh.get_surface_count():
 		var painted := mesh.mesh.surface_get_material(i) as BaseMaterial3D
 		var material := ShaderMaterial.new()
@@ -143,10 +153,9 @@ func _colour(mesh: MeshInstance3D) -> void:
 		material.set_shader_parameter("albedo", painted.albedo_texture)
 		material.set_shader_parameter("tint", tint)
 		material.set_shader_parameter("solid", solid)
-		material.set_shader_parameter("dye_mask", load(MALE_DYE if male else DYE))
-		material.set_shader_parameter("gain_in_mask", not male)
-		if male:
-			material.set_shader_parameter("gain", MALE_GAIN)
+		material.set_shader_parameter("dye_mask", dye)
+		material.set_shader_parameter("gain_in_mask", gain_in_mask)
+		material.set_shader_parameter("gain", gain)
 		mesh.set_surface_override_material(i, material)
 
 

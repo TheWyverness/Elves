@@ -513,10 +513,10 @@ func _enemy_text(place: Dictionary) -> String:
 	if place.id == "training":
 		return "Enemies: none, only scarecrows"
 	var groups: Array = place.get("groups", [place])
-	var totals := {"hero": 0, "succubus": 0, "incubus": 0}
+	var totals := {"hero": 0, "succubus": 0, "incubus": 0, "huntress": 0}
 	for group: Dictionary in groups:
-		totals.hero += int(group.get("hero", false))
-		for minion: String in ["succubus", "incubus"]:
+		totals.hero += 1 if group.get("hero", false) else 0
+		for minion: String in ["succubus", "incubus", "huntress"]:
 			totals[minion] += group.get(minion, 0)
 	var heading := "Enemies"
 	match place.get("battle", "arena"):
@@ -528,7 +528,7 @@ func _enemy_text(place: Dictionary) -> String:
 	var lines := PackedStringArray([heading + ":"])
 	if totals.hero > 0:
 		lines.append("  Enemy hero: %d" % totals.hero)
-	for minion: String in ["succubus", "incubus"]:
+	for minion: String in ["succubus", "incubus", "huntress"]:
 		if totals[minion] > 0:
 			lines.append("  %s minions: %d" % [minion.capitalize(), totals[minion]])
 	return "\n".join(lines)

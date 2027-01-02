@@ -131,6 +131,8 @@ func _play(event: Array) -> void:
 			match_node.show_struck(event[2], match_node.fighters[event[1]])
 		"no_stamina":
 			match_node.fighters[event[1]].out_of_stamina.emit()
+		"shoot":
+			match_node.fighters[event[1]].show_shot()
 		"down":
 			match_node.fighters[event[1]].fall()
 		"end":

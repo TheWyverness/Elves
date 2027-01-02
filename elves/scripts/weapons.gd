@@ -3,6 +3,7 @@ extends Node
 
 const Combat := preload("res://scripts/combat.gd")
 const Sound := preload("res://scripts/sound.gd")
+const Replicator := preload("res://scripts/net/replicator.gd")
 
 const Arrow := preload("res://scripts/arrow.gd")
 
@@ -142,3 +143,5 @@ func _shoot(aim_point: Vector3) -> void:
 	arrow.direction = from.direction_to(aim_point)
 	arrow.position = from
 	wielder.get_parent().add_child(arrow)
+	model.shoot()
+	Replicator.record(["shoot", wielder.index])

@@ -14,6 +14,8 @@ const COOP_OPPONENTS := 2
 const LEVEL_HEALTH := 0.2
 const LEVEL_DAMAGE := 0.1
 const LEVEL_TIER_CHANCE := 0.08  # of rolling one tier higher
+## Each kind of minion and the hero whose form it takes.
+const MINION_FORMS := {"succubus": "wyverness", "incubus": "elsavier", "huntress": "huntress"}
 const MODE_NAMES := {"duel": "Duel", "training": "Training", "coop": "Co-op", "versus": "Versus"}
 
 
@@ -47,17 +49,18 @@ static func battle(place: Dictionary, loadout: Array, hero: Dictionary,
 	for number in groups.size():
 		var group: Dictionary = groups[number]
 		var enemies: Array = []
-		if group.get("hero", false):
-			enemies.append({})
-		for minion: String in ["succubus", "incubus"]:
+		var leader: Variant = group.get("hero", false)
+		if leader:
+			# true is any of the usual heroes; a name is that one.
+			enemies.append({"hero": leader} if leader is String else {})
+		for minion: String in MINION_FORMS:
 			for i: int in group.get(minion, 0):
 				enemies.append({"minion": minion})
 		for enemy: Dictionary in enemies:
-			var stats := _ai_stats()
+			var stats := _ai_stats(enemy.get("hero", ""))
 			if enemy.has("minion"):
 				enemy["tier"] = Loot.roll().rarity  # as rare as a dropped item
-				stats = Stats.compute({}, {},
-						"elsavier" if enemy.minion == "incubus" else Stats.DEFAULT_HERO)
+				stats = Stats.compute({}, {}, MINION_FORMS[enemy.minion])
 			if level > 1:
 				_harden(enemy, stats, level)
 			enemy.merge({"team": 1, "peer": AI, "loadout": [], "stats": stats})
@@ -99,9 +102,12 @@ static func _coven_fighters(covens: Array) -> Array:
 	return result
 
 
-## A computer hero is any of the heroes, with base stats.
-static func _ai_stats() -> Dictionary:
-	return Stats.compute({}, {}, Stats.HEROES.keys().pick_random())
+## A computer hero has base stats. Unnamed, it is any hero not tied to a realm.
+static func _ai_stats(hero := "") -> Dictionary:
+	if hero.is_empty():
+		hero = Stats.HEROES.keys().filter(
+				func(id: String) -> bool: return not Stats.HEROES[id].has("realm")).pick_random()
+	return Stats.compute({}, {}, hero)
 
 
 static func _random_biome() -> String:
